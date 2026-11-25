@@ -30,6 +30,7 @@ VALID = {
     "search_dishes": {"query": "chicken biryani", "area": "Madhapur"},
     "plan_meal": {"budget": 500, "people": 2},
     "add_plan_to_cart": {"request": {"budget": 500, "people": 2, "area": "Madhapur"}, "plan_id": "abc"},
+    "build_usual": {},
     "add_to_cart": {"item_id": "i-1", "branch_id": "b-n123"},
     "remove_from_cart": {"item_id": "i-1"},
     "set_delivery": {"area": "Kondapur"},
@@ -56,7 +57,7 @@ def walk(schema, path=""):
 # ─── what the model sees ─────────────────────────────────────────────────────────────────────────────────
 
 def test_the_registry_is_exactly_these_tools():
-    assert set(TOOLS) == set(VALID) and len(tool_schemas()) == 16
+    assert set(TOOLS) == set(VALID) and len(tool_schemas()) == 17
     assert [t["function"]["name"] for t in tool_schemas()] == list(TOOLS)
     assert {n for n, t in TOOLS.items() if not t.needs_user} == PUBLIC
 

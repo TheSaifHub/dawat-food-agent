@@ -22,7 +22,7 @@ import uuid
 
 from psycopg import Connection
 
-from app.pricing import MAX_DELIVERY_KM, MAX_QTY, quote, within_delivery_range
+from app.pricing import MAX_CART_BRANCHES, MAX_DELIVERY_KM, MAX_QTY, quote, within_delivery_range
 from app.tools.areas import resolve_area
 from app.tools.menu import BRANCH_ID
 from app.tools.reference import get_reference, km
@@ -148,6 +148,14 @@ def add_to_cart(conn: Connection, user_id: uuid.UUID, item_id: str, branch_id: s
     if new_qty > MAX_QTY:
         return {"status": "qty_limit", "max_qty": MAX_QTY, "in_cart": have["qty"] if have else 0,
                 "message": f"At most {MAX_QTY} of one item per order."}
+    if not have:
+        in_cart = {r["branch_id"] for r in conn.execute("select distinct branch_id from public.cart_items where cart_id = %s",
+                                                        (cart["cart_id"],)).fetchall()}
+        if branch_id not in in_cart and len(in_cart) >= MAX_CART_BRANCHES:
+            return {"status": "too_many_restaurants", "max_restaurants": MAX_CART_BRANCHES, "in_cart": len(in_cart),
+                    "message": f"A cart can hold at most {MAX_CART_BRANCHES} restaurants (each is its own order with its "
+                               "own delivery fee). Nothing was added. Say so plainly; they can order from this one "
+                               "separately after this order."}
     cleared = _reopen_if_confirmed(conn, cart)
     conn.execute("""insert into public.cart_items (cart_id, item_id, branch_id, qty) values (%s, %s, %s, %s)
                     on conflict (cart_id, item_id, branch_id) do update set qty = excluded.qty""",

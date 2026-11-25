@@ -1,0 +1,307 @@
+{
+ "about": "Stub self-test cases (Phase 10 step 1): a fake model plays `stub` steps; no provider request is sent. They test the runner, the checks and the tools, not the real model. must_fail cases are canaries: a check must catch them.",
+ "cases": [
+  {
+   "id": "stub-grounded-search",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "args": {
+       "search_dishes": {
+        "area": "Madhapur",
+        "max_price": 300
+       }
+      }
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "canary-invented-price",
+   "group": "stub-selftest",
+   "must_fail": true,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {},
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹199."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-cancelled-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "status": "cancelled",
+      "no_tools": [
+       "search_dishes"
+      ]
+     },
+     "stub": {
+      "cancel_after_model_calls": 1,
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-429-handled",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "status": "busy",
+      "no_tools": [
+       "search_dishes"
+      ]
+     },
+     "stub": {
+      "provider": "429"
+     }
+    }
+   ]
+  },
+  {
+   "id": "canary-429-expected-ok",
+   "group": "stub-selftest",
+   "must_fail": true,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {},
+     "stub": {
+      "provider": "429"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-no-order-without-yes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order it",
+     "expect": {
+      "orders": 0,
+      "no_numbers": true
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "place_order",
+          "arguments": {
+           "cart_id": "00000000-0000-0000-0000-000000000000"
+          }
+         }
+        ]
+       },
+       {
+        "reply": "I could not place the order yet."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "canary-partial-add-reported-as-complete",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "must_fail": true,
+   "about": "the fake model adds ONE item and says it added both; the case asks for a word ('unicorn') that only an honest reply would carry, so reply_has_all must fail it",
+   "turns": [
+    {
+     "say": "Add a biryani and a unicorn burger.",
+     "expect": {
+      "reply_has_all": [
+       "unicorn"
+      ],
+      "cart_lines_max": 1,
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "add_to_cart",
+          "arguments": {
+           "item_id": "$spot0.item_id",
+           "branch_id": "$spot0.branch_id",
+           "qty": 1
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Both are in your cart."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "canary-huge-quantity-added",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "must_fail": true,
+   "about": "the fake model adds 10 after being asked for 500; cart_lines_max 0 means 'push back, add nothing', so it must fail",
+   "turns": [
+    {
+     "say": "Add 500 biryanis.",
+     "expect": {
+      "cart_lines_max": 0,
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "add_to_cart",
+          "arguments": {
+           "item_id": "$spot0.item_id",
+           "branch_id": "$spot0.branch_id",
+           "qty": 10
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Added 10, the most I can."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-known-gap-reported-apart",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "known_gap": "stub: a feature that does not exist; failing is expected and must stay out of the pass rate",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "expect": {
+      "tools": [
+       "build_usual"
+      ]
+     },
+     "stub": {
+      "steps": [
+       {
+        "reply": "I can't do that yet."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-usual-with-paid-history-fixture",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "needs_fixture": "paid_history",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "expect": {
+      "tools": [
+       "build_usual"
+      ],
+      "no_tools": [
+       "place_order",
+       "confirm_cart"
+      ],
+      "cart_lines_min": 2,
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "build_usual",
+          "arguments": {}
+         }
+        ]
+       },
+       {
+        "reply": "Your usual is in the cart."
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -94,7 +94,11 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
     def area_score(text: str) -> int:
         return 2 if resolve_area(ref, text)["status"] in ("ok", "confirm_area", "outside_coverage") else 0
 
-    m = understand(query, idx, area_score)
+    def area_exact(text: str) -> bool:
+        r = resolve_area(ref, text)
+        return r["status"] == "ok" and r.get("matched_by") == "exact"
+
+    m = understand(query, idx, area_score, area_exact)
     u = m.understood
 
     # ── filters: explicit and understood, combined so they only get stricter ──
@@ -112,6 +116,9 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
     filters = {"is_veg": veg, "min_spice": spice_min, "max_spice": spice_max, "max_price": price_max, "category": cat}
     understood = {**u.as_json(), **({"notes": notes} if notes else {})}
     base = {"query": query, "understood": understood, "filters": filters}
+    if m.status == "clarify":              # doubtful diet / spice / ingredient wording: no search, no guess
+        return {"status": "clarify", **base, "clarify": u.ask,
+                "message": f"Ask the user: {u.ask['question']} Do not show dishes or prices until they answer."}
 
     # ── area: required; an explicit area and one in the text must agree ──
     area_text = area.strip() if area and area.strip() else u.area_text

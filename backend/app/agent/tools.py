@@ -31,7 +31,7 @@ from jsonschema import Draft202012Validator
 from psycopg import Connection
 
 from app.planner.request import MAX_BUDGET, MAX_PEOPLE, MIN_BUDGET, MealRequest
-from app.tools import cart, dishes, history, menu, orders, planner, preferences, restaurants
+from app.tools import cart, dishes, history, menu, orders, planner, preferences, restaurants, usual
 from app.agent import cards, intent
 from app.text import tokens
 from app.tools.areas import resolve_area
@@ -264,6 +264,65 @@ def _add_plan_to_cart(ctx: ToolContext, a: dict) -> dict:
         if card:
             result = {**result, cards.RESULT_KEY: card,
                       "message": "The plan is in the cart. To order: ask the user to say yes. " + CARD_NOTE}
+    return {**result, **_intent_fields(check)}
+
+
+def _usual_card(preview: dict, diet):
+    """The existing REPLACE card (a plan card with replace=true, so the app already renders it) for the usual: its items
+    and the real new total, from a rolled-back dry run of the very same code."""
+    view = preview["cart"]
+    plan = {"plan_id": f"usual-{preview['checkout_id']}", "label": "Your usual", "grand_total": view.get("grand_total"),
+            "restaurants": view.get("branches", [])}
+    return cards.plan_card(plan, {"usual_checkout": preview["checkout_id"]}, True, [], diet, view.get("delivery"))
+
+
+def _build_usual(ctx: ToolContext, a: dict) -> dict:
+    """build_usual from chat (Session 33). An empty cart: build it now (nothing is ordered; the user is then shown the
+    normal order card and says yes to THAT). A cart with items: show the replace card first; only a clear yes to that
+    card (the same rules and intent check as add_plan_to_cart, D-043/D-045/D-046) lets the usual replace the cart."""
+    if ctx.cart_locked:
+        return CART_LOCKED
+    current = cart.view_cart(ctx.conn, _uid(ctx))
+    needs_replace = bool(ctx.cart_had_items or current.get("branches") or current.get("unavailable"))
+    diet = _diet(ctx)
+    check = {"used": False}
+    if needs_replace:
+        preview = usual.build_usual(ctx.conn, _uid(ctx), True, diet=diet, preview=True)
+        if preview["status"] != "preview":
+            return {k: v for k, v in preview.items() if k != "_attempts"}      # no history / nothing to repeat: cart untouched
+        fresh = _usual_card(preview, diet)
+        if not a.get("replace"):
+            return {"status": "cart_not_empty", "cart": current, cards.RESULT_KEY: fresh,
+                    "message": "The cart has items. Ask whether to replace them with the user's usual; call again with "
+                               "replace=true only after their yes. " + CARD_NOTE}
+        card = _card(ctx, "plan")
+        if not card or card["plan_id"] != fresh["plan_id"] or card["card_id"] != fresh["card_id"] or not card["replace"]:
+            return {"status": "cart_not_empty", "cart": current, cards.RESULT_KEY: fresh,
+                    "message": "Not replaced: the user hasn't said yes to this card. Ask them. " + CARD_NOTE}
+        said = consent(ctx.user_message, also_yes=REPLACE_YES)
+        if said["consent"] == "no":
+            return {"status": "no_clear_yes", "consent": said, "message": "The user said no or asked to wait. The cart "
+                    "was left as it is; ask what they'd like to do."}
+        check = intent.classify("Replace your cart with your usual order?", ctx.user_message)
+        verdict = intent.decide("replace", said["consent"], check)
+        if verdict == "ask_confirm":
+            return {"status": "confirm_intent", "question_type": "replace", "echo": check["evidence"],
+                    **_intent_fields(check), cards.RESULT_KEY: fresh,
+                    "message": f"Not replaced yet: the cart is unchanged. The user seems to agree (their words: "
+                               f"\"{check['evidence']}\") but didn't say a plain yes. Ask ONE short natural question, in "
+                               f"the SAME language and script as the user's latest message. {CARD_NOTE}"}
+        if verdict == "wants_change":
+            return _wants_change(check, "The cart is unchanged.")
+        if said["consent"] != "yes":
+            return {"status": "no_clear_yes", "consent": said, **_intent_fields(check), cards.RESULT_KEY: fresh,
+                    "message": "The user's latest message isn't a clear yes to replacing the cart. Nothing was "
+                               "changed. Ask again. " + CARD_NOTE}
+    result = usual.build_usual(ctx.conn, _uid(ctx), needs_replace, user_message=ctx.user_message, diet=diet)
+    if result.get("status") == "ok":
+        card = cards.order_card(result.get("cart"))
+        if card:
+            result = {**result, cards.RESULT_KEY: card,
+                      "message": "The usual is in the cart. To order: ask the user to say yes. " + CARD_NOTE}
     return {**result, **_intent_fields(check)}
 
 
@@ -502,6 +561,12 @@ _TOOL_LIST = [
                      "plan_id": {"type": "string", "description": "The plan_id of the plan the user picked."},
                      "replace": {"type": "boolean", "description": "true only after the user agreed to replace their cart."}},
                     ("request", "plan_id"))),
+    Tool("build_usual",
+         "User's usual ('my usual', 'same as last time'): re-add their last paid order to the cart at today's prices. "
+         "If the cart has items, call without replace first; replace=true only after their yes to the card.",
+         _obj({"replace": {"type": "boolean"}}),
+         _build_usual,
+         needs_user=True),
     Tool("add_to_cart",
          "Add an item to the cart (item_id and branch_id from get_menu or search_dishes).",
          _obj({"item_id": ITEM_ID, "branch_id": BRANCH_ID, "qty": QTY}, ("item_id", "branch_id")),

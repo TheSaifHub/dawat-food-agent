@@ -45,7 +45,7 @@ def test_the_prompt_names_only_real_tools_and_statuses():
 def test_prompt_plus_tools_stay_within_the_token_budget():
     # Both travel with every request; Groq's free tier allows 8,000 tokens a minute (D-031).
     text = system_prompt()[0] + json.dumps(tool_schemas(), ensure_ascii=False)
-    assert litellm.token_counter(model="gpt-4o", text=text) <= 4250      # was 4200; raised by Saif, 2026-10-11 (D-061)
+    assert litellm.token_counter(model="gpt-4o", text=text) <= 4350      # was 4200 then 4250 (D-061); raised to 4350 by Saif, 2026-10-27 (D-083: the build_usual tool)
 
 
 def test_older_versions_stay_loadable_for_old_eval_runs():

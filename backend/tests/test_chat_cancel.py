@@ -73,7 +73,8 @@ def test_a_normal_turn_is_unaffected_by_a_stop_check_that_never_fires(db, users)
     a, b = veg_items(db)
     script = Script([add(a), add(b)], "Added both.")
     turn = run_turn(db, [], "add both", users["priya"], chat=script, should_stop=lambda: False, **PROMPT)
-    assert (turn.status, turn.reply) == ("ok", "Added both.")
+    assert turn.status == "ok" and turn.reply.startswith("Added both.")      # + the code-built cart ledger (2 adds, Session 32)
+    assert [e["state"] for e in turn.ledger["entries"]] == ["added", "added"]
     assert set(cart_lines(db, users["priya"])) == {(a["branch_id"], a["item_id"]), (b["branch_id"], b["item_id"])}
     assert not any(NOT_RUN_CANCELLED in json.dumps(m) for m in turn.messages)
     assert [t["ok"] for t in turn.traces] == [True, True] and len(script.seen) == 2
@@ -434,4 +435,4 @@ def test_a_normal_turn_over_the_same_driver_is_untouched(signed_in, db, users, m
     assert got == ["start", "step", "step", "reply", "done"]
     assert set(cart_lines(db, users["priya"])) == {(a["branch_id"], a["item_id"]), (b["branch_id"], b["item_id"])}
     saved = db.execute("select content from public.messages where role = 'assistant' order by message_id desc limit 1").fetchone()
-    assert saved["content"] == "Added both."
+    assert saved["content"].startswith("Added both.") and "Cart check" in saved["content"]    # ledger appended by code

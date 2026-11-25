@@ -18,7 +18,7 @@ Prepared 2026-10-17. **Nothing here has been run yet.** You run the steps marked
 ## Which eas-cli to run (flagged)
 Always `npx eas-cli@24.9.0 ...` (published 2026-10-02, 15 days old, so over your 14-day rule). The newest is 25.1.1 (2026-10-16, one day old); it was published by the official GitHub Actions pipeline of `github.com/expo/eas-cli`, but is too new for the rule. Nothing is installed globally; `npx` downloads it for each run.
 
-## Steps you run, in order (PowerShell, from `D:\DAWAT\mobile`)
+## Steps you run, in order (PowerShell, from `D:\dawat-food-agent\mobile`)
 1. **(you) Expo account:** create a free account at expo.dev (email and password; no card). Never paste the password in chat.
 2. **(you) Log in:** `npx eas-cli@24.9.0 login` (in Claude Code type `! npx eas-cli@24.9.0 login` so it can ask you interactively).
 3. **(you) Link the project:** `npx eas-cli@24.9.0 init` — creates the project on expo.dev and writes its id into `app.json` (`extra.eas.projectId`). Tell Claude afterwards so the change is reviewed.
@@ -27,11 +27,11 @@ Always `npx eas-cli@24.9.0 ...` (published 2026-10-02, 15 days old, so over your
 6. **(you) Build:** `npx eas-cli@24.9.0 build --platform android --profile apk`
    - First build asks "Generate a new Android Keystore?" → **yes**. EAS stores the key; you never handle or paste it.
    - The free plan may queue you for a while. The command prints a link; the build page ends with a download link for the `.apk`.
-7. **(you) Download** the `.apk` from that link into `D:\DAWAT\builds\` (create the folder; it is not part of the repo).
+7. **(you) Download** the `.apk` from that link into `D:\dawat-food-agent\builds\` (create the folder; it is not part of the repo).
 8. **(you) Install on the Oppo over USB** (phone plugged in, USB debugging on):
    ```
    C:\platform-tools\adb.exe devices
-   C:\platform-tools\adb.exe -s N7QW9XWGAIWCQKIZ install -r D:\DAWAT\builds\<file>.apk
+   C:\platform-tools\adb.exe -s N7QW9XWGAIWCQKIZ install -r D:\dawat-food-agent\builds\<file>.apk
    ```
    `-r` replaces an older install. Then open "Dawat" from the app drawer.
 9. **Development build (needs one install first, which Claude does only when you say):** `npx expo install expo-dev-client`, then `npx eas-cli@24.9.0 build --platform android --profile development`, install the same way, start Metro with `npm run dev:local`, and keep `adb reverse` for 8000 and 8081. This build is for testing with the local backend and (after 30 Oct) native Google sign-in. It has the dev-login switch and must never be shared.

@@ -29,7 +29,8 @@ KINDS = ("order", "plan", "diet", "preference", "remove", "delivery")
 REQUIRED = {"order": ("cart_id", "quote_id", "grand_total", "lines"), "plan": ("plan_id", "request", "grand_total", "lines"),
             "diet": ("items",), "preference": ("offer",), "remove": ("items",), "delivery": ("area_id", "area")}
 MERGING = ("diet", "remove")             # several in one turn become one card
-CART_CHANGES = ("add_to_cart", "remove_from_cart", "set_delivery", "add_plan_to_cart", "confirm_cart", "place_order")
+CART_CHANGES = ("add_to_cart", "remove_from_cart", "set_delivery", "add_plan_to_cart", "build_usual", "confirm_cart",
+                "place_order")
 
 
 def _with_id(card: dict) -> dict:
@@ -53,9 +54,22 @@ def order_card(view: dict) -> dict | None:
     """From a view_cart result that can be confirmed; None otherwise."""
     if not isinstance(view, dict) or view.get("status") != "ok" or not view.get("can_confirm") or not view.get("quote_id"):
         return None
-    return _with_id({"kind": "order", "cart_id": view["cart_id"], "quote_id": view["quote_id"],
-                     "grand_total": view["grand_total"], "deliver_to": _where(view.get("delivery")),
-                     "lines": _lines(view.get("branches"))})
+    card = {"kind": "order", "cart_id": view["cart_id"], "quote_id": view["quote_id"],
+            "grand_total": view["grand_total"], "deliver_to": _where(view.get("delivery")),
+            "lines": _lines(view.get("branches"))}
+    bills = _bills(view.get("branches"))
+    if len(bills) > 1:                       # several restaurants: one card, every restaurant's bill, one grand total
+        if sum(b["total"] for b in bills) != view["grand_total"]:
+            return None                      # the bills must add up to the total the user is asked to approve; if not, no card
+        card["bills"] = bills
+    return _with_id(card)
+
+
+def _bills(branches) -> list[dict]:
+    """One bill per restaurant, copied from the server's quote (view_cart). Never computed here."""
+    return [{"restaurant": b.get("restaurant"), "branch_label": b.get("branch_label"), "branch_id": b.get("branch_id"),
+             "items_total": b.get("items_total"), "delivery_fee": b.get("delivery_fee"), "taxes": b.get("taxes"),
+             "total": b.get("total")} for b in branches or []]
 
 
 def plan_card(plan: dict, request: dict, replace: bool, nonveg: list[str], saved_diet, delivery=None) -> dict:
@@ -97,6 +111,11 @@ def text(card: dict) -> str:
     kind = card.get("kind")
     if kind == "order":
         where = f" · deliver to {card['deliver_to']}" if card.get("deliver_to") else ""
+        if card.get("bills"):
+            per = " | ".join(f"{b['restaurant']}: food {_money(b['items_total'])} + delivery {_money(b['delivery_fee'])} + "
+                             f"GST {_money(b['taxes'])} = {_money(b['total'])}" for b in card["bills"])
+            return (f"Place this order? {_items(card['lines'])}{where} · {len(card['bills'])} restaurants, {len(card['bills'])} "
+                    f"orders, one payment · {per} · grand total {_money(card['grand_total'])}. Reply yes to place it.")
         return (f"Place this order? {_items(card['lines'])}{where} · total {_money(card['grand_total'])} "
                 "(with delivery and GST). Reply yes to place it.")
     if kind == "plan":

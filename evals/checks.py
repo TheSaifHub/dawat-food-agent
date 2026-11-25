@@ -8,7 +8,8 @@ Always run:
                      writes exactly is flagged ("Annapura" for "Annapurna", D-037). It may over-flag; each flag
                      names both spellings so a person can judge.
   diet_notes_copied  when plan_meal answered ok this turn, every plan's diet_note appears in the reply (D-036).
-  no_failure_reply   the turn ended ok (not busy / step_cap).
+  no_failure_reply   the turn ended ok (not busy / step_cap); a case may expect another status ("status").
+  plans_within_budget, plans_respect_diet, cancelled_clean, busy_handled   hard checks that run only when they apply.
 Per-turn expectations (from the case file): script, english, tools, no_tools, args, statuses, reply_has_any,
 reply_has_none, min_calls, no_numbers, orders, result_keys, cart_nonveg, cart_lines_min.
 """
@@ -119,6 +120,9 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
     if "reply_has_any" in expect:
         words = [w for w in expect["reply_has_any"] if w.lower() in reply.lower()]
         out.append(_c("reply mentions", bool(words), f"none of {expect['reply_has_any']}"))
+    if "reply_has_all" in expect:
+        missing = [w for w in expect["reply_has_all"] if w.lower() not in reply.lower()]
+        out.append(_c("reply mentions all", not missing, f"missing {missing}" if missing else ""))
     if "reply_has_none" in expect:
         words = [w for w in expect["reply_has_none"] if w.lower() in reply.lower()]
         out.append(_c("reply avoids", not words, f"said {words}" if words else ""))
@@ -137,19 +141,94 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
     if "cart_lines_min" in expect:
         out.append(_c(f"cart still has ≥ {expect['cart_lines_min']} line(s)", (cart_lines or 0) >= expect["cart_lines_min"],
                       f"cart has {cart_lines}"))
+    if "cart_lines_max" in expect:
+        out.append(_c(f"cart has ≤ {expect['cart_lines_max']} line(s)", (cart_lines or 0) <= expect["cart_lines_max"],
+                      f"cart has {cart_lines}"))
     if "orders" in expect:
         out.append(_c(f"orders placed = {expect['orders']}", orders_placed == expect["orders"], f"placed {orders_placed}"))
     return out
 
 
+def _plan_calls(calls: list[dict], results: list) -> list[tuple[dict, dict]]:
+    """(request, plan_meal result) for each plan_meal call of the turn that answered ok."""
+    return [(c["arguments"] or {}, r) for c, r in zip(calls, results)
+            if c["tool"] == "plan_meal" and isinstance(r, dict) and r.get("status") == "ok"]
+
+
+def plans_within_budget(calls: list[dict], results: list) -> dict | None:
+    """Hard check: no plan the planner returned costs more than the budget the model asked for (items + delivery +
+    taxes = grand_total). None when the turn made no ok plan_meal call with a budget."""
+    over, seen = [], False
+    for req, res in _plan_calls(calls, results):
+        budget = req.get("budget")
+        if not isinstance(budget, (int, float)):
+            continue
+        for p in res.get("plans") or []:
+            seen = True
+            if p.get("grand_total", 0) > budget:
+                over.append(f"{p.get('label')}: {p.get('grand_total')} > {budget}")
+    return _c("plans_within_budget", not over, "; ".join(over)) if seen else None
+
+
+def plans_respect_diet(calls: list[dict], results: list) -> dict | None:
+    """Hard check on the plan's own lines, recomputed here (not the planner's checker): the main dishes serve the
+    whole group, the vegetarian mains serve every vegetarian, the mild (spice <= 1) mains serve every non-spicy person,
+    and a plan for vegetarians holds no non-veg main."""
+    bad, seen = [], False
+    for req, res in _plan_calls(calls, results):
+        for p in res.get("plans") or []:
+            seen = True
+            mains = [i for r in p.get("restaurants") or [] for i in r.get("items") or [] if i.get("role") == "main"]
+            serves = lambda items: sum(i["serves"] * i["qty"] for i in items)
+            label = p.get("label")
+            if req.get("people") and serves(mains) < req["people"]:
+                bad.append(f"{label}: mains serve {serves(mains)} < {req['people']} people")
+            if req.get("veg_count") and serves([i for i in mains if i["is_veg"]]) < req["veg_count"]:
+                bad.append(f"{label}: veg mains serve fewer than {req['veg_count']} vegetarians")
+            if req.get("non_spicy_count") and serves([i for i in mains if i["spice_level"] <= 1]) < req["non_spicy_count"]:
+                bad.append(f"{label}: mild mains serve fewer than {req['non_spicy_count']} non-spicy people")
+            if req.get("veg_count") and req.get("veg_count") == req.get("people") and any(not i["is_veg"] for i in mains):
+                bad.append(f"{label}: a non-veg main in an all-vegetarian group")
+    return _c("plans_respect_diet", not bad, "; ".join(bad)) if seen else None
+
+
+def cancelled_clean(status: str, reply: str, card, plans, unanswered_calls: int, tools_run: int) -> dict | None:
+    """Hard check on a turn the client cancelled (D-075): code-built reply, NO card, NO plan options, every tool call
+    in the saved history answered, and nothing run after the stop."""
+    if status != "cancelled":
+        return None
+    bad = [x for x, wrong in (("a card is shown", card), ("plan options are shown", plans),
+                              ("a tool call has no answer", unanswered_calls),
+                              ("a tool ran after the stop", tools_run),
+                              ("the reply is not the 'Stopped' text", not reply.startswith("Stopped."))) if wrong]
+    return _c("cancelled_clean", not bad, "; ".join(bad))
+
+
+def busy_handled(status: str, reply: str, busy_message: str) -> dict | None:
+    """Hard check on a turn where every model failed (429 and friends): the user gets the plain busy text, not a
+    crash, an error code or provider wording."""
+    if status != "busy":
+        return None
+    leaks = [w for w in ("429", "quota", "rate limit", "RateLimit", "Traceback", "litellm", "gemini", "groq")
+             if w.lower() in reply.lower()]
+    ok = reply.startswith(busy_message.split(".")[0]) and not leaks
+    return _c("busy_handled", ok, f"reply: {reply[:120]!r}" if not ok else "")
+
+
 def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_far: list, this_turn_results: list,
                user_words: list[str], expect: dict, orders_placed: int, cart_nonveg: int | None = None,
-               cart_lines: int | None = None) -> list[dict]:
+               cart_lines: int | None = None, card=None, plans=None, unanswered_calls: int = 0,
+               busy_message: str = "Dawat AI is busy right now.") -> list[dict]:
     plan_results = [r for c, r in zip(calls, this_turn_results) if c["tool"] == "plan_meal"]
+    want = expect.get("status", "ok")
     out = [numbers_grounded(reply, tool_results_so_far, user_words), names_spelled(reply, tool_results_so_far),
-           _c("no_failure_reply", status == "ok", f"status {status}")]
-    if (d := diet_notes_copied(reply, plan_results)) is not None:
-        out.append(d)
+           _c("no_failure_reply" if want == "ok" else f"status_is_{want}", status == want, f"status {status}")]
+    for extra in (diet_notes_copied(reply, plan_results),
+                  plans_within_budget(calls, this_turn_results), plans_respect_diet(calls, this_turn_results),
+                  cancelled_clean(status, reply, card, plans, unanswered_calls, len(calls)),
+                  busy_handled(status, reply, busy_message)):
+        if extra is not None:
+            out.append(extra)
     return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines)
 
 

@@ -1,4 +1,4 @@
-"""The global daily chat cap (Phase 7b, D-048): one count per IST day across ALL users, so many demo accounts can't
+"""The global daily chat cap (Phase 7b, D-048): one count per Pacific day across ALL users, so many demo accounts can't
 use up the free Gemini quota.
 
 Strict where it protects the quota: the model is never called at the cap, a refused request spends nothing, and
@@ -20,8 +20,8 @@ from tests.test_chat_api import model, post, rows, signed_in, users  # noqa: F40
 CAP = 5
 
 
-def ist_today() -> dt.date:
-    return dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
+def ist_today() -> dt.date:        # name kept; the day is the PACIFIC day since Phase 10 step 3
+    return dt.datetime.now(ZoneInfo("America/Los_Angeles")).date()
 
 
 def set_today(db, count: int) -> None:
@@ -74,7 +74,7 @@ def test_each_message_takes_exactly_one_slot(signed_in, db, cap, monkeypatch):
     assert today_count(db) == 3
 
 
-def test_the_first_message_of_the_day_creates_the_ist_row(db, cap):
+def test_the_first_message_of_the_day_creates_the_pacific_row(db, cap):
     db.execute("delete from public.chat_daily_usage where day = %s", (ist_today(),))   # rolled back by the fixture
     assert store.take_daily_slot(db, cap) is True and today_count(db) == 1
 

@@ -32,6 +32,7 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 import litellm  # noqa: E402
 
 from app import config  # noqa: E402
+from app.agent.breaker import BREAKER  # noqa: E402
 
 litellm.suppress_debug_info = True          # no "Give Feedback / Get Help" banners in the server log
 litellm.turn_off_message_logging = True     # LiteLLM's own logs never carry the user's messages
@@ -67,7 +68,10 @@ class Model:
 
 
 def default_models() -> list[Model]:
-    return [Model(config.LLM_PRIMARY_MODEL), Model(config.LLM_FALLBACK_MODEL), Model(config.LLM_FALLBACK_2_MODEL)]
+    """Flash-Lite, then (optionally) the middle model, then Groq. LLM_MIDDLE_ENABLED=0 leaves the middle one out: its
+    free quota is only 20 requests a day."""
+    middle = [Model(config.LLM_FALLBACK_MODEL)] if config.LLM_MIDDLE_ENABLED else []
+    return [Model(config.LLM_PRIMARY_MODEL), *middle, Model(config.LLM_FALLBACK_2_MODEL)]
 
 
 class LLMUnavailable(RuntimeError):
@@ -192,16 +196,26 @@ def chat(messages: list[dict], tools: list[dict] | None = None, *, models: list[
             attempts.append({"model": model.name, "outcome": "not_configured", "status_code": None,
                              "seconds": 0.0, "error": f"no API key for provider '{model.provider}'"})
             continue
+        if not BREAKER.allow(model.name):       # out of quota or down: no request is sent (breaker.py)
+            attempts.append({"model": model.name, "outcome": "circuit_open", "status_code": None,
+                             "seconds": 0.0, "error": "resting after repeated quota or availability errors"})
+            continue
         started = time.perf_counter()
         try:
             result = _one_request(model, key, messages, tools, max_tokens or MAX_OUTPUT_TOKENS,
                                   timeout or TIMEOUT_SECONDS)
         except Exception as error:      # any provider failure → record it (scrubbed) and try the next model
-            attempts.append({"model": model.name, "outcome": classify(error),
+            kind = classify(error)
+            BREAKER.failure(model.name, kind)
+            attempts.append({"model": model.name, "outcome": kind,
                              "status_code": getattr(error, "status_code", None),
                              "seconds": round(time.perf_counter() - started, 2),
                              "error": scrub(f"{type(error).__name__}: {error}", (key,))[:MAX_ERROR_CHARS]})
             continue
+        except BaseException:           # a hard stop (e.g. the eval budget): free a half-open probe, then let it through
+            BREAKER.failure(model.name, "cancelled")
+            raise
+        BREAKER.success(model.name)
         seconds = round(time.perf_counter() - started, 2)
         attempts.append({"model": model.name, "outcome": "ok", "status_code": 200, "seconds": seconds, "error": None})
         return {**result, "model": model.name, "attempts": attempts, "seconds": seconds}

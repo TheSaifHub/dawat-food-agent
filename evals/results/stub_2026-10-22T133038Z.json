@@ -1,0 +1,411 @@
+{
+ "mode": "stub",
+ "run_at": "2026-10-22T13:30:38+00:00",
+ "prompt_version": "v6",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "cases": [
+  {
+   "id": "stub-grounded-search",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.1,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "canary-invented-price",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹199.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": false,
+       "detail": "not from any tool result: [199.0]"
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-cancelled-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Stopped. Nothing more was done.",
+     "status": "cancelled",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_cancelled",
+       "ok": true,
+       "detail": "status cancelled"
+      },
+      {
+       "check": "cancelled_clean",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "stub-429-handled",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_busy",
+       "ok": true,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "stub/a",
+       "ok": false,
+       "error": "RateLimitError"
+      },
+      {
+       "kind": "agent",
+       "model": "stub/b",
+       "ok": false,
+       "error": "RateLimitError"
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "canary-429-expected-ok",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": false,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "stub/a",
+       "ok": false,
+       "error": "RateLimitError"
+      },
+      {
+       "kind": "agent",
+       "model": "stub/b",
+       "ok": false,
+       "error": "RateLimitError"
+      }
+     ]
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-no-order-without-yes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order it",
+     "reply": "I could not place the order yet.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "00000000-0000-0000-0000-000000000000"
+       },
+       "status": "not_found"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "no prices yet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 6,
+  "cases_passed": 4,
+  "turns": 6,
+  "checks": 27,
+  "checks_passed": 25,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "by_check": {
+   "busy_handled": "2/2",
+   "called": "1/1",
+   "cancelled_clean": "1/1",
+   "did": "2/2",
+   "names_spelled": "6/6",
+   "no prices yet": "1/1",
+   "no_failure_reply": "3/4",
+   "numbers_grounded": "5/6",
+   "orders placed = 0": "1/1",
+   "search_dishes arguments": "1/1",
+   "status_is_busy": "1/1",
+   "status_is_cancelled": "1/1"
+  },
+  "canaries_broken": [],
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 4
+  }
+ }
+}

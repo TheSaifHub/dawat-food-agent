@@ -40,8 +40,9 @@ ISSUER = "https://test-project.supabase.co/auth/v1"
 KID = "test-key-1"
 DROP = "<drop this claim>"   # pass as a claim value to leave that claim out (a string, so it compares equal
                              # even when a test module imports this file a second time as tests.conftest)
+TEST_TIMEOUTS = "-c lock_timeout=5000 -c statement_timeout=30000"
 USER_TABLES = ("users", "user_preferences", "addresses", "carts", "cart_items", "orders", "order_items",
-               "order_status_events", "conversations", "messages", "agent_traces")
+               "order_status_events", "conversations", "messages", "agent_traces", "chat_daily_usage", "chat_user_daily_usage")
 
 
 @pytest.fixture(scope="session")
@@ -115,7 +116,9 @@ def db_conn():
         pytest.skip("TEST_DATABASE_URL not set; database tests skipped (they never use Supabase, D-052)")
     if not is_local(config.DATABASE_URL):                     # can't happen after the block above; checked anyway
         pytest.exit("The test database isn't local. Refused (D-052).", returncode=2)
-    with psycopg.connect(config.DATABASE_URL, autocommit=True, **CONNECT_KWARGS) as conn:
+    # A test that waits for a lock fails in seconds instead of hanging for minutes (Session 31: a race test blocked on its own
+    # uncommitted row for 4 minutes and left a stray row behind).
+    with psycopg.connect(config.DATABASE_URL, autocommit=True, options=TEST_TIMEOUTS, **CONNECT_KWARGS) as conn:
         yield conn
 
 
@@ -157,3 +160,12 @@ def supabase_url():
     if not config.SUPABASE_URL:
         pytest.skip("SUPABASE_URL not set; live test skipped")
     return config.SUPABASE_URL
+
+
+@pytest.fixture(autouse=True)
+def fresh_circuit_breaker():
+    """The model circuit breaker is process-wide state (Phase 10 step 3): every test starts with every model closed."""
+    from app.agent.breaker import BREAKER
+    BREAKER.reset()
+    yield
+    BREAKER.reset()

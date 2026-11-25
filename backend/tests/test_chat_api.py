@@ -150,7 +150,8 @@ def test_busy_is_a_normal_reply_and_still_saved(signed_in, db, monkeypatch):
     model(monkeypatch, BUSY)
     ev = events(post(signed_in["priya"], {"message": "hi"}))
     assert ev[1] == ("reply", {"text": llm.BUSY_MESSAGE, "status": "busy", "message_id": ev[1][1]["message_id"],
-                               "card": None, "card_text": None, "plans": None, "payment": None})   # a busy reply shows no card (D-046)
+                               "card": None, "card_text": None, "plans": None, "payment": None,
+                               "ledger": None})   # a busy reply shows no card (D-046)
 
 
 def test_a_crash_is_a_generic_error_event(signed_in, monkeypatch):
@@ -195,3 +196,14 @@ def test_a_busy_turn_after_planning_shows_no_plan_cards(signed_in, monkeypatch):
     model(monkeypatch, [("plan_meal", PLAN_REQUEST)], BUSY)
     ev = events(post(signed_in["priya"], {"message": "₹900 for 2"}))
     assert ev[-2][1]["status"] == "busy" and ev[-2][1]["plans"] is None
+
+def test_the_reply_event_carries_the_cart_ledger_built_by_code(signed_in, db, monkeypatch):
+    from tests.test_multi_restaurant import args, spots
+    a, b = spots(db, 2)[:2]
+    db.execute("update public.branches set open_for_demo = false where branch_id = %s", (b["branch_id"],))
+    model(monkeypatch, [("add_to_cart", args(a)), ("add_to_cart", args(b))], "Both added!")
+    ev = events(post(signed_in["priya"], {"message": "add both"}))
+    reply = ev[-2][1]
+    assert ev[-2][0] == "reply" and reply["ledger"]["entries"]
+    assert [e["state"] for e in reply["ledger"]["entries"]] == ["added", "not_added"]
+    assert reply["text"].endswith(reply["ledger"]["text"]) and "isn't taking orders" in reply["text"]

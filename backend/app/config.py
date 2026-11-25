@@ -63,11 +63,18 @@ LLM_PRIMARY_MODEL = blank_to_none(os.getenv("LLM_PRIMARY_MODEL")) or DEFAULT_LLM
 LLM_FALLBACK_MODEL = blank_to_none(os.getenv("LLM_FALLBACK_MODEL")) or DEFAULT_LLM_FALLBACK_MODEL
 LLM_FALLBACK_2_MODEL = blank_to_none(os.getenv("LLM_FALLBACK_2_MODEL")) or DEFAULT_LLM_FALLBACK_2_MODEL
 
-# D-048: chat messages per IST day across ALL users, to protect the free Gemini quota. 150 is a conservative
-# placeholder until Saif reads Gemini 3.5 Flash-Lite's requests/day; then about a third of it (one message makes
-# about 2–4 model calls). 0 turns chat off.
-DEFAULT_CHAT_DAILY_CAP = 150
+# Phase 10 step 3: the middle model (3.8 Flash, free quota 20 requests a day) is optional. "0" leaves it out.
+LLM_MIDDLE_ENABLED = (blank_to_none(os.getenv("LLM_MIDDLE_ENABLED")) or "1") != "0"
+
+# Chat messages per day across ALL users, to protect the free Gemini quota (D-048, revised in Phase 10 step 3).
+# The day is the PACIFIC day, because Google's free quotas reset at midnight Pacific (about 12:30 PM IST).
+# Flash-Lite allows 500 requests a day and one message uses about 2–3 of them, so 100 messages keeps the demo at
+# about 60% of the quota at most (floor(500 × 0.6 / 3)). 0 turns chat off.
+DEFAULT_CHAT_DAILY_CAP = 100
 CHAT_DAILY_CAP = int(blank_to_none(os.getenv("CHAT_DAILY_CAP")) or DEFAULT_CHAT_DAILY_CAP)
+# Messages per user per Pacific day (Saif: 12 to 15), so one visitor cannot use the whole global cap. 0 turns chat off.
+DEFAULT_CHAT_USER_DAILY_CAP = 12
+CHAT_USER_DAILY_CAP = int(blank_to_none(os.getenv("CHAT_USER_DAILY_CAP")) or DEFAULT_CHAT_USER_DAILY_CAP)
 
 # Phase 8 (D-061): Razorpay TEST mode only. Both blank = payments are not configured (the payment routes answer 503;
 # browsing, the cart and the chat still work). A live key (rzp_live_…) is refused by app/payments/razorpay.py.

@@ -49,7 +49,10 @@ def local_migrations() -> list[tuple[str, Path, str]]:
     bad = [f.name for f in files if not NAME.match(f.name)]
     if bad:
         sys.exit(f"Badly named migration files: {bad} (expected NNNN_name.sql). Nothing done.")
-    out = [(NAME.match(f.name).group(1), f, hashlib.sha256(f.read_bytes()).hexdigest()) for f in files]
+    # Line endings are not part of the hash: the ledger holds the LF hashes, and a Windows checkout can turn the files
+    # into CRLF without changing a single SQL character (found in Session 31).
+    out = [(NAME.match(f.name).group(1), f, hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest())
+           for f in files]
     expected = [f"{i:04d}" for i in range(1, len(out) + 1)]
     if [v for v, _, _ in out] != expected:
         sys.exit(f"Migration numbers must run 0001… without gaps; found {[v for v, _, _ in out]}. Nothing done.")

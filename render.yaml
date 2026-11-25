@@ -1,0 +1,45 @@
+# Render Blueprint for the Dawat backend (Phase 10). NOT connected yet: Saif connects the repo in the Render dashboard
+# after 30 Oct (docs/DEPLOY_CHECKLIST.md). This file holds NAMES only. Every value is typed by Saif in the dashboard
+# ("sync: false" means Render asks for it and nothing is stored here). Free plan only: the budget is 0 rupees.
+services:
+  - type: web
+    name: dawat-backend
+    runtime: python
+    plan: free
+    region: singapore                 # closest free Render region to Hyderabad and to the Supabase Mumbai database
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # 0.0.0.0 is what a hosted web service must bind to (Render's proxy reaches it). Locally the server is never bound
+    # outside 127.0.0.1 (CLAUDE.md); this line only ever runs on Render.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: false                 # Saif deploys by hand, so nothing goes live by accident
+    envVars:
+      - key: PYTHON_VERSION           # not a secret; the same as backend/.python-version
+        value: 3.11.9
+      # ── secrets or private values: typed in the dashboard ──
+      - key: DATABASE_URL             # Supabase "Session pooler" string (port 5432). The chat's per-user turn lock needs a session pooler
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: PAYMENT_SIM_SECRET       # any long random string; signs the simulated payments
+        sync: false
+      # ── settings (safe defaults; change only on purpose) ──
+      - key: ALLOWED_ORIGINS          # the native app does not use CORS; keep a real origin or the default, never *
+        sync: false
+      - key: PAYMENT_GATEWAY
+        value: simulated
+      - key: CHAT_DAILY_CAP
+        value: "100"
+      - key: CHAT_USER_DAILY_CAP
+        value: "12"
+      - key: LLM_MIDDLE_ENABLED
+        value: "1"
+    # NEVER set on Render: TEST_DATABASE_URL, DAWAT_TEST_RUN, RAZORPAY_* (unused), any EXPO_PUBLIC_* (those belong to the app build).
+    # The dev login has no variable here on purpose: it cannot be switched on in a deployed backend (D-059, five locks).

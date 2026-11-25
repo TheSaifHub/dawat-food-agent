@@ -86,17 +86,53 @@ def messages_in_last_hour(conn: Connection, user_id: uuid.UUID) -> int:
                         (user_id,)).fetchone()["n"]
 
 
+PACIFIC_DAY = "(now() at time zone 'America/Los_Angeles')::date"     # Google's free quotas reset at Pacific midnight
+
+
 def take_daily_slot(conn: Connection, cap: int) -> bool:
     """One message's slot from today's global count (D-048), or False at the cap. A single statement: the conflict
-    update only fires while count < cap, so two messages at once can't both take the last slot. The day is IST."""
+    update only fires while count < cap, so two messages at once can't both take the last slot. The day is the
+    PACIFIC day (Phase 10 step 3), the day Google's free quotas run on."""
     if cap <= 0:
         return False
-    row = conn.execute("""insert into public.chat_daily_usage as u (day, count)
-                          values ((now() at time zone 'Asia/Kolkata')::date, 1)
+    row = conn.execute(f"""insert into public.chat_daily_usage as u (day, count)
+                          values ({PACIFIC_DAY}, 1)
                           on conflict (day) do update set count = u.count + 1, updated_at = now()
                           where u.count < %s
                           returning u.count""", (cap,)).fetchone()
     return row is not None
+
+
+def take_user_slot(conn: Connection, user_id: uuid.UUID, cap: int) -> bool:
+    """One message's slot from THIS user's count for the Pacific day (migration 0016), or False at their cap. Atomic
+    in the same way as take_daily_slot, and only ever touches the row of the user it is given."""
+    if cap <= 0:
+        return False
+    row = conn.execute(f"""insert into public.chat_user_daily_usage as u (user_id, day, count)
+                          values (%s, {PACIFIC_DAY}, 1)
+                          on conflict (user_id, day) do update set count = u.count + 1, updated_at = now()
+                          where u.count < %s
+                          returning u.count""", (user_id, cap)).fetchone()
+    return row is not None
+
+
+class _GlobalFull(Exception):
+    pass
+
+
+def take_chat_slots(conn: Connection, user_id: uuid.UUID, global_cap: int, user_cap: int) -> str:
+    """Both daily slots for one message: "ok", "user_daily_limit" (this user is out) or "daily_limit" (everyone is out).
+    The user's slot is taken first; if the global cap then refuses, the user's slot is given back (a savepoint), so a
+    refused message never costs anyone a slot."""
+    try:
+        with conn.transaction():
+            if not take_user_slot(conn, user_id, user_cap):
+                return "user_daily_limit"
+            if not take_daily_slot(conn, global_cap):
+                raise _GlobalFull
+    except _GlobalFull:
+        return "daily_limit"
+    return "ok"
 
 
 @contextmanager

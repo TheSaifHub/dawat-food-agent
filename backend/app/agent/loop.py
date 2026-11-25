@@ -37,7 +37,7 @@ from typing import Callable
 
 from psycopg import Connection
 
-from app.agent import cards, llm
+from app.agent import cards, ledger, llm
 from app.agent.names import correct_names
 from app.tools import cart as cart_tools
 from app.tools.payments import ATTEMPT_TTL_MINUTES
@@ -50,9 +50,9 @@ MAX_TOOL_CALLS = 8
 STEP_CAP_MESSAGE = "That took more steps than I can manage in one go. Could you say it again, a bit more simply?"
 BUSY_WITH_CART = ("Dawat AI is busy right now. Anything already added is in your cart. "
                   "Please try again in a minute.")
-CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart")
+CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart", "build_usual")
 
-DROP_KEYS = {"dish_id", "restaurant_id", "lat", "lon", "score", "match", "planner", "course"}
+DROP_KEYS = {"_attempts", "dish_id", "restaurant_id", "lat", "lon", "score", "match", "planner", "course"}
 MAX_LIST, MAX_MENU_ITEMS = 15, 60
 SUMMARY_TEXT = 200
 
@@ -68,6 +68,7 @@ class Turn:
     card: dict | None = None                        # the confirmation card shown under the reply (D-046)
     plans: list[dict] | None = None                 # this turn's plan options, shown as cards in the web chat (D-058)
     payment: dict | None = None                     # {cart_id, quote_id, grand_total}: the app shows a Pay button (D-061)
+    ledger: dict | None = None                      # {entries, text}: what was / wasn't added, built by code (Session 32)
 
 
 # ─── what goes back to the model, and into the trace ─────────────────────────────────────────────────────
@@ -217,6 +218,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     calls_made = 0
     added_to_cart, payment = False, None
     results: list[tuple[str, dict]] = []                  # this turn's tool results, for its one card (D-046)
+    add_attempts: list[dict] = []                         # every add_to_cart call and its status, for the ledger
+    usual_turn = False                                    # build_usual ran: always show the ledger (skipped items need a reason)
 
     while True:
         if stopped():
@@ -254,6 +257,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 continue
             if calls_made >= MAX_TOOL_CALLS:                  # every tool call needs an answer in the history
                 capped = True
+                if call["name"] == "add_to_cart":
+                    add_attempts.append({"arguments": _arguments_for_trace(call["arguments"]), "status": "not_run"})
                 new.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
                             "content": '{"status":"not_run","message":"Step limit reached for this turn."}'})
                 continue
@@ -262,6 +267,11 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             ok = error is None and result.get("status") not in ("invalid_arguments", "unknown_tool", "tool_error")
             if call["name"] == "add_plan_to_cart" and result.get("status") in REPLACE_REFUSED:
                 locked = True                                  # fix 4 (D-044): no cart changes for the rest of the turn
+            if call["name"] == "add_to_cart":
+                add_attempts.append({"arguments": _arguments_for_trace(call["arguments"]), "status": result.get("status")})
+            if call["name"] == "build_usual" and isinstance(result.get("_attempts"), list):
+                add_attempts += result["_attempts"]               # the usual's own adds, by the same normal add path
+                usual_turn = True
             if ok and result.get("status") == "ok":
                 added_to_cart |= call["name"] in CART_ADDING_TOOLS
             if ok and call["name"] == "place_order" and result.get("status") == "payment_required":
@@ -288,6 +298,10 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
 
     if turn.status == "ok" and stopped():                    # the client left while the model was finishing
         turn.status = "cancelled"
+    if user_id and add_attempts and turn.status in ("ok", "step_cap", "busy"):
+        turn.ledger = ledger.build(conn, add_attempts, cart_tools.view_cart(conn, user_id), force=usual_turn)
+        if turn.ledger:                                       # code's own words, appended after the model's reply
+            turn.reply = turn.reply + "\n\n" + turn.ledger["text"] if turn.reply else turn.ledger["text"]
     turn.payment = payment              # code-built from the tool result, so it shows even if the model failed after
     final = {"role": "assistant", "content": turn.reply}
     if turn.status == "ok":                                   # a busy or step-cap reply shows no card

@@ -27,11 +27,61 @@ from app.tools.areas import resolve_area
 from app.tools.reference import FOOD_WORDS, GENERIC_WORDS, Reference, get_reference, km
 
 FUZZY_MIN = 85
+NEAR_MIN = 70                 # below FUZZY_MIN: close enough to ask "did you mean", never to search
 WORD_FUZZY_MIN_LEN = 4
 NEAR_KM = 3.0
 MAX_RESULTS, MAX_BRANCHES, MAX_CHOICES = 8, 12, 12
 MAX_QUERY_LEN = 100
 TIER = {"exact": 0, "contains": 1, "fuzzy": 2, "fuzzy_word": 3}
+
+
+# Spellings people type for the place words, folded before matching (not added to GENERIC_WORDS: that would also
+# change how the stored names are cut down to their distinctive words).
+QUERY_SPELLINGS = {"haus": "house", "hous": "house", "hotal": "hotel", "hotle": "hotel"}
+# Telugu-script names of the best-known chains. Written by Claude, NOT yet reviewed by a Telugu speaker; a
+# spelling missing here simply finds nothing (no guess), and a wrong one would find the wrong chain, so the
+# list is short and every entry is a plain transliteration of the Latin brand name used in the data.
+TELUGU_BRANDS = {
+    "mehfil": ["మెహఫిల్", "మెహఫీల్", "మెహ్ఫిల్"],
+    "paradise": ["పారడైజ్", "పారడైస్", "పేరడైజ్"],
+    "pista house": ["పిస్తా హౌస్", "పిస్తా హౌజ్"],
+    "shah ghouse": ["షా ఘౌస్", "షా గౌస్", "షాగౌస్"],
+    "bawarchi": ["బావర్చి", "బవార్చి"],
+    "kritunga": ["కృతుంగ", "కృతుంగా"],
+    "dominos": ["డామినోస్", "డొమినోస్", "డోమినోస్"],
+    "kfc": ["కేఎఫ్సీ", "కెఎఫ్సి"],
+    "subway": ["సబ్వే"],
+    "pizza hut": ["పిజ్జా హట్"],
+}
+_ALIASES = {tuple(tokens(alias)): tokens(brand) for brand, aliases in TELUGU_BRANDS.items() for alias in aliases}
+
+
+def _fold_query(words: list[str]) -> tuple[list[str], bool]:
+    """(words with the place-word spellings and Telugu-script chain names folded, whether a Telugu name was used)."""
+    words = [QUERY_SPELLINGS.get(w, w) for w in words]
+    out, i, telugu = [], 0, False
+    while i < len(words):
+        for n in (3, 2, 1):
+            if (key := tuple(words[i:i + n])) in _ALIASES and len(key) == n:
+                out += _ALIASES[key]
+                i += n
+                telugu = True
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out, telugu
+
+
+def _did_you_mean(ref: Reference, core_c: str) -> list[str]:
+    """Names that nearly fit a query that found nothing ("mehfeel" → Mehfil). Only offered, never searched."""
+    if len(core_c) < 5:
+        return []
+    scored = {}
+    for r in ref.restaurants.values():
+        if ref.branches_by_restaurant.get(r["restaurant_id"]) and (s := fuzz.ratio(core_c, r["core_compact"])) >= NEAR_MIN:
+            scored[r["name"]] = max(s, scored.get(r["name"], 0))
+    return [n for n, _ in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0].lower()))[:3]]
 
 
 def _match(core: list[str], core_c: str, r: dict) -> tuple[str, float] | None:
@@ -70,8 +120,8 @@ def search_restaurants(conn: Connection, query: str, area: str | None = None, li
                     "message": resolved["message"]}
         area_row, area_info = ref.areas[resolved["area"]["area_id"]], resolved
 
-    words = tokens(query)
-    core = [w for w in words if w not in GENERIC_WORDS and w not in FOOD_WORDS]
+    words, telugu = _fold_query(tokens(query))
+    core =[w for w in words if w not in GENERIC_WORDS and w not in FOOD_WORDS]
     food = [w for w in words if w in FOOD_WORDS]
     if not core:
         if food:
@@ -119,6 +169,16 @@ def search_restaurants(conn: Connection, query: str, area: str | None = None, li
     if food:
         out["food_words"] = food          # e.g. "paradise biryani": filter the menu by category next
 
+    if telugu and results:
+        # Telugu-script chain names are unreviewed transliterations: offer the name, show nothing until the user agrees
+        names = list(dict.fromkeys(r["name"] for r in results))[:3]
+        return {"status": "confirm_name", "query": query, "did_you_mean": names,
+                "message": f"Ask the user: Did you mean {' or '.join(names)}? Do not show a menu or branches until "
+                           "they say yes; then search again with that name."}
+    if not results and not not_near and (names := _did_you_mean(ref, core_c)):
+        return {"status": "confirm_name", "query": query, "did_you_mean": names,
+                "message": f"Ask the user: Did you mean {' or '.join(names)}? Do not show a menu or branches until "
+                           "they say yes; then search again with that name."}
     if results:
         best_tier = results[0]["match"]
         best = [(m, r, b) for m, r, b in matches if m[0] == best_tier]

@@ -22,9 +22,9 @@ Interactive docs for exact schemas: `GET /docs` (OpenAPI at `/openapi.json`).
 | 402 | `payment_failed` from `/payments/simulate`: the simulated test payment failed. No order; the cart is still confirmed; the same payment can be tried again. Body `{status, message}`. | `{status, message}` |
 | 403 | `not_requested` | tool JSON |
 | 404 | `not_found`, `unknown_item/branch/address`, `not_in_cart`. Another user's cart/order looks the same as a missing one. | tool JSON |
-| 409 | The action is not possible in the current state. Body has `status`, a `message` and usually the fresh `cart` to show. Statuses: `item_unavailable`, `branch_unavailable`, `too_far`, `qty_limit`, `cannot_confirm`, `stale_quote`, `not_confirmed`, `no_clear_yes`, `quote_changed`, `plan_changed`, `cart_not_empty`, `confirm_preference`, `persona_locked`, and the payment ones: `payment_required` (POST /orders: pay first), `needs_refund` (paid, but the cart changed: no order), `payment_conflict`. A 409 may have changed data (`quote_changed` re-opens the cart): re-fetch `GET /cart`. | tool JSON |
+| 409 | The action is not possible in the current state. Body has `status`, a `message` and usually the fresh `cart` to show. Statuses: `item_unavailable`, `branch_unavailable`, `too_far`, `qty_limit`, `too_many_restaurants` (a cart holds at most 3 restaurants; nothing was added), `cannot_confirm`, `stale_quote`, `not_confirmed`, `no_clear_yes`, `quote_changed`, `plan_changed`, `cart_not_empty`, `confirm_preference`, `persona_locked`, and the payment ones: `payment_required` (POST /orders: pay first), `needs_refund` (paid, but the cart changed: no order), `payment_conflict`. A 409 may have changed data (`quote_changed` re-opens the cart): re-fetch `GET /cart`. | tool JSON |
 | 422 | The request is wrong: bad shape, unknown field, bad value (`invalid_input`, `not_on_this_menu`, `needs_branch`, and `bad_signature` from /payments/verify). Also an area question on a write (`needs_area`, `confirm_area`, `unknown_area`, `outside_coverage`, `needs_info`). FastAPI validation errors are `{"detail":[{loc,msg,type}]}`. | mixed |
-| 429 | Chat limits only: `{"status":"rate_limited"}` (30 messages/hour/user) or `{"status":"daily_limit"}` (global per-day cap). Both have a plain `message` to show. | `{status, message}` |
+| 429 | Chat limits only: `{"status":"rate_limited"}` (30 messages/hour/user) `{"status":"daily_limit"}` (the global cap for the Pacific day, default 100 messages) or `{"status":"user_daily_limit"}` (this user's own cap for the Pacific day, default 12). Each has a plain `message` to show; for both daily statuses it is "Dawat AI is resting for today, please try again later." Show it as is. | `{status, message}` |
 | 500 | A bug. Generic `{"detail":"Something went wrong on our side. Please try again."}`. | |
 | 503 | Sign-in not configured / key check unavailable (`{"detail"}`), `planner_error` (try again), or `payments_not_configured` / `payment_unavailable` (nothing was charged or ordered). Treat as "temporarily unavailable". | |
 
@@ -141,7 +141,7 @@ Payment from chat: after the user's "yes", the `reply` event carries `payment` (
 
 ## 5. Chat: `POST /chat` (token, Server-Sent Events)
 
-Body: `{message: string (1–2000), conversation_id?: uuid}`. Omit `conversation_id` to start one; reuse the one from the `start` event to continue. Errors before streaming are normal JSON: 401, 404 `not_found` (conversation isn't this user's), 422, 429 (`rate_limited`, `daily_limit`).
+Body: `{message: string (1–2000), conversation_id?: uuid}`. Omit `conversation_id` to start one; reuse the one from the `start` event to continue. Errors before streaming are normal JSON: 401, 404 `not_found` (conversation isn't this user's), 422, 429 (`rate_limited`, `daily_limit`, `user_daily_limit`).
 
 Use `fetch` + a stream reader (not `EventSource`: it can't send the Authorization header or a POST body). Response is `text/event-stream`; each event is `event: <name>\ndata: <json>\n\n`.
 
@@ -149,7 +149,7 @@ Use `fetch` + a stream reader (not `EventSource`: it can't send the Authorizatio
 |---|---|
 | `start` | `{conversation_id}` |
 | `step` | One per tool call, live: `{step, tool, arguments, status, ok, latency_ms, counts}`. For the "Dawat AI is thinking" panel. No secrets inside. |
-| `reply` | `{text, status:"ok"\|"busy"\|"step_cap", message_id, card, card_text, plans, payment}`. `payment` is `{cart_id, quote_id, grand_total}` when the user just said yes to an order (so it now needs paying), else `null`. It is built by code from the tool result, so it is present even when `status` is `busy`. Show a Pay button; **the order does not exist until the payment is verified**. |
+| `reply` | `{text, status:"ok"\|"busy"\|"step_cap", message_id, card, card_text, plans, payment, ledger}`. `ledger` is `{entries, text}` or `null`: after a turn that tried to add items (2+ attempts, or any while the cart holds 2+ restaurants), code lists what was added and what was not. `text` is already appended to `text` after the model's words, so a client that ignores `ledger` loses nothing; `entries` is `[{state:"added"\|"not_added", name, restaurant, branch_label, qty, reason}]`. An order `card` for 2+ restaurants also carries `bills: [{restaurant, branch_label, branch_id, items_total, delivery_fee, taxes, total}]` whose totals add up to `grand_total` (no card is shown if they do not). `payment` is `{cart_id, quote_id, grand_total}` when the user just said yes to an order (so it now needs paying), else `null`. It is built by code from the tool result, so it is present even when `status` is `busy`. Show a Pay button; **the order does not exist until the payment is verified**. |
 | `error` | `{message}` (something crashed server-side; show it) |
 | `done` | `{}` always last |
 

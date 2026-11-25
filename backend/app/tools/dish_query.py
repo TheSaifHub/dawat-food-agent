@@ -43,11 +43,11 @@ FILLERS = {
     "search", "suggest", "recommend", "please", "pls", "plz", "kindly", "bro", "bhai", "anna", "boss", "sir", "madam",
     "yaar", "ra", "hungry", "akali", "aakali", "akaliga", "something", "anything", "some", "any", "kuch", "kuchh",
     "koi", "emaina", "edaina", "edhaina", "yemaina", "food", "dish", "dishes", "item", "items", "khana", "khaana",
-    "kavali", "kaavali", "kavalli", "kavalandi", "kaavalandi", "chahiye", "chaahiye", "chaiye", "chahie", "dedo",
+    "liye", "liyen", "kavali", "kaavali", "kavalli", "kavalandi", "kaavalandi", "chahiye", "chaahiye", "chaiye", "chahie", "dedo",
     "dena", "dijiye", "bhejo", "bhej", "bhejdo", "ivvu", "ivvandi", "pampu", "pampandi", "tinali", "tinadaniki",
     "good", "best", "nice", "tasty", "yummy", "great", "cheap", "accha", "achha", "acha", "manchi", "mast", "today",
     "tonight", "now", "right", "quickly", "quick", "fast", "asap", "friends", "light", "available", "a", "an",
-    "the", "to", "ko", "ka", "ki", "ke", "se", "hai", "h", "na", "kosam", "oka", "ok", "okay", "just", "only",
+    "the", "to", "ko", "ka", "ki", "ke", "se", "hai", "h", "na", "kosam", "ok", "okay", "just", "only",
     "also", "too", "here", "there", "what", "which", "where", "near", "nearby", "around", "in", "at", "from", "lo",
     "mein", "me", "pe", "par", "andar", "under", "below", "price", "rate", "rs", "rupees", "inr", "budget",
 }
@@ -57,18 +57,40 @@ SOFT = {"half", "full", "plate", "plates", "for", "with", "and", "of", "family",
         "piece", "pieces", "pc", "pcs", "special", "hot", "fresh", "style", "combo", "regular", "large", "small",
         "medium", "big", "single", "double", "extra", "aadha"}
 NEGATORS = {"kam", "less", "no", "not", "without", "ledu", "lekunda", "leni", "takkuva", "thakkuva", "nahi",
-            "nahin", "bina", "low", "zero", "dont", "avoid", "తక్కువ", "లేకుండా", "లేదు"}
+            "nahin", "bina", "low", "zero", "dont", "avoid", "vaddu", "vaddhu", "తక్కువ", "లేకుండా", "లేదు", "వద్దు"}
+# Words that REJECT what is next to them ("non veg vaddu", "no chicken"); "kam"/"less"/"low" only turn a level down.
+EXCLUDERS_BEFORE = {"no", "not", "without", "bina", "dont", "avoid"}
+EXCLUDERS_AFTER = {"vaddu", "vaddhu", "ledu", "lekunda", "leni", "nahi", "nahin", "వద్దు", "లేదు", "లేకుండా"}
+EXCLUDERS = EXCLUDERS_BEFORE | EXCLUDERS_AFTER
+# "medium spicy", "thoda karam": a level we cannot filter on, so we ask
+SPICE_DOUBT = {"medium", "moderate", "moderately", "thoda", "thodi", "thora", "konchem", "konchum", "little",
+               "slightly", "somewhat", "కొంచెం"}
 INTENSIFIERS = {"very", "extra", "more", "chala", "bahut", "bohot", "zyada", "jyada", "ekkuva", "too", "చాలా", "ఎక్కువ"}
 SPICE_MEANS = {"spicy": ("min", 2), "very spicy": ("min", 3), "not spicy": ("max", 1)}
 MODIFIER_KINDS = ("spice", "diet", "number", "portion")
 
+RUPEES = r"(?:rs|rupees|rupaye|rupaiye|rupay|rupayalu|rupayi|రూపాయలు|రూపాయిలు)"
 PRICE_PATTERNS = [   # on normalised text: lower case, punctuation (₹, .) removed
     r"(?:under|below|within|upto|up to|less than|lessthan|max|maximum|budget|not more than)\s+"
-    r"(?:of\s+)?(?:rs\s+|inr\s+)?(\d{2,5})(?:\s+(?:rs|rupees|inr|only|bucks))?",
-    r"(?:rs\s+|inr\s+)?(\d{2,5})\s+(?:rs\s+|rupees\s+)?(?:lopu|lopala|lo pu|ke andar|ke under|tak|se kam|"
-    r"or less|or below|and below|and under|max|maximum|లోపు|లోపల)",
-    r"(?:rs|inr)\s+(\d{2,5})|(\d{2,5})\s+(?:rs|rupees|bucks)",
+    r"(?:of\s+)?(?:" + RUPEES + r"\s+|inr\s+)?(\d{2,5})(?:\s+(?:" + RUPEES + r"|inr|only|bucks)(?=\s|$))?",
+    r"(?:" + RUPEES + r"\s+|inr\s+)?(\d{2,5})\s+(?:" + RUPEES + r"\s+)?(?:lopu|lopala|lo pu|ke andar|ke under|tak|"
+    r"se kam|or less|or below|and below|and under|max|maximum|లోపు|లోపల|budget lo|budget mein|budget me|budget)(?=\s|$)",
+    r"(?:" + RUPEES + r"|inr)\s+(\d{2,5})|(\d{2,5})\s+(?:" + RUPEES + r"|bucks)(?=\s|$)",
 ]
+# Number and group words the food_terms table does not hold (kept in code; the table is not touched here).
+EXTRA_NUMBERS = {"oka": "1", "ఒక": "1", "okati": "1", "okkati": "1", "ఒకటి": "1", "ఒక్కటి": "1",
+                 "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
+                 "eight": "8", "nine": "9", "ten": "10"}
+# Number words that may close the sentence as a quantity ("మటన్ హలీమ్ ఒకటి"); "do" in "biryani bhej do" may not.
+TRAILING_NUMBERS = {"okati", "okkati", "ఒకటి", "ఒక్కటి"}
+# "mirchi" alone is also a dish word (mirchi bajji), so only the pairs with a more/less word mean spice.
+EXTRA_SPICE = {**{f"{a} {b}": "not spicy" for a in ("mirchi", "mirapa", "మిరపకాయ") for b in
+                  ("kam", "less", "takkuva", "thakkuva", "lekunda", "vaddu", "nahi", "ledu")},
+               **{f"{b} mirchi": "not spicy" for b in ("kam", "less", "low")},
+               **{f"{a} {b}": "very spicy" for a in ("mirchi", "mirapa") for b in ("ekkuva", "zyada", "jyada", "more")},
+               **{f"{b} mirchi": "very spicy" for b in ("zyada", "jyada", "extra", "more")}}
+PEOPLE_WORDS = {"iddariki": 2, "iddaru": 2, "ఇద్దరికి": 2, "ఇద్దరు": 2, "mugguriki": 3, "mugguru": 3,
+                "ముగ్గురికి": 3, "ముగ్గురు": 3, "naluguriki": 4, "naluguru": 4, "నలుగురికి": 4, "నలుగురు": 4}
 PEOPLE = re.compile(r"(?:\bfor\s+)?\b(\w+)\s+(?:people|persons|person|members|log|janta|mandiki|mandi ki)\b")
 AREA_BEFORE = {"in", "near", "around", "nearby"}   # not "from"/"at": "biryani from Paradise" names a restaurant
 AREA_AFTER = {"lo", "mein", "me", "లో"}
@@ -88,6 +110,7 @@ class Understood:
     corrections: dict[str, str] = field(default_factory=dict)
     unmatched_words: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    ask: dict | None = None                                  # {"reason", "question"}: a doubtful reading; ask first
 
     def as_json(self) -> dict:
         out = {"dish_words": " ".join(self.words) or None, "quantity": self.quantity, "people": self.people,
@@ -99,6 +122,8 @@ class Understood:
             out["unmatched_words"] = self.unmatched_words
         if self.notes:
             out["notes"] = self.notes
+        if self.ask:
+            out["ask"] = self.ask
         return out
 
 
@@ -121,6 +146,10 @@ class DishIndex:
         self.dishes = {d["dish_id"]: d for d in dishes}
         self.names = {d: r["name"] for d, r in self.dishes.items()}
         self.terms = {t["term_norm"]: (t["means"], t["kind"]) for t in terms}
+        for w, n in EXTRA_NUMBERS.items():
+            self.terms.setdefault(w, (n, "number"))
+        for w, n in EXTRA_SPICE.items():
+            self.terms.setdefault(w, (n, "spice"))
         self.max_term_len = max((len(t.split()) for t in self.terms), default=1)
         self.translate = {k: v[0] for k, v in self.terms.items() if v[1] in ("ingredient", "dish word")}
         self.exact: dict[str, str] = {compact(tokens(r["name"])): d for d, r in self.dishes.items()}
@@ -253,7 +282,13 @@ def _take_price(text: str, u: Understood) -> str:
 
 
 def _take_people(text: str, idx: DishIndex, u: Understood) -> str:
-    """'for 2 persons', 'naalugu mandiki' → people (for plan_meal), not a quantity."""
+    """'for 2 persons', 'naalugu mandiki', 'iddariki' → people (for plan_meal), not a quantity."""
+    toks = text.split()
+    for k, t in enumerate(toks):
+        if t in PEOPLE_WORDS:
+            u.people = PEOPLE_WORDS[t]
+            u.notes.append(f"a group of {u.people}: for portions and budgets use plan_meal")
+            return " ".join(toks[:k] + toks[k + 1:])
     m = PEOPLE.search(text)
     if m:
         w = m.group(1)
@@ -273,7 +308,7 @@ def _take_quantity(words: list[str], idx: DishIndex, u: Understood) -> list[str]
         is_word = idx.kind(w) == "number"
         is_num = is_word or (w.isdigit() and 1 <= int(w) <= QTY_MAX)
         before_food = i + 1 < len(words) and words[i + 1] not in FILLERS
-        after_food = i == len(words) - 1 and i > 0 and w.isdigit()
+        after_food = i == len(words) - 1 and i > 0 and (w.isdigit() or w in TRAILING_NUMBERS)
         if is_num and u.quantity is None and (before_food or after_food):
             # a digit that, with the words next to it, spells a dish name stays in it ("2 pc chicken karam kam")
             in_name = any(idx.exact_dish(words[s:e]) for s in range(max(0, i - 3), i + 1)
@@ -285,27 +320,69 @@ def _take_quantity(words: list[str], idx: DishIndex, u: Understood) -> list[str]
     return out
 
 
+def _ask(u: Understood, reason: str, question: str) -> None:
+    """A doubtful diet or spice reading: set no filter for it and make the tool ask (first doubt wins)."""
+    if u.ask is None:
+        u.ask = {"reason": reason, "question": question}
+
+
 def _take_modifiers(words: list[str], idx: DishIndex, u: Understood) -> list[str]:
-    """Diet and spice words, longest phrase first, then negations/intensifiers around a single spice word."""
-    out, spice, diet, used, i = [], [], [], set(), 0
+    """Diet and spice words, longest phrase first, then negations/intensifiers around a single spice word.
+    A negator belongs to ONE phrase: the "not" inside "not spicy" is not also available to a "spicy" next to it.
+    Diet: "non veg vaddu" / "no non veg" mean vegetarian; "veg ledu", "eggless", a negator that is not next to
+    the diet word, or a negator between two diet words are doubtful: no filter, ask (never guess)."""
+    found, i = [], 0                                    # (start, end, means, kind)
     while i < len(words):
         for n in range(min(idx.max_term_len, len(words) - i), 0, -1):
-            phrase = " ".join(words[i:i + n])
-            means, kind = idx.terms.get(phrase, (None, None))
+            means, kind = idx.terms.get(" ".join(words[i:i + n]), (None, None))
             if kind in ("spice", "diet"):
-                if kind == "spice" and n == 1 and means == "spicy":
-                    near = set(words[max(0, i - 2):i] + words[i + 1:i + 3])
-                    if NEGATORS & near:
-                        means, used = "not spicy", used | (NEGATORS & near)
-                    elif INTENSIFIERS & set(words[max(0, i - 2):i + 2]):
-                        means, used = "very spicy", used | (INTENSIFIERS & near)
-                (spice if kind == "spice" else diet).append(means)
+                found.append((i, i + n, means, kind))
                 i += n
                 break
         else:
-            out.append(words[i])
             i += 1
-    out = [w for w in out if w not in used]
+    taken = {k for s, e, _, _ in found for k in range(s, e)}
+    removed, spice, diet = set(taken), [], []
+
+    def free(rng):
+        return [k for k in rng if 0 <= k < len(words) and k not in taken and k not in removed]
+
+    for s, e, means, kind in found:
+        if kind != "spice":
+            continue
+        if doubt := [k for k in free([s - 1, e]) if words[k] in SPICE_DOUBT]:
+            removed |= set(doubt)                       # "medium spicy", "thoda karam": not a level we filter on
+            _ask(u, "spice", "How spicy: mild (not spicy), or spicy?")
+            continue
+        if e - s == 1 and means == "spicy":
+            neg = [k for k in free([*range(s - 2, s), *range(e, e + 2)]) if words[k] in NEGATORS]
+            inten = [k for k in free([*range(s - 2, s), e]) if words[k] in INTENSIFIERS]
+            if neg:
+                means, removed = "not spicy", removed | set(neg)
+            elif inten:
+                means, removed = "very spicy", removed | set(inten)
+        spice.append(means)
+
+    dfound = [m for m in found if m[3] == "diet"]
+    for s, e, means, _ in dfound:
+        adj = [k for k in free([s - 1, e]) if words[k] in EXCLUDERS]
+        shared = any(sum(k in (o[0] - 1, o[1]) for o in dfound) > 1 for k in adj)
+        near = [k for k in free([*range(s - 3, s - 1), *range(e + 1, e + 3)]) if words[k] in EXCLUDERS]
+        if adj and not shared:
+            removed |= set(adj)
+            if means == "non-vegetarian":
+                diet.append("vegetarian")
+            else:
+                _ask(u, "diet", "Do you want vegetarian dishes only, or something else? "
+                                "(you said no veg; Dawat can only filter vegetarian or non-vegetarian)")
+        elif adj or near:
+            _ask(u, "diet", "Do you want vegetarian dishes only, or do you also want non-vegetarian? "
+                            "(your wording about veg / non-veg is not clear)")
+        elif means == "no egg":
+            _ask(u, "egg", "Do you mean no egg dishes, or fully vegetarian?")
+        else:
+            diet.append(means)
+    out = [w for k, w in enumerate(words) if k not in removed]
     if len(set(spice)) > 1:
         u.notes.append(f"conflicting spice words {sorted(set(spice))}: no spice filter applied; ask the user")
     elif spice:
@@ -322,6 +399,28 @@ def _take_modifiers(words: list[str], idx: DishIndex, u: Understood) -> list[str
     return out
 
 
+EGG_WORDS = {"egg", "eggs", "anda", "ande", "guddu", "guddulu", "ఎగ్", "గుడ్డు"}
+
+
+def _take_exclusions(words: list[str], u: Understood) -> None:
+    """"egg nahi", "chicken vaddu", "no onion": Dawat cannot filter out one ingredient, and the word next to the
+    rejection must never be searched for as if it were wanted. Sets u.ask; the tool then asks instead of searching."""
+    for i, w in enumerate(words):
+        if w in EXCLUDERS_BEFORE:
+            target = words[i + 1] if i + 1 < len(words) else None
+        elif w in EXCLUDERS_AFTER:
+            target = words[i - 1] if i > 0 else None
+        else:
+            continue
+        if not target or target in EXCLUDERS or target in SOFT:
+            continue
+        if target in EGG_WORDS:
+            _ask(u, "egg", "Do you mean no egg dishes, or fully vegetarian?")
+        else:
+            _ask(u, "exclusion", f"You said no '{target}'. Dawat cannot leave out one ingredient: what would you "
+                                 "like instead, or should it be vegetarian only?")
+
+
 def find_area_text(words: list[str], area_score, food_words: set[str]) -> tuple[list[str], str | None]:
     """'… in Madhapur', 'near KPHB', 'Madhapur lo …'. `area_score(text)` is 2 when the text resolves to an
     area (or a verified out-of-coverage place), else 0. Prefers the longest text that resolves; otherwise,
@@ -334,6 +433,8 @@ def find_area_text(words: list[str], area_score, food_words: set[str]) -> tuple[
         elif w in AREA_AFTER and i > 0:
             spans += [(i - n, i, i) for n in (3, 2, 1) if i - n >= 0]
     for s, e, p in spans:
+        if any(w in NEGATORS or w in INTENSIFIERS or w in SPICE_DOUBT for w in words[s:e]):
+            continue                          # "spicy nahi, Madhapur me": the "nahi" belongs to the spice, not the area
         if area_score(" ".join(words[s:e])) == 2:
             return [w for k, w in enumerate(words) if not (s <= k < e or k == p)], " ".join(words[s:e])
     for i, w in enumerate(words):
@@ -348,7 +449,20 @@ def find_area_text(words: list[str], area_score, food_words: set[str]) -> tuple[
     return words, None
 
 
-def understand(query: str, idx: DishIndex, area_score) -> DishMatch:
+def _markerless_area(words: list[str], area_exact, idx: DishIndex) -> tuple[list[str], str | None]:
+    """An area named with no "in"/"lo" ("… 500 tak Madhapur"): only an EXACT area name counts, and never words
+    that can name food, so a fuzzy near-miss ("shamirpet") can't pull a dish word into an area."""
+    for n in (3, 2, 1):
+        for s in range(len(words) - n, -1, -1):
+            span = words[s:s + n]
+            if any(w in idx.dish_vocab or w in FILLERS or w.isdigit() for w in span):
+                continue
+            if area_exact(" ".join(span)):
+                return words[:s] + words[s + n:], " ".join(span)
+    return words, None
+
+
+def understand(query: str, idx: DishIndex, area_score, area_exact=None) -> DishMatch:
     u = Understood()
     raw = tokens(query.replace("₹", " rs "))
     if d := idx.exact_dish(raw):                                       # step 1
@@ -358,6 +472,8 @@ def understand(query: str, idx: DishIndex, area_score) -> DishMatch:
 
     text = _take_price(" ".join(raw), u)                               # step 2: price and area
     words, u.area_text = find_area_text(text.split(), area_score, idx.dish_vocab)
+    if u.area_text is None and area_exact is not None:
+        words, u.area_text = _markerless_area(words, area_exact, idx)
     joined = f" {' '.join(words)} "
     for p in FILLER_PHRASES:                                           # step 3 (phrases first: "do you have")
         joined = joined.replace(f" {p} ", " ")
@@ -373,7 +489,17 @@ def understand(query: str, idx: DishIndex, area_score) -> DishMatch:
         u.is_veg, u.words = _diet_only(words, idx), words              # its own words stay part of the name
         return DishMatch("exact", {**idx.match_words(words), d: EXACT}, u)
 
+    for i, w in enumerate(words):                                      # "biryani 300": a budget? a count? ask
+        if w.isdigit() and int(w) > QTY_MAX and u.max_price is None:
+            in_name = any(idx.exact_dish(words[s:e]) for s in range(max(0, i - 2), i + 1)
+                          for e in range(i + 1, min(len(words), i + 3) + 1) if e - s >= 2)
+            if not in_name:                                            # "chicken 65" keeps its 65
+                _ask(u, "number", f"Is {w} a budget in rupees (a maximum price), or a quantity?")
     words = _take_modifiers(words, idx, u)                             # step 5
+    _take_exclusions(words, u)
+    if u.ask:                                                          # a doubtful reading: no search, ask
+        u.words = words
+        return DishMatch("clarify", {}, u)
     leftovers = [w for w in words if w not in SOFT and (w in NEGATORS or w in INTENSIFIERS or
                                                         idx.kind(w) in ("number", "spice", "diet"))]
     if leftovers:                                                      # "biryani bhej do", "kam" on its own
@@ -395,6 +521,9 @@ def understand(query: str, idx: DishIndex, area_score) -> DishMatch:
             fixed.append(w)
     if any(idx.kind(w) in ("spice", "diet") for w in fixed):         # a typo fixed into "spicy" or "veg"
         fixed = _take_modifiers(fixed, idx, u)
+        if u.ask:
+            u.words = fixed
+            return DishMatch("clarify", {}, u)
     u.words = fixed
     if not fixed:
         return DishMatch("any", {}, u)

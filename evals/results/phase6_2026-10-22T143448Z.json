@@ -1,0 +1,40 @@
+{
+ "mode": "live",
+ "run_at": "2026-10-22T14:34:48+00:00",
+ "prompt_version": "v6",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "cases": [
+  {
+   "id": "en-dish-search",
+   "group": null,
+   "user": "arjun",
+   "turns": [],
+   "stopped_by_budget": true,
+   "turns_done": 0,
+   "passed": false
+  }
+ ],
+ "summary": {
+  "cases": 1,
+  "cases_passed": 0,
+  "turns": 0,
+  "checks": 0,
+  "checks_passed": 0,
+  "stopped_by_budget": true,
+  "skipped_without_stub": [],
+  "by_check": {},
+  "canaries_broken": [],
+  "provider_requests": {
+   "this_run_by_model": {},
+   "this_run_total": 0,
+   "used_today": 27,
+   "daily_budget": 25
+  }
+ }
+}

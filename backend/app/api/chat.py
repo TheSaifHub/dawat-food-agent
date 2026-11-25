@@ -6,13 +6,15 @@ Saif's choices (Session 15):
     thinking" panel); the reply arrives whole in a `reply` event. No word-by-word streaming.
   · At most 30 messages per user per hour, to protect the free model quotas. Over it: HTTP 429 with a plain message,
     and the model is never called.
-  · D-048 (Phase 7b): also a global cap per IST day across all users (CHAT_DAILY_CAP), because anyone can make
-    demo accounts. A slot is taken atomically after the cheap checks; at the cap: HTTP 429 status "daily_limit".
+  · D-048 (Phase 7b): also a global cap per day across all users (CHAT_DAILY_CAP), because anyone can make demo
+    accounts. Phase 10 step 3 (D-081): the day is the PACIFIC day (Google's quota day) and each user also has their own
+    daily cap (CHAT_USER_DAILY_CAP). Both slots are taken atomically after the cheap checks; at a cap: HTTP 429 with
+    status "daily_limit" (everyone is out) or "user_daily_limit" (this user is out), the same plain message.
 
 Events (text/event-stream):
   start  {conversation_id}
   step   {step, tool, arguments, status, ok, latency_ms, counts}     one per tool call, live
-  reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment}   card: the confirmation card to
+  reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger}   card: the confirmation card to
          show under the reply (D-046), or null; the user's next yes can act only on it. plans: this turn's plan_meal
          options as cards (D-058), or null. payment: {cart_id, quote_id, grand_total} when the user said yes to an
          order and it now needs paying (D-061): show a Pay button that calls POST /payments/start; or null
@@ -54,8 +56,7 @@ router = APIRouter(tags=["dawat ai"])
 
 LIMIT_PER_HOUR = 30
 LIMIT_MESSAGE = "You've reached the demo limit for now. Please try again in a little while."
-DAILY_LIMIT_MESSAGE = ("Dawat AI has reached today's demo limit. Browsing, the cart and checkout still work. "
-                       "Please try again tomorrow.")
+DAILY_LIMIT_MESSAGE = "Dawat AI is resting for today, please try again later."
 ERROR_MESSAGE = "Something went wrong on our side. Please try again."
 MAX_MESSAGE = 2000
 DISCONNECT_POLL_S = 0.5            # how often a quiet stream checks that the client is still there
@@ -133,7 +134,7 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
                     store.forget_card(conn, reply_id)
             emit(("reply", {"text": turn.reply, "status": turn.status, "message_id": reply_id,
                             "card": turn.card, "card_text": cards.text(turn.card) if turn.card else None,
-                            "plans": turn.plans, "payment": turn.payment}))
+                            "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger}))
         except Exception:
             log.exception("chat turn failed")
             emit(("error", {"message": ERROR_MESSAGE}))
@@ -171,8 +172,9 @@ def chat(request: Request, body: ChatBody, user: CurrentUser, conn: Conn,
         if conversation_id is None:
             return JSONResponse({"status": "not_found", "message": "No such conversation for this user."},
                                 status_code=404)
-    if not store.take_daily_slot(conn, config.CHAT_DAILY_CAP):
-        return JSONResponse({"status": "daily_limit", "message": DAILY_LIMIT_MESSAGE}, status_code=429)
+    slots = store.take_chat_slots(conn, user.user_id, config.CHAT_DAILY_CAP, config.CHAT_USER_DAILY_CAP)
+    if slots != "ok":                                            # "daily_limit" (everyone) or "user_daily_limit" (this user)
+        return JSONResponse({"status": slots, "message": DAILY_LIMIT_MESSAGE}, status_code=429)
     if conversation_id is None:
         conversation_id = store.open_conversation(conn, user.user_id)
     return _ClosingStream(_events(request, open_conn, user.user_id, conversation_id, body.message.strip()),

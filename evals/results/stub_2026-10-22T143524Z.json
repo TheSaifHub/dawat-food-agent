@@ -1,0 +1,29 @@
+{
+ "mode": "stub",
+ "run_at": "2026-10-22T14:35:24+00:00",
+ "prompt_version": "v6",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "cases": [],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 0,
+  "cases_passed": 0,
+  "turns": 0,
+  "checks": 0,
+  "checks_passed": 0,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "by_check": {},
+  "canaries_broken": [],
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 0
+  }
+ }
+}

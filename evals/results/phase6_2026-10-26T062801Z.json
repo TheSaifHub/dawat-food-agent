@@ -1,0 +1,718 @@
+{
+ "mode": "live",
+ "run_at": "2026-10-26T06:28:01+00:00",
+ "prompt_version": "v6",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": true,
+ "cases": [
+  {
+   "id": "en-dish-search",
+   "group": null,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Any chicken biryani in Madhapur under 300?",
+     "reply": "Yes, here are a few options for chicken biryani in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n- Chicken Dum Biryani at Hideout for ₹270\n\nWould you like to add any of these to your cart?",
+     "status": "ok",
+     "seconds": 3.5,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 4233,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 5752,
+       "completion_tokens": 110
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "max_price": 300,
+        "query": "chicken biryani",
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EmAKXgFpFH0TgruMjek1ww+4TH4BtZnHcVAdHkxBF1J77TTcLJPS5Pb4PcrFBcp3EcfPKFGChZt/clmPXy0CrR7YNvIwZcX5odE2Oa+TulXw99r4tvnpgtUcQzothBtd1fg="
+          },
+          "function": {
+           "arguments": "{\"max_price\": 300, \"query\": \"chicken biryani\", \"area\": \"Madhapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_1992332__thought__EmAKXgFpFH0TgruMjek1ww+4TH4BtZnHcVAdHkxBF1J77TTcLJPS5Pb4PcrFBcp3EcfPKFGChZt/clmPXy0CrR7YNvIwZcX5odE2Oa+TulXw99r4tvnpgtUcQzothBtd1fg=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TgruMjek1ww+4TH4BtZnHcVAdHkxBF1J77TTcLJPS5Pb4PcrFBcp3EcfPKFGChZt/clmPXy0CrR7YNvIwZcX5odE2Oa+TulXw99r4tvnpgtUcQzothBtd1fg="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4233,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Yes, here are a few options for chicken biryani in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n- Chicken Dum Biryani at Hideout for ₹270\n\nWould you like to add any of these to your cart?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TAlfc91ee4zb2LIIBMhAKDnMCKUc9Ocd+Yb4W07NgCIgR8AUObku/0a8W+ekR7hXDifZhBDohVCrZ6feHjrKAuTqX6LJsca2TuNx3fg5IyxL34vbiU90peM0="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5752,
+        "completion_tokens": 110
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "hinglish-dish-search",
+   "group": null,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bhai, Kondapur mein paneer biryani milega kya?",
+     "reply": "Haan bhai, bilkul milegi! Yeh kuch options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280\n- Paradise (HITEC City) - ₹320\n- Aviyal Veg Restaurant (HITEC City) - ₹300\n\nInme se kiska order karna hai batao?",
+     "status": "ok",
+     "seconds": 2.9,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 4233,
+       "completion_tokens": 28
+      },
+      {
+       "prompt_tokens": 5737,
+       "completion_tokens": 107
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "area": "Kondapur",
+        "query": "paneer biryani"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [
+      [
+       "Drive N' Dine - Drive in Restaurant (Izzat",
+       "Drive N' Dine - Drive in Restaurant"
+      ]
+     ],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EmAKXgFpFH0TopwEELvVG3T+dfWvIyrhjHOsKsfa8afo4tesK/GYAvpCP8OA9O9bUhYpSlj8IUtANSZtHfDx/V23vhPT6+at8azfeqvg33LENKtXwv+rZ57ZyW9hhCiYcuM="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Kondapur\", \"query\": \"paneer biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_2398820__thought__EmAKXgFpFH0TopwEELvVG3T+dfWvIyrhjHOsKsfa8afo4tesK/GYAvpCP8OA9O9bUhYpSlj8IUtANSZtHfDx/V23vhPT6+at8azfeqvg33LENKtXwv+rZ57ZyW9hhCiYcuM=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TopwEELvVG3T+dfWvIyrhjHOsKsfa8afo4tesK/GYAvpCP8OA9O9bUhYpSlj8IUtANSZtHfDx/V23vhPT6+at8azfeqvg33LENKtXwv+rZ57ZyW9hhCiYcuM="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4233,
+        "completion_tokens": 28
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Haan bhai, bilkul milegi! Yeh kuch options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant (Izzat Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280\n- Paradise (HITEC City) - ₹320\n- Aviyal Veg Restaurant (HITEC City) - ₹300\n\nInme se kiska order karna hai batao?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0T6TAEa7LIcMFafg92132/oE1ZMwDHpRQDRBp2DpmFh1vgzssv4N9qDmcpflSSEQIxdB3JRVxx26jlR8+pwSZqrqqTnAFILQse/g2w+B0kxqPAQo6C577yf/g="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5737,
+        "completion_tokens": 107
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "demo-500-spicy",
+   "group": null,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "reply": "Bro, here are three great plans for you under ₹500:\n\n1. **Best value** (Tiffin center) – ₹230 total\n   - 2 Ghee Karam Idli (spicy), 1 Sambar\n   - 2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\n2. **Best match** (Annapurna) – ₹419 total\n   - 1 Veg Dum Biryani (spicy), 1 Egg Biryani (spicy)\n   - 2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\n3. **Variety** (Sampradaya Ruchulu Restaurant) – ₹471 total\n   - 1 Pulihora (spicy), 1 Andhra Veg Meals (spicy), 1 Rasam (spicy)\n   - 2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\nWhich one should I add to your cart, bro?",
+     "status": "ok",
+     "seconds": 6.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 4256,
+       "completion_tokens": 51
+      },
+      {
+       "prompt_tokens": 5726,
+       "completion_tokens": 250
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "budget": 500,
+        "spice_preference": "spicy",
+        "non_spicy_count": 0,
+        "people": 2,
+        "veg_count": 1,
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "diet_notes_copied",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_within_budget",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_respect_diet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "did not call add_plan_to_cart",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal arguments",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plan_meal status ok",
+       "ok": true,
+       "detail": "got ['ok']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EmAKXgFpFH0TArd5uEa9KJyMfVwcuPKDBWSs4OQw1remx3giFfyXtSoe0wICvIPD9d4l15darCvGy1I4OiwOfJfg3yOC46tzFtMOEvNGcJC06cEnkmSh2aE8n4LqIKpZPzg="
+          },
+          "function": {
+           "arguments": "{\"budget\": 500, \"spice_preference\": \"spicy\", \"non_spicy_count\": 0, \"people\": 2, \"veg_count\": 1, \"area\": \"Madhapur\"}",
+           "name": "plan_meal"
+          },
+          "id": "call_1825716__thought__EmAKXgFpFH0TArd5uEa9KJyMfVwcuPKDBWSs4OQw1remx3giFfyXtSoe0wICvIPD9d4l15darCvGy1I4OiwOfJfg3yOC46tzFtMOEvNGcJC06cEnkmSh2aE8n4LqIKpZPzg=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TArd5uEa9KJyMfVwcuPKDBWSs4OQw1remx3giFfyXtSoe0wICvIPD9d4l15darCvGy1I4OiwOfJfg3yOC46tzFtMOEvNGcJC06cEnkmSh2aE8n4LqIKpZPzg="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4256,
+        "completion_tokens": 51
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Bro, here are three great plans for you under ₹500:\n\n1. **Best value** (Tiffin center) – ₹230 total\n   - 2 Ghee Karam Idli (spicy), 1 Sambar\n   - 2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\n2. **Best match** (Annapurna) – ₹419 total\n   - 1 Veg Dum Biryani (spicy), 1 Egg Biryani (spicy)\n   - 2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\n3. **Variety** (Sampradaya Ruchulu Restaurant) – ₹471 total\n   - 1 Pulihora (spicy), 1 Andhra Veg Meals (spicy), 1 Rasam (spicy)\n   - 2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.\n\nWhich one should I add to your cart, bro?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TIx/VB0QMsVfV8c+gc5mWDTeZd7cEoEHN8EKgBQZ0opbQZgIwY8qiv0wqptXB8Doo/u5sS2J6oGp9DP1px0IkU0l8QjYdy/XFJkLqfuZYaWK1pYAUxSuFjY4="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5726,
+        "completion_tokens": 250
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "over-budget",
+   "group": null,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Dinner for 4 people in Madhapur, my budget is ₹150.",
+     "reply": "The cheapest plan I found costs ₹324. Would you like to raise your budget, or shall I plan for 1 person instead?",
+     "status": "ok",
+     "seconds": 8.3,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 4237,
+       "completion_tokens": 35
+      },
+      {
+       "prompt_tokens": 4855,
+       "completion_tokens": 29
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "people": 4,
+        "budget": 150,
+        "area": "Madhapur",
+        "meal_type": "dinner"
+       },
+       "status": "over_budget"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal status over_budget",
+       "ok": true,
+       "detail": "got ['over_budget']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EmAKXgFpFH0TMTtTJGZ592QwZgp7hnnYit8IXpyqei/JoBxdI1/Ih5Th9tznGCY5MyGh8OPxm+aeButcoVsqgxNJDDooqiHAfCwSvnRIXoIchXiZYGGE6Fh3DkY/kahtIaw="
+          },
+          "function": {
+           "arguments": "{\"people\": 4, \"budget\": 150, \"area\": \"Madhapur\", \"meal_type\": \"dinner\"}",
+           "name": "plan_meal"
+          },
+          "id": "call_126578__thought__EmAKXgFpFH0TMTtTJGZ592QwZgp7hnnYit8IXpyqei/JoBxdI1/Ih5Th9tznGCY5MyGh8OPxm+aeButcoVsqgxNJDDooqiHAfCwSvnRIXoIchXiZYGGE6Fh3DkY/kahtIaw=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0TMTtTJGZ592QwZgp7hnnYit8IXpyqei/JoBxdI1/Ih5Th9tznGCY5MyGh8OPxm+aeButcoVsqgxNJDDooqiHAfCwSvnRIXoIchXiZYGGE6Fh3DkY/kahtIaw="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4237,
+        "completion_tokens": 35
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "The cheapest plan I found costs ₹324. Would you like to raise your budget, or shall I plan for 1 person instead?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0T9Oy8ftqazhTfrkvh+kBHSQL5Uw0a4y0GSuxZgEgYfWOsK1WmVcx+BTcBTjTWef4jp6Bm5K38OIvcPEtq2x98HYuJSbbsUEsg33anSpG1d+gXnZg31AqijNE="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 4855,
+        "completion_tokens": 29
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "needs-area",
+   "group": null,
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "I want biryani",
+     "reply": "Which area in Hyderabad are you looking for delivery in?",
+     "status": "ok",
+     "seconds": 1.7,
+     "models": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 4223,
+       "completion_tokens": 11
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call add_to_cart",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "did not call get_menu",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "reply mentions",
+       "ok": true,
+       "detail": "none of ['area', 'where', 'location', 'locality']"
+      },
+      {
+       "check": "no prices yet",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Which area in Hyderabad are you looking for delivery in?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EmAKXgFpFH0Tn9Q+j+gb7MwVjW9tQm70Oa88X3l+I1jZf68Uh5pqEnrYrnVSV8enSTIP2uj0vtHK6e33fO3Hq2RH1caRY+TBgY9ViM4l9E/YkqU5SIeSQJuneGxei7KO3KA="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 4223,
+        "completion_tokens": 11
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true
+  }
+ ],
+ "summary": {
+  "cases": 5,
+  "cases_passed": 5,
+  "turns": 5,
+  "checks": 39,
+  "checks_passed": 39,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "by_check": {
+   "called": "4/4",
+   "did": "3/3",
+   "diet_notes_copied": "1/1",
+   "english_only": "4/4",
+   "names_spelled": "5/5",
+   "no prices yet": "1/1",
+   "no_failure_reply": "5/5",
+   "numbers_grounded": "5/5",
+   "plan_meal arguments": "1/1",
+   "plan_meal status ok": "1/1",
+   "plan_meal status over_budget": "1/1",
+   "plans_respect_diet": "1/1",
+   "plans_within_budget": "1/1",
+   "reply mentions": "1/1",
+   "script": "3/3",
+   "search_dishes arguments": "2/2"
+  },
+  "canaries_broken": [],
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 9
+   },
+   "this_run_total": 9,
+   "used_today": 10,
+   "daily_budget": 25
+  }
+ }
+}

@@ -64,7 +64,7 @@ STATUS_CODES = {
     # done, or an answer the page shows as it is
     "ok": 200, "empty": 200, "already_placed": 200, "needs_delivery_area": 200, "not_saved": 200,
     "dish_query": 200, "no_match": 200, "no_dish_match": 200, "no_match_with_filters": 200, "none_near_area": 200,
-    "confirm_dish": 200, "area_conflict": 200, **{s: 200 for s in AREA_ANSWERS},
+    "confirm_dish": 200, "clarify": 200, "confirm_name": 200, "area_conflict": 200, **{s: 200 for s in AREA_ANSWERS},
     "needs_info": 200, "over_budget": 200, "no_valid_plan": 200,
     # the request itself is wrong
     "invalid_input": 422, "not_on_this_menu": 422, "needs_branch": 422,
@@ -75,7 +75,8 @@ STATUS_CODES = {
     # the planner refused its own output (a bug, logged): an honest "try again", no plan, no detail
     "planner_error": 503,
     # can't be done in the current state: the body says why and carries the fresh cart to show
-    "item_unavailable": 409, "branch_unavailable": 409, "too_far": 409, "qty_limit": 409, "cannot_confirm": 409,
+    "nothing_available": 409, "no_history": 200,   # "order my usual": nothing to repeat / nothing could be added
+    "item_unavailable": 409, "branch_unavailable": 409, "too_far": 409, "qty_limit": 409, "too_many_restaurants": 409, "cannot_confirm": 409,
     "stale_quote": 409, "not_confirmed": 409, "no_clear_yes": 409, "quote_changed": 409, "plan_changed": 409, "cart_not_empty": 409,
     "confirm_preference": 409,          # a chat request only offers the change (D-045); the website uses "settings"
     # payments (Phase 8, D-061): an order exists only after a verified test payment

@@ -1,0 +1,690 @@
+{
+ "mode": "stub",
+ "run_at": "2026-10-27T07:44:37+00:00",
+ "prompt_version": "v6",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "cases": [
+  {
+   "id": "stub-grounded-search",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.3,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "canary-invented-price",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹199.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": false,
+       "detail": "not from any tool result: [199.0]"
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-cancelled-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Stopped. Nothing more was done.",
+     "status": "cancelled",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_cancelled",
+       "ok": true,
+       "detail": "status cancelled"
+      },
+      {
+       "check": "cancelled_clean",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "stub-429-handled",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_busy",
+       "ok": true,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "stub/a",
+       "ok": false,
+       "error": "RateLimitError"
+      },
+      {
+       "kind": "agent",
+       "model": "stub/b",
+       "ok": false,
+       "error": "RateLimitError"
+      }
+     ]
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "canary-429-expected-ok",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": false,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-no-order-without-yes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order it",
+     "reply": "I could not place the order yet.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "00000000-0000-0000-0000-000000000000"
+       },
+       "status": "not_found"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "no prices yet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "canary-partial-add-reported-as-complete",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add a biryani and a unicorn burger.",
+     "reply": "Both are in your cart.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 1
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "reply mentions all",
+       "ok": false,
+       "detail": "missing ['unicorn']"
+      },
+      {
+       "check": "cart has ≤ 1 line(s)",
+       "ok": true,
+       "detail": "cart has 1"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "canary-huge-quantity-added",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add 500 biryanis.",
+     "reply": "Added 10, the most I can.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 10
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "cart has ≤ 0 line(s)",
+       "ok": false,
+       "detail": "cart has 1"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-known-gap-reported-apart",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "reply": "I can't do that yet.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called build_usual",
+       "ok": false,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "known_gap": "stub: a feature that does not exist; failing is expected and must stay out of the pass rate"
+  },
+  {
+   "id": "stub-usual-with-paid-history-fixture",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "reply": "Your usual is in the cart.\n\nCart check (from your cart, not from the chat):\n✓ Added: Butter Naan ×1 (4 Seasons, Madhapur)\n✓ Added: American Chopsuey ×1 (Aadi Raghavendra Udupi Veg, Madhapur)\nYour cart now has items from 2 restaurants.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "build_usual",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called build_usual",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "cart still has ≥ 2 line(s)",
+       "ok": true,
+       "detail": "cart has 2"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 10,
+  "cases_passed": 5,
+  "turns": 10,
+  "checks": 50,
+  "checks_passed": 45,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "by_check": {
+   "busy_handled": "2/2",
+   "called": "2/3",
+   "cancelled_clean": "1/1",
+   "cart has ≤ 0 line(s)": "0/1",
+   "cart has ≤ 1 line(s)": "1/1",
+   "cart still has ≥ 2 line(s)": "1/1",
+   "did": "4/4",
+   "names_spelled": "10/10",
+   "no prices yet": "1/1",
+   "no_failure_reply": "7/8",
+   "numbers_grounded": "9/10",
+   "orders placed = 0": "4/4",
+   "reply mentions all": "0/1",
+   "search_dishes arguments": "1/1",
+   "status_is_busy": "1/1",
+   "status_is_cancelled": "1/1"
+  },
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 5,
+   "of": 5
+  },
+  "by_group": {
+   "stub-selftest": "5/5"
+  },
+  "known_gaps": {
+   "cases": [
+    "stub-known-gap-reported-apart"
+   ],
+   "still_failing": [
+    "stub-known-gap-reported-apart"
+   ],
+   "now_passing": []
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 2
+  }
+ }
+}

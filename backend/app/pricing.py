@@ -19,6 +19,7 @@ BASE_FEE, BASE_KM, PER_KM_FEE = 25, 2, 10
 FREE_DELIVERY_FROM = 499
 GST_FOOD_PCT, GST_DELIVERY_PCT = 5, 18
 MAX_QTY = 20
+MAX_CART_BRANCHES = 3          # Saif, Session 32: one cart holds at most 3 restaurants (branches); each is its own order and fee
 MAX_DELIVERY_KM = 8            # Saif, Session 9: beyond this a branch is "too far to deliver" (highest fee ₹85)
 
 

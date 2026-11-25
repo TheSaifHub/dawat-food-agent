@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 EXPECTED = {"areas", "area_aliases", "restaurants", "branches", "dishes", "dish_aliases", "menu_items", "users",
             "user_preferences", "addresses", "carts", "cart_items", "orders", "order_items", "order_status_events",
-            "conversations", "messages", "agent_traces", "schema_migrations", "food_terms", "chat_daily_usage",
+            "conversations", "messages", "agent_traces", "schema_migrations", "food_terms", "chat_daily_usage", "chat_user_daily_usage",
             "reference_version", "payment_attempts"}
 
 

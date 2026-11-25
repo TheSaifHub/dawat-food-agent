@@ -79,3 +79,73 @@ def test_cart_lines_min_fails_on_an_emptied_cart():
     got = expectations({"cart_lines_min": 1}, "ok", [], 0, cart_lines=0)
     assert [c["ok"] for c in got] == [False]
     assert [c["ok"] for c in expectations({"cart_lines_min": 1}, "ok", [], 0, cart_lines=2)] == [True]
+
+
+# ─── Phase 10 hard checks: each must FAIL when the rule is broken ────────────────────────────────────────
+
+from checks import busy_handled, cancelled_clean, plans_respect_diet, plans_within_budget  # noqa: E402
+
+
+def _plan(total, items, label="Best match"):
+    return {"label": label, "grand_total": total, "restaurants": [{"items": items}]}
+
+
+def _item(veg=True, spice=1, serves=2, qty=1, role="main"):
+    return {"role": role, "is_veg": veg, "spice_level": spice, "serves": serves, "qty": qty}
+
+
+def _call(req, plans):
+    return [{"tool": "plan_meal", "arguments": req}], [{"status": "ok", "plans": plans}]
+
+
+def test_a_plan_over_budget_is_caught():
+    ok = plans_within_budget(*_call({"budget": 500}, [_plan(500, [])]))
+    assert ok["ok"]
+    bad = plans_within_budget(*_call({"budget": 500}, [_plan(501, [])]))
+    assert not bad["ok"] and "501 > 500" in bad["detail"]
+    assert plans_within_budget(*_call({"people": 2}, [_plan(900, [])])) is None          # no budget asked: nothing to check
+
+
+def test_a_plan_breaking_the_diet_or_portion_rules_is_caught():
+    req = {"people": 4, "veg_count": 2, "non_spicy_count": 1}
+    good = [_plan(900, [_item(True, 1, 2), _item(False, 3, 2)])]
+    assert plans_respect_diet(*_call(req, good))["ok"]
+    assert not plans_respect_diet(*_call(req, [_plan(900, [_item(False, 1, 2), _item(False, 3, 2)])]))["ok"]   # no veg main
+    assert not plans_respect_diet(*_call(req, [_plan(900, [_item(True, 3, 2), _item(False, 3, 2)])]))["ok"]    # no mild main
+    assert not plans_respect_diet(*_call(req, [_plan(900, [_item(True, 1, 2)])]))["ok"]                         # serves 2 < 4
+    assert not plans_respect_diet(*_call({"people": 2, "veg_count": 2}, [_plan(500, [_item(True, 1, 1), _item(False, 1, 1)])]))["ok"]
+
+
+def test_a_cancelled_turn_must_be_clean():
+    assert cancelled_clean("ok", "x", None, None, 0, 0) is None
+    assert cancelled_clean("cancelled", "Stopped. Nothing more was done.", None, None, 0, 0)["ok"]
+    for kwargs in ({"card": {"x": 1}}, {"plans": [{}]}, {"unanswered_calls": 1}, {"tools_run": 1}):
+        args = {"card": None, "plans": None, "unanswered_calls": 0, "tools_run": 0} | kwargs
+        assert not cancelled_clean("cancelled", "Stopped. Nothing more was done.", args["card"], args["plans"],
+                                   args["unanswered_calls"], args["tools_run"])["ok"]
+    assert not cancelled_clean("cancelled", "Sure, done!", None, None, 0, 0)["ok"]
+
+
+def test_a_busy_turn_must_show_the_plain_text_only():
+    busy = "Dawat AI is busy right now. Please try again in a minute."
+    assert busy_handled("ok", "hi", busy) is None
+    assert busy_handled("busy", busy, busy)["ok"]
+    assert not busy_handled("busy", "Error 429: quota exceeded for gemini", busy)["ok"]
+    assert not busy_handled("busy", "Something else entirely", busy)["ok"]
+
+
+def test_the_orders_and_status_expectations_can_fail():
+    assert not expectations({"orders": 0}, "ok", [], orders_placed=1)[0]["ok"]            # an order without a yes
+    assert expectations({"orders": 0}, "ok", [], orders_placed=0)[0]["ok"]
+    bad = check_turn(reply="hi", status="busy", calls=[], tool_results_so_far=[], this_turn_results=[], user_words=[],
+                     expect={}, orders_placed=0)
+    assert not [c for c in bad if c["check"] == "no_failure_reply"][0]["ok"]
+    good = check_turn(reply="hi", status="busy", calls=[], tool_results_so_far=[], this_turn_results=[], user_words=[],
+                      expect={"status": "busy"}, orders_placed=0)
+    assert [c for c in good if c["check"] == "status_is_busy"][0]["ok"]
+
+
+def test_a_busy_reply_that_leaks_provider_wording_is_caught():
+    busy = "Dawat AI is busy right now. Please try again in a minute."
+    assert not busy_handled("busy", busy + " (Error 429: quota exceeded)", busy)["ok"]
+    assert not busy_handled("busy", busy + " gemini said no", busy)["ok"]
