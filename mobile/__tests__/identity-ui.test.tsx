@@ -59,6 +59,14 @@ afterEach(() => {
   delete process.env.EXPO_PUBLIC_DAWAT_DEV_LOGIN;
 });
 
+// The first require of a screen compiles its whole module tree. Done here, with its own long timeout, that cost stays
+// out of the first test's time limit. On a busy machine that test used to time out (Session 34: reproduced under CPU
+// load; the tests that failed were always the first in their file to load a screen).
+beforeAll(() => {
+  require('@/app/welcome'); // eslint-disable-line @typescript-eslint/no-require-imports
+  require('@/app/confirm-name'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('Welcome and the dev-login gate', () => {
   test.each([undefined, '', '0', 'true'])('with the switch = %p there is no dev login, only Continue with Google', async (v) => {
     const Welcome = loadWelcome(v);

@@ -2,6 +2,7 @@
 
     ..\\.venv\\Scripts\\python dev_server.py start [--port 8000]   (from backend/)  LOCAL mode, the default
     ..\\.venv\\Scripts\\python dev_server.py start --supabase         the Supabase database (light checks only)
+    (--host takes a loopback IP only, default 127.0.0.1; anything else is refused before anything starts, D-084)
     ..\\.venv\\Scripts\\python dev_server.py status
     ..\\.venv\\Scripts\\python dev_server.py stop
 
@@ -17,6 +18,7 @@ prompt while blanket process-killing commands stay unallowed.
 """
 
 import argparse
+import ipaddress
 import json
 import os
 import signal
@@ -29,6 +31,36 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PID_FILE = HERE / ".dev_server.pid"
 LOG_FILE = HERE / ".dev_server.log"
+
+
+DEFAULT_HOST = "127.0.0.1"
+
+
+def check_host(host: str) -> str:
+    """The dev API server listens on the loopback address only (Saif, Session 34; docs/MOBILE_DEVICE_SETUP.md).
+
+    Only a literal loopback IP is accepted. Names ("localhost" can be re-pointed), wildcards (0.0.0.0, ::), LAN
+    addresses, empty text and anything with spaces are refused, so a wrong value can never open the server to the
+    network. Raises ValueError with the reason.
+    """
+    try:
+        ip = ipaddress.ip_address(host)
+    except (ValueError, TypeError):
+        raise ValueError(f"host {host!r} is not a literal loopback IP address (use {DEFAULT_HOST})") from None
+    if not ip.is_loopback:
+        raise ValueError(f"host {host!r} is not a loopback address; the dev server never listens on the network")
+    return host
+
+
+def check_env_host(environ: dict | None = None) -> None:
+    """uvicorn also reads UVICORN_HOST. A set, non-loopback value is refused even though --host would win over it."""
+    value = (os.environ if environ is None else environ).get("UVICORN_HOST")
+    if value is not None and value != "":
+        check_host(value)
+
+
+def _url_host(host: str) -> str:
+    return f"[{host}]" if ":" in host else host
 
 
 def _read_state() -> dict | None:
@@ -51,9 +83,9 @@ def _is_our_python(pid: int) -> bool:
     return not cmdline.exists() or b"uvicorn" in cmdline.read_bytes()
 
 
-def _healthy(port: int) -> bool:
+def _healthy(port: int, host: str = DEFAULT_HOST) -> bool:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
+        with urllib.request.urlopen(f"http://{_url_host(host)}:{port}/health", timeout=2) as r:
             return r.status == 200
     except OSError:
         return False
@@ -70,7 +102,13 @@ def _server_env(supabase: bool) -> dict:
     return env
 
 
-def start(port: int, supabase: bool = False) -> int:
+def start(port: int, supabase: bool = False, host: str = DEFAULT_HOST) -> int:
+    try:                                          # first, before anything is read, written or launched
+        check_host(host)
+        check_env_host()
+    except ValueError as e:
+        print(f"Refused: {e}. Nothing started.")
+        return 2
     state = _read_state()
     if state and _is_our_python(state["pid"]):
         print(f"Already running: PID {state['pid']} on port {state['port']} ({state.get('mode', 'supabase')} mode).")
@@ -79,14 +117,14 @@ def start(port: int, supabase: bool = False) -> int:
     env = _server_env(supabase)
     flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS) if os.name == "nt" else 0
     with LOG_FILE.open("w", encoding="utf-8") as log:
-        proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)], cwd=HERE,
-                                stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags,
-                                start_new_session=os.name != "nt", env=env)
-    PID_FILE.write_text(json.dumps({"pid": proc.pid, "port": port, "mode": mode}), encoding="utf-8")
+        proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", host, "--port", str(port)],
+                                cwd=HERE, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                creationflags=flags, start_new_session=os.name != "nt", env=env)
+    PID_FILE.write_text(json.dumps({"pid": proc.pid, "port": port, "mode": mode, "host": host}), encoding="utf-8")
     for _ in range(30):
-        if _healthy(port):
+        if _healthy(port, host):
             where = "local dawat_dev + dev login" if mode == "local" else "SUPABASE database + Supabase sign-in"
-            print(f"Started: PID {proc.pid}, http://127.0.0.1:{port}, {where} (log: {LOG_FILE.name}).")
+            print(f"Started: PID {proc.pid}, http://{_url_host(host)}:{port}, {where} (log: {LOG_FILE.name}).")
             return 0
         if proc.poll() is not None:
             break
@@ -117,7 +155,7 @@ def status() -> int:
     state = _read_state()
     if state and _is_our_python(state["pid"]):
         print(f"Running: PID {state['pid']}, port {state['port']}, {state.get('mode', 'supabase')} mode, "
-              f"healthy: {_healthy(state['port'])}.")
+              f"healthy: {_healthy(state['port'], state.get('host', DEFAULT_HOST))}.")
     else:
         print("Not running.")
     return 0
@@ -127,6 +165,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", choices=["start", "stop", "status"])
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default=DEFAULT_HOST,
+                    help="loopback IP only (default 127.0.0.1); anything else is refused")
     ap.add_argument("--supabase", action="store_true", help="start on the Supabase database (default: local dawat_dev)")
     a = ap.parse_args()
-    sys.exit(start(a.port, a.supabase) if a.action == "start" else stop() if a.action == "stop" else status())
+    sys.exit(start(a.port, a.supabase, a.host) if a.action == "start" else stop() if a.action == "stop" else status())

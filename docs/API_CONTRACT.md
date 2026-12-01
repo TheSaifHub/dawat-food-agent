@@ -159,7 +159,7 @@ After any `step` whose `tool` changes the cart (`add_to_cart`, `remove_from_cart
 
 ### Confirmation card (`reply.card`, or null)
 Code builds the card, not the model. The user's next "yes" can act **only** on the card shown under the previous reply. Show it with buttons; a button sends an ordinary chat message ("yes" / "no") in the same conversation (it is not a separate API call). Every card has `kind` and `card_id`. `card_text` is the same card as one line of plain text (use as the accessible label or fallback).
-- `order`: `{cart_id, quote_id, grand_total, deliver_to, lines:[{name, qty, line_total, is_veg, restaurant}]}`.
+- `order`: `{cart_id, quote_id, grand_total, deliver_to, lines:[{name, qty, line_total, is_veg, restaurant, branch_id}], bills?}`. `bills` is present only for **two or more restaurants**: `[{restaurant, branch_label, branch_id, items_total, delivery_fee, taxes, free_delivery, total}]`, copied from the server's quote; the backend sends no card at all if the bills don't add up to `grand_total`. A client draws each restaurant's lines (matched by `branch_id`, never by name) under its own bill, then the grand total, and adds nothing up itself. If the bills and lines don't line up, draw the plain single-total layout. (`branch_id` on lines and `free_delivery` on bills were added in M8.2, Session 34.)
 - `plan`: `{plan_id, request, label, grand_total, lines, deliver_to, replace, nonveg:[names], saved_diet}`. `replace` true means it will replace the whole cart: say so.
 - `diet`: `{items:[{item_id, branch_id, qty, name}], saved_diet}`. Non-veg for a saved vegetarian: "is it for someone else?".
 - `preference`: `{offer:{action, …}, label}`.

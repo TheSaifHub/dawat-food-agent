@@ -7,7 +7,7 @@ import { Pill } from '@/components/Pill';
 import { Tile } from '@/components/Tile';
 import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card, rupees } from '@/components/BillParts';
-import { ORDERS_LIMIT, orderHref, orderRows, placedLabel, statusLabel, type History, type OrderRow } from '@/lib/account';
+import { ORDERS_LIMIT, orderGroups, orderHref, placedLabel, statusLabel, type History, type OrderRow } from '@/lib/account';
 import { useUserLoad } from '@/lib/userload';
 import { MIN_TARGET, colors } from '@/theme/tokens';
 
@@ -15,7 +15,8 @@ import { MIN_TARGET, colors } from '@/theme/tokens';
 export default function Orders() {
   const router = useRouter();
   const load = useUserLoad<History>(`/orders?limit=${ORDERS_LIMIT}`);
-  const rows = load.status === 'ok' ? orderRows(load.data) : [];
+  const groups = load.status === 'ok' ? orderGroups(load.data) : [];
+  const empty = load.status === 'ok' && groups.length === 0;
   return (
     <Screen>
       <AppText variant="display" weight={800} accessibilityRole="header">
@@ -23,14 +24,32 @@ export default function Orders() {
       </AppText>
       {load.status === 'loading' ? <Loading slow={load.slow} /> : null}
       {load.status === 'error' ? <ErrorBox message={load.message} onRetry={load.reload} /> : null}
-      {load.status === 'ok' && rows.length === 0 ? (
+      {empty ? (
         <Tile fill="butter" title="No orders yet" subtitle="When you place an order it will show up here.">
           <Button label="Browse restaurants" onPress={() => router.navigate('/')} style={{ marginTop: 8 }} />
         </Tile>
       ) : null}
-      {rows.map((o) => (
-        <OrderCard key={o.order_id} order={o} onOpen={() => router.push(orderHref(o.order_number))} />
-      ))}
+      {groups.map((g) =>
+        g.orders.length > 1 ? (
+          <View key={g.checkout_id} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <AppText variant="caption" weight={700} color={colors.muted} style={{ flexShrink: 1 }}>
+                {g.orders.length} orders · one payment
+              </AppText>
+              {g.grand_total !== null ? (
+                <AppText variant="caption" weight={700}>
+                  Together {rupees(g.grand_total)}
+                </AppText>
+              ) : null}
+            </View>
+            {g.orders.map((o) => (
+              <OrderCard key={o.order_id} order={o} onOpen={() => router.push(orderHref(o.order_number))} />
+            ))}
+          </View>
+        ) : (
+          g.orders.map((o) => <OrderCard key={o.order_id} order={o} onOpen={() => router.push(orderHref(o.order_number))} />)
+        ),
+      )}
       {load.status === 'ok' && load.data.has_more ? (
         <AppText variant="caption" color={colors.muted} style={{ textAlign: 'center' }}>
           Showing your latest {ORDERS_LIMIT} orders.

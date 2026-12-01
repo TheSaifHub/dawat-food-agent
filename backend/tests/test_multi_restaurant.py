@@ -123,6 +123,56 @@ def test_a_single_restaurant_card_is_exactly_as_before(db, users):
     assert "bills" not in card and "total ₹" in cards.text(card)
 
 
+def test_every_card_line_names_the_branch_whose_bill_it_belongs_to(db, users):
+    """M8.2: the app draws each restaurant's lines under its own bill, matched by branch_id (not by name)."""
+    view = two_restaurant_view(db, users["arjun"])
+    card = cards.order_card(view)
+    bill_ids = [b["branch_id"] for b in card["bills"]]
+    assert len(set(bill_ids)) == 2
+    for branch in view["branches"]:
+        mine = [ln for ln in card["lines"] if ln["branch_id"] == branch["branch_id"]]
+        assert [(ln["name"], ln["qty"], ln["line_total"]) for ln in mine] == \
+               [(it["name"], it["qty"], it["line_total"]) for it in branch["items"]]
+    assert all(ln["branch_id"] in bill_ids for ln in card["lines"])
+    assert len(card["lines"]) == sum(len(b["items"]) for b in view["branches"])      # no line lost or duplicated
+
+
+def _synthetic_view(free=(False, True)):
+    """A quote shaped like view_cart's, with two branches of the SAME restaurant name (a chain)."""
+    def branch(bid, label, free_delivery, items_total, fee, taxes):
+        return {"branch_id": bid, "restaurant": "Paradise", "branch_label": label, "free_delivery": free_delivery,
+                "items_total": items_total, "delivery_fee": fee, "taxes": taxes, "total": items_total + fee + taxes,
+                "items": [{"name": f"Biryani {label}", "qty": 1, "line_total": items_total, "is_veg": False}]}
+    a, b = branch("br-a", "Madhapur", free[0], 300, 25, 20), branch("br-b", "Gachibowli", free[1], 520, 0, 27)
+    return {"status": "ok", "can_confirm": True, "quote_id": "q1", "cart_id": "c1", "delivery": {"area": "Madhapur"},
+            "branches": [a, b], "grand_total": a["total"] + b["total"]}
+
+
+def test_same_name_branches_are_told_apart_by_branch_id_on_lines_and_bills():
+    card = cards.order_card(_synthetic_view())
+    assert [b["branch_id"] for b in card["bills"]] == ["br-a", "br-b"]
+    assert {ln["name"]: ln["branch_id"] for ln in card["lines"]} == {"Biryani Madhapur": "br-a", "Biryani Gachibowli": "br-b"}
+    assert [b["branch_label"] for b in card["bills"]] == ["Madhapur", "Gachibowli"]
+
+
+@pytest.mark.parametrize("free", [(False, True), (True, False), (False, False), (True, True)])
+def test_each_bill_copies_its_own_free_delivery_flag_from_the_quote(free):
+    view = _synthetic_view(free)
+    card = cards.order_card(view)
+    assert [b["free_delivery"] for b in card["bills"]] == list(free)
+    assert [(b["items_total"], b["delivery_fee"], b["taxes"], b["total"]) for b in card["bills"]] == \
+           [(v["items_total"], v["delivery_fee"], v["taxes"], v["total"]) for v in view["branches"]]
+
+
+def test_the_card_id_changes_when_a_line_moves_to_another_branch():
+    """The yes applies to exactly this card: moving a line between branches must make a different card."""
+    view = _synthetic_view()
+    other = _synthetic_view()
+    other["branches"][0]["items"][0]["name"], other["branches"][1]["items"][0]["name"] = \
+        other["branches"][1]["items"][0]["name"], other["branches"][0]["items"][0]["name"]
+    assert cards.order_card(view)["card_id"] != cards.order_card(other)["card_id"]
+
+
 def test_no_card_when_the_bills_do_not_add_up_to_the_total(db, users):
     view = two_restaurant_view(db, users["arjun"])
     assert cards.order_card({**view, "grand_total": view["grand_total"] + 1}) is None
@@ -297,3 +347,69 @@ def test_the_ledger_does_not_leak_into_other_tool_results(db, users):
     t = turn(db, users["arjun"], [("view_cart", {})], "Empty.")
     assert t.ledger is None
     assert "Cart check" not in json.dumps([m for m in t.messages if m["role"] == "tool"])
+
+
+# ─── M8.4: the card text names the restaurant and the branch ──────────────────────────────────────────────
+
+def _one_branch_view(label="Madhapur"):
+    return {"status": "ok", "can_confirm": True, "quote_id": "q1", "cart_id": "c1", "delivery": {"area": "Kondapur"},
+            "grand_total": 341, "branches": [{"branch_id": "br-a", "restaurant": "Mehfil", "branch_label": label,
+            "items": [{"name": "Veg Dum Biryani", "qty": 1, "line_total": 270, "is_veg": True}]}]}
+
+
+def test_a_single_restaurant_card_text_names_the_restaurant_and_its_branch():
+    line = cards.text(cards.order_card(_one_branch_view()))
+    assert "Mehfil · Madhapur: Veg Dum Biryani ×1 ₹270" in line
+    assert "deliver to Kondapur" in line and "total ₹341" in line          # the branch is NOT the delivery area
+
+
+def test_a_card_without_a_branch_label_names_only_the_restaurant_and_never_makes_one_up():
+    line = cards.text(cards.order_card(_one_branch_view(label=None)))
+    assert "Mehfil: Veg Dum Biryani" in line and "None" not in line and "Mehfil ·" not in line
+
+
+def test_a_line_stored_without_a_restaurant_is_listed_plainly_as_before():
+    card = {"kind": "order", "cart_id": "c", "quote_id": "q", "grand_total": 100,
+            "lines": [{"name": "Dosa", "qty": 2, "line_total": 100}]}
+    assert cards.text(card) == "Place this order? Dosa ×2 ₹100 · total ₹100 (with delivery and GST). Reply yes to place it."
+
+
+def test_two_branches_of_the_same_chain_are_told_apart_in_the_text_and_each_dish_sits_under_its_own_branch():
+    line = cards.text(cards.order_card(_synthetic_view()))
+    assert "Paradise · Madhapur: Biryani Madhapur" in line and "Paradise · Gachibowli: Biryani Gachibowli" in line
+    assert "Paradise · Madhapur: food ₹300" in line and "Paradise · Gachibowli: food ₹520" in line
+    assert "Biryani Gachibowli" not in line.split("Paradise · Gachibowli")[0]      # not listed under the first branch
+
+
+def test_two_dishes_from_one_branch_share_one_heading():
+    view = _one_branch_view()
+    view["branches"][0]["items"].append({"name": "Raita", "qty": 1, "line_total": 40, "is_veg": True})
+    line = cards.text(cards.order_card(view))
+    assert line.count("Mehfil · Madhapur") == 1 and "Veg Dum Biryani ×1 ₹270 · Raita ×1 ₹40" in line
+
+
+def test_the_branch_label_on_a_line_is_the_servers_own_and_changes_the_card_id():
+    a, b = cards.order_card(_one_branch_view("Madhapur")), cards.order_card(_one_branch_view("Gachibowli"))
+    assert a["lines"][0]["branch_label"] == "Madhapur" and b["lines"][0]["branch_label"] == "Gachibowli"
+    assert a["card_id"] != b["card_id"]
+
+
+def test_the_model_note_in_history_carries_the_branch_too():
+    card = cards.order_card(_one_branch_view())
+    out = cards.for_model([{"role": "assistant", "content": "Here you go.", cards.CARD_KEY: card}])
+    assert "Mehfil · Madhapur" in out[0]["content"]
+
+
+def test_a_plan_card_text_names_each_restaurant_and_branch():
+    plan = {"plan_id": "p1", "label": "Best value", "grand_total": 500, "restaurants": [
+        {"restaurant": "Mehfil", "branch_id": "b1", "branch_label": "Madhapur", "items": [{"name": "Biryani", "qty": 1, "line_total": 300}]}]}
+    card = cards.plan_card(plan, {}, False, [], None)
+    assert "Mehfil · Madhapur: Biryani ×1 ₹300" in cards.text(card)
+
+
+def test_two_branches_with_the_same_name_and_label_stay_separate_in_the_text():
+    view = _synthetic_view()
+    for br in view["branches"]:
+        br["branch_label"] = "Madhapur"                  # indistinguishable by words; only the branch id differs
+    line = cards.text(cards.order_card(view))
+    assert line.count("Paradise · Madhapur: Biryani") == 2

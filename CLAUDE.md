@@ -112,7 +112,7 @@ Prices must be realistic for Hyderabad and consistent within a restaurant. Gener
 Goal: a clean monorepo and working local environment.
 - Monorepo: `backend/` (FastAPI), `mobile/` (Expo React Native; originally `frontend/` Next.js, now legacy), `data_pipeline/`, `evals/`, `docs/`.
 - Python venv + pinned `requirements.txt`; Node with a lockfile.
-- `.env.example` files for backend and frontend listing every variable with empty values and a comment on where Saif gets it. `.env` is gitignored.
+- `.env.example` files for the backend and the mobile app (`mobile/.env.example`) listing every variable with empty values and a comment on where Saif gets it. `.env` is gitignored.
 - **Stop and hand over to Saif:** list the accounts to create and keys to paste, in order.
 - Confirm the backend and the client both start locally with a health check.
 
@@ -289,8 +289,8 @@ Generate `final-interview-prep.md` — a comprehensive, rigorous Q&A covering th
 | `backend/app/tools/` | The shared tools layer (JSON-returning functions). |
 | `backend/app/planner/` | Meal planner logic. |
 | `backend/app/agent/` | Agent loop, LiteLLM config, prompts, tool schemas. |
-| `backend/app/api/` | FastAPI routes for the website. |
-| `backend/app/payments/` | Razorpay test integration and signature verification. |
+| `backend/app/api/` | FastAPI routes for the mobile app. |
+| `backend/app/payments/` | Simulated payment gateway (default, D-062) with signature verification; the Razorpay test integration is kept behind a switch. |
 | `backend/app/mcp_server.py` | MCP server exposing the tools. |
 | `backend/db/migrations/` | SQL migrations. |
 | `backend/tests/` | Unit, property-based and integration tests. |

@@ -7,6 +7,10 @@ Wired up in .claude/settings.json. Reads the hook event JSON on stdin.
                   2. writes/edits/deletes under data/raw/ (raw data is read-only)
                   3. writes content containing a secret   (no secrets in files)
                   4. reads or writes a real .env file     (secrets stay out of context)
+                  7. would put a dev server on the network: `expo start` without --localhost,
+                     --tunnel, --lan, --host other than localhost, uvicorn / dev_server.py / fastapi
+                     with a non-loopback --host, `fastapi run` without a host, UVICORN_HOST set
+                     to a non-loopback value (Session 34)
                 → asks Saif first (permissionDecision "ask") when it:
                   6. runs something against a database: migrate.py --apply (not --local),
                      load_db.py or a db_write_* script, or SQL DELETE FROM / TRUNCATE / DROP
@@ -91,6 +95,22 @@ DB_ASK = [
     ("TRUNCATE", re.compile(r"\btruncate\b", re.IGNORECASE)),
     ("SQL DROP", re.compile(r"\bdrop\s+(?:table|schema|database)\b", re.IGNORECASE)),
 ]
+
+# ─── 7. dev servers stay on loopback (deny; Saif, Session 34) ──────────
+# The backend (uvicorn) and Metro (expo start) listen on 127.0.0.1 only; the phone reaches them over USB with
+# `adb reverse`. Checked on db_view(), so notes and search patterns that merely mention these flags don't trip it.
+LOOPBACK_HOST = re.compile(r"^(?:127(?:\.\d{1,3}){3}|::1|\[::1\])$")
+OPT_TUNNEL = re.compile(r"(?<![\w-])--tunnel\b", re.IGNORECASE)
+OPT_LAN = re.compile(r"(?<![\w-])--lan\b", re.IGNORECASE)
+OPT_LOCALHOST = re.compile(r"(?<![\w-])--localhost\b", re.IGNORECASE)
+OPT_HOST = re.compile(r"""(?<![\w-])--host(?:=|\s+|(?=$))["']?([^\s"';&|]*)""", re.IGNORECASE)
+EXPO_START = re.compile(r"\bexpo(?:\.cmd)?\s+start\b", re.IGNORECASE)
+EXPO_ANY = re.compile(
+    r"\bexpo(?:\.cmd)?\s+start\b|\bnpm(?:\.cmd)?\s+(?:run\s+)?(?:start|android|dev:local)\b|"
+    r"\bstart-local(?:\.js)?\b|\bdev-local(?:\.js)?\b", re.IGNORECASE)
+SERVER_ANY = re.compile(r"\buvicorn\b|\bdev_server(?:\.py)?\b|\bfastapi\s+(?:run|dev)\b", re.IGNORECASE)
+FASTAPI_RUN = re.compile(r"\bfastapi\s+run\b", re.IGNORECASE)  # binds 0.0.0.0 unless told otherwise
+ENV_UVICORN_HOST = re.compile(r"""\bUVICORN_HOST["']?\s*=\s*["']?([^\s"';&|]*)""", re.IGNORECASE)
 
 SESSION_REMINDER = (
     "Dawat session control (CLAUDE.md): do not begin any work until Saif types exactly `start`. "
@@ -227,6 +247,34 @@ def needs_ask(command: str) -> str | None:
     return None
 
 
+def check_network_bind(command: str) -> str | None:
+    """Deny commands that would put the backend or Metro on the network (rule 7). None when the command is fine."""
+    view = db_view(command)
+    why = "Dev servers listen on loopback only (127.0.0.1); the phone connects over USB with adb reverse."
+    if OPT_TUNNEL.search(view):
+        return f"--tunnel would expose the dev server through a public tunnel. {why}"
+    for m in ENV_UVICORN_HOST.finditer(view):
+        if m.group(1) and not LOOPBACK_HOST.match(m.group(1)):
+            return f"UVICORN_HOST={m.group(1)} would put the backend on the network. {why}"
+    for segment in re.split(r"[;&|\n]+", view):
+        if EXPO_ANY.search(segment):
+            if OPT_LAN.search(segment):
+                return f"--lan would put Metro on the local network. {why}"
+            for m in OPT_HOST.finditer(segment):
+                if m.group(1).lower() != "localhost":
+                    return f"--host {m.group(1) or '(missing)'} would put Metro on the network; only --host localhost is allowed. {why}"
+            if EXPO_START.search(segment) and not OPT_LOCALHOST.search(segment):
+                return f"`expo start` without --localhost may listen on all interfaces. Use `npm start`, `npm run dev:local` or add --localhost. {why}"
+        if SERVER_ANY.search(segment):
+            hosts = [m.group(1) for m in OPT_HOST.finditer(segment)]
+            for host in hosts:
+                if not LOOPBACK_HOST.match(host):
+                    return f"--host {host or '(missing)'} would put the backend on the network. Use 127.0.0.1 or leave it out. {why}"
+            if FASTAPI_RUN.search(segment) and not hosts:
+                return f"`fastapi run` listens on 0.0.0.0 by default. Add --host 127.0.0.1 or use dev_server.py. {why}"
+    return None
+
+
 def check_shell(command: str) -> str | None:
     code = code_view(command)
     if GIT_COMMAND.search(code) or GIT_VIA_SUBPROCESS.search(code):
@@ -238,7 +286,7 @@ def check_shell(command: str) -> str | None:
     label = find_secret(command)  # secrets: scan everything, prose included
     if label:
         return f"This command contains what looks like {label}. Secrets belong only in backend/.env or hosting dashboards, never in commands or files."
-    return None
+    return check_network_bind(command)
 
 
 def check_file_tool(tool: str, tool_input: dict) -> str | None:

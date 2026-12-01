@@ -175,6 +175,12 @@ const sendAndWait = async (text: string) => {
   });
 };
 
+// Warm the screen's module tree here, with its own long timeout, so the compile cost never counts against the first
+// test's limit on a busy machine (Session 34).
+beforeAll(() => {
+  require('@/app/(tabs)/chat'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('reading the event stream', () => {
   test('events survive being cut anywhere, CRLF, and several in one chunk', () => {
     const p = new SseParser();
@@ -538,6 +544,35 @@ describe('cards: the answer is a plain "Yes" or "No" in the chat, nothing else',
     await waitFor(() => expect(chatCalls).toHaveLength(2));
     expect(chatCalls[1].body.message).toBe('Yes');
     expect(Object.keys(chatCalls[1].body).sort()).toEqual(['conversation_id', 'message']);
+    expect(calls.filter((c) => /\/cart\/confirm|\/orders|\/payments|\/cart\/plan/.test(c.path))).toHaveLength(0);
+  });
+
+  test('a multi-restaurant order card arrives over the stream with its bills, is drawn per restaurant, and Yes still sends exactly "Yes"', async () => {
+    const bill = (restaurant: string, branch_id: string, label: string, items: number, fee: number, tax: number, free = false) =>
+      ({ restaurant, branch_label: label, branch_id, items_total: items, delivery_fee: fee, taxes: tax, free_delivery: free, total: items + fee + tax });
+    const MULTI: Card = {
+      kind: 'order',
+      card_id: 'cm1',
+      grand_total: 891,
+      deliver_to: 'Madhapur',
+      lines: [
+        { name: 'Chicken Biryani', qty: 1, line_total: 300, is_veg: false, restaurant: 'Mehfil', branch_id: 'b-mehfil' },
+        { name: 'Veg Mandi', qty: 1, line_total: 520, is_veg: true, restaurant: 'Arabian Mandi', branch_id: 'b-mandi' },
+      ],
+      bills: [bill('Mehfil', 'b-mehfil', 'Madhapur', 300, 25, 20), bill('Arabian Mandi', 'b-mandi', 'Gachibowli', 520, 0, 26, true)],
+    };
+    await open();
+    happyTurn(REPLY({ text: 'Ready to order?', card: MULTI }));
+    await typeAndSend('one biryani from Mehfil and a mandi');
+    expect(await screen.findByText('Mehfil · Madhapur')).toBeTruthy();
+    expect(screen.getByText('Arabian Mandi · Gachibowli')).toBeTruthy();
+    expect(screen.getByText('Grand total ₹891')).toBeTruthy();
+    expect(screen.getByLabelText('Restaurant total: ₹546')).toBeTruthy();
+    const yes = await screen.findByRole('button', { name: /^Yes/ });
+    happyTurn(REPLY({ text: 'Okay.' }));
+    await fireEvent.press(yes);
+    await waitFor(() => expect(chatCalls).toHaveLength(2));
+    expect(chatCalls[1].body.message).toBe('Yes');
     expect(calls.filter((c) => /\/cart\/confirm|\/orders|\/payments|\/cart\/plan/.test(c.path))).toHaveLength(0);
   });
 

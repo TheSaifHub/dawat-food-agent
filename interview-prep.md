@@ -994,3 +994,24 @@ They test features that did not exist yet. Counting them in the pass rate would 
 
 **Q: Why not just add another tool whenever the agent needs one?**
 Every request carries the prompt and all tool schemas (4,336 tokens now), and Groq's free tier allows about 8,000 tokens a minute. Each tool costs about 100 tokens on every request, so the cap had to be raised by a decision, and future capabilities need folding into existing tools or other approaches.
+
+
+## Session 34 - loopback guard, per-restaurant bills, grouped orders, branch-named cards
+
+**Q: Why does the app never add up the bills for a multi-restaurant order?**
+The rule is "LLM understands, code decides": the server computes every figure. The backend card carries each restaurant's items, delivery, GST and total, and refuses to build a card at all if the bills don't sum to the grand total. The app only groups and displays; a test scans the source and fails if it ever adds, rounds or parses a rupee amount. A test uses a total of 777 against orders of 300 and 200 so a client-side sum would be caught.
+
+**Q: How do you match a dish line to its restaurant's bill when two branches share a name?**
+By `branch_id`, not by name. Two Paradise branches stay apart even when their labels are equal. If a branch id is missing or repeated, a line matches no bill, or a bill has no line, the app falls back to the old single-total card instead of hiding anything.
+
+**Q: How did you find and fix an intermittent test failure?**
+The failing test's name was not captured the first time, so I reproduced it: under full CPU load with a cold cache, 13 tests failed, always the first test in each file to load a screen (it compiled the module tree inside its time limit). The fix was a 180-second `beforeAll` warm-up in six files; two loaded runs then passed. I said openly that linking it to the original failure rests on matching symptoms.
+
+**Q: How do you keep a dev server off the network?**
+Three layers: the backend script accepts only literal loopback IPs and passes `--host 127.0.0.1`; the Metro scripts refuse `--tunnel`, `--lan` and non-localhost hosts; and a hook denies network-binding commands. The limits are documented: a bare command typed by hand, `expo run:android` and an env var set elsewhere are not covered.
+
+**Q: Why is a missed planted bug sometimes acceptable?**
+If another layer still produces the same visible result, the mutant is equivalent (a checkout id used only as a React key; duplicate branch ids also refused by another check). Each one is argued and recorded rather than ignored; real misses get a new test.
+
+**Q: Why run a pre-check before applying migrations to the live database?**
+If any non-sample order was past "placed" but unpaid, the new constraints could fail or hide bad data. Counting first (0 on both checks), showing it, and applying one file at a time with a stop-at-first-error rule, under Saif's approval, kept it safe.

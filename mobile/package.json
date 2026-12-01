@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start --localhost",
-    "android": "expo start --android --localhost",
+    "start": "node scripts/start-local.js",
+    "android": "node scripts/start-local.js --android",
     "dev:local": "node scripts/dev-local.js",
     "check:release": "node scripts/check-release.js",
     "test": "jest",

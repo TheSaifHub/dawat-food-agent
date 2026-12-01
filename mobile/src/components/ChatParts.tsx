@@ -4,9 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { VegMark } from './MenuParts';
-import { rupees } from './BillParts';
+import { BillRow, rupees } from './BillParts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import { stepLine, stepOutcome, type Card, type CardLine, type PlanOption, type Step } from '@/lib/chat';
+import { billGroups, type BillGroup } from '@/lib/cardbills';
 import type { ChatMessage } from '@/lib/chat-context';
 
 /** The words a card button sends. Exactly these two, whatever the label says. */
@@ -99,7 +100,7 @@ export function StepsSummary({ steps }: { steps: Step[] }) {
   );
 }
 
-function Lines({ lines }: { lines: CardLine[] }) {
+function Lines({ lines, showRestaurant = true }: { lines: CardLine[]; showRestaurant?: boolean }) {
   return (
     <View style={{ gap: 4 }}>
       {lines.map((l, i) => (
@@ -107,12 +108,52 @@ function Lines({ lines }: { lines: CardLine[] }) {
           {l.is_veg !== null ? <VegMark isVeg={l.is_veg} withLabel={false} /> : null}
           <AppText style={{ flex: 1 }}>
             {l.qty} × {l.name}
-            {l.restaurant ? ` (${l.restaurant})` : ''}
+            {showRestaurant && l.restaurant ? ` (${l.restaurant})` : ''}
           </AppText>
           {l.line_total !== null ? <AppText weight={600}>{rupees(l.line_total)}</AppText> : null}
         </View>
       ))}
     </View>
+  );
+}
+
+/**
+ * An order card for several restaurants: each restaurant's lines and its own bill, then the grand total. Every figure is
+ * the server's; nothing is added up here. Falls back to the plain layout (null) when the bills don't line up with the lines.
+ */
+function BillsBody({ groups }: { groups: BillGroup[] }) {
+  return (
+    <>
+      <AppText variant="caption" color={colors.muted}>
+        {groups.length} restaurants · {groups.length} orders · one payment
+      </AppText>
+      {groups.map(({ bill, lines }) => (
+        <View key={bill.branch_id} style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.surface, paddingTop: 8 }}>
+          <AppText weight={800}>{bill.branch_label ? `${bill.restaurant} · ${bill.branch_label}` : bill.restaurant}</AppText>
+          <Lines lines={lines} showRestaurant={false} />
+          <BillRow label="Items" value={rupees(bill.items_total)} />
+          <BillRow label={bill.free_delivery ? 'Delivery (free)' : 'Delivery'} value={rupees(bill.delivery_fee)} />
+          <BillRow label="GST" value={rupees(bill.taxes)} />
+          <BillRow label="Restaurant total" value={rupees(bill.total)} bold />
+        </View>
+      ))}
+    </>
+  );
+}
+
+function OrderOrPlanBody({ card }: { card: Extract<Card, { kind: 'order' | 'plan' }> }) {
+  const groups = card.kind === 'order' ? billGroups(card.bills, card.lines) : null;
+  const detailed = groups !== null;
+  return (
+    <>
+      {groups ? <BillsBody groups={groups} /> : <Lines lines={card.lines} />}
+      {card.kind === 'plan' && card.replace ? <AppText weight={700}>This replaces everything now in your cart.</AppText> : null}
+      {card.kind === 'plan' && card.nonveg.length > 0 ? (
+        <AppText>Includes non-veg: {card.nonveg.join(', ')}{card.saved_diet ? ` (you saved ${card.saved_diet})` : ''}.</AppText>
+      ) : null}
+      {card.deliver_to ? <AppText>Delivering to {card.deliver_to}</AppText> : null}
+      <AppText weight={800}>{detailed ? 'Grand total' : 'Total'} {rupees(card.grand_total)}</AppText>
+    </>
   );
 }
 
@@ -146,17 +187,7 @@ export function CardView({ card, cardText, active, onAnswer }: { card: Card; car
       <AppText weight={800} variant="title">
         {cardTitle(card)}
       </AppText>
-      {card.kind === 'order' || card.kind === 'plan' ? (
-        <>
-          <Lines lines={card.lines} />
-          {card.kind === 'plan' && card.replace ? <AppText weight={700}>This replaces everything now in your cart.</AppText> : null}
-          {card.kind === 'plan' && card.nonveg.length > 0 ? (
-            <AppText>Includes non-veg: {card.nonveg.join(', ')}{card.saved_diet ? ` (you saved ${card.saved_diet})` : ''}.</AppText>
-          ) : null}
-          {card.deliver_to ? <AppText>Delivering to {card.deliver_to}</AppText> : null}
-          <AppText weight={800}>Total {rupees(card.grand_total)}</AppText>
-        </>
-      ) : null}
+      {card.kind === 'order' || card.kind === 'plan' ? <OrderOrPlanBody card={card} /> : null}
       {card.kind === 'diet' ? (
         <>
           {card.items.map((i, k) => (

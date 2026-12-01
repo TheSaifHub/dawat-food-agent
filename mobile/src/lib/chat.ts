@@ -21,9 +21,20 @@ export type Step = {
   counts: Record<string, number>;
 };
 
-export type CardLine = { name: string; qty: number; line_total: number | null; is_veg: boolean | null; restaurant: string | null };
+export type CardLine = { name: string; qty: number; line_total: number | null; is_veg: boolean | null; restaurant: string | null; branch_id?: string | null };
+/** One restaurant's bill on a multi-restaurant order card, exactly as the server quoted it (never computed in the app). */
+export type CardBill = {
+  restaurant: string | null;
+  branch_label: string | null;
+  branch_id: string | null;
+  items_total: number | null;
+  delivery_fee: number | null;
+  taxes: number | null;
+  free_delivery?: boolean | null;
+  total: number | null;
+};
 export type Card =
-  | { kind: 'order'; card_id: string; grand_total: number; deliver_to: string | null; lines: CardLine[] }
+  | { kind: 'order'; card_id: string; grand_total: number; deliver_to: string | null; lines: CardLine[]; bills?: CardBill[] }
   | { kind: 'plan'; card_id: string; label: string | null; grand_total: number; deliver_to: string | null; lines: CardLine[]; replace: boolean; nonveg: string[]; saved_diet: string | null }
   | { kind: 'diet'; card_id: string; items: { name: string; qty: number }[]; saved_diet: string | null }
   | { kind: 'preference'; card_id: string; offer: { action?: string }; label: string }

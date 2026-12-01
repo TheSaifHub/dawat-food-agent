@@ -326,6 +326,124 @@ def test_deny_beats_ask():
     assert decision("Bash", command="git log; python data_pipeline/load_db.py") == "deny"
 
 
+# ─── 7. dev servers stay on loopback (Session 34) ─────────────────────
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("cmd", [
+    # Metro without --localhost
+    "npx expo start",
+    "npx expo start --android",
+    "npx expo start --port 8081",
+    "npx expo start --host localhost",     # the rule asks for --localhost itself
+    "npx.cmd expo start --clear",
+    "cd mobile; npx expo start",
+    "npx expo start && echo done",
+    # tunnel / lan / host modes
+    "npx expo start --localhost --tunnel",
+    "npx expo start --tunnel",
+    "npm run start -- --tunnel",
+    "npm start -- --tunnel",
+    "npx expo start --localhost --lan",
+    "npx expo start --lan",
+    "npx expo start --host lan",
+    "npx expo start --host tunnel",
+    "npx expo start --host=lan",
+    "npx expo start --localhost --host lan",
+    "npm run dev:local -- --lan",
+    "npm run android -- --host lan",
+    "node scripts/dev-local.js --tunnel",
+    "node scripts/start-local.js --host tunnel",
+    "NPX EXPO START",
+    # uvicorn and friends with a non-loopback host
+    "uvicorn app.main:app --host 0.0.0.0",
+    "uvicorn app.main:app --host=0.0.0.0 --port 8000",
+    ".venv\\Scripts\\python -m uvicorn app.main:app --host 0.0.0.0",
+    "python -m uvicorn app.main:app --host ::",
+    "uvicorn app.main:app --host 192.168.1.5",
+    "uvicorn app.main:app --host localhost",
+    "uvicorn app.main:app --host 127.evil.com",
+    "uvicorn app.main:app --host 127.0.0.1.evil.com",
+    "uvicorn app.main:app --host 127",
+    "uvicorn app.main:app --host ::10",
+    "uvicorn app.main:app --host",
+    "uvicorn app.main:app --host \"0.0.0.0\"",
+    "python backend/dev_server.py start --host 0.0.0.0",
+    "python backend/dev_server.py start --host 10.0.0.2",
+    "fastapi run",
+    "fastapi run app/main.py",
+    "fastapi dev --host 0.0.0.0",
+    "uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 && echo ok",
+    "$env:UVICORN_HOST='0.0.0.0'; uvicorn app.main:app",
+    "UVICORN_HOST=0.0.0.0 uvicorn app.main:app",
+    "python dev_server.py start --tunnel",
+])
+def test_network_binds_denied(tool, cmd):
+    assert decision(tool, command=cmd) == "deny"
+
+
+@pytest.mark.parametrize("cmd", [
+    "npx expo start --localhost",
+    "npx expo start --localhost --port 8081",
+    "npx expo start --android --localhost",
+    "npx expo start --host localhost --localhost",
+    "npx expo start --host=localhost --localhost",
+    "npm start",
+    "npm run start",
+    "npm run android",
+    "npm run dev:local",
+    "npm start -- --clear",
+    "node scripts/dev-local.js",
+    "node scripts/start-local.js --android",
+    "npx expo install expo-secure-store",
+    "npx expo-doctor",
+    "npx expo lint",
+    "uvicorn app.main:app",
+    "uvicorn app.main:app --port 8000",
+    "uvicorn app.main:app --host 127.0.0.1",
+    "uvicorn app.main:app --host=127.0.0.1 --port 8000",
+    "uvicorn app.main:app --host ::1",
+    "uvicorn app.main:app --host \"127.0.0.1\"",
+    "python -m uvicorn app.main:app --host 127.0.0.2",
+    ".venv\\Scripts\\python backend\\dev_server.py start",
+    ".venv\\Scripts\\python backend\\dev_server.py start --host 127.0.0.1 --port 8001",
+    ".venv\\Scripts\\python backend\\dev_server.py status",
+    "fastapi dev",
+    "fastapi run --host 127.0.0.1",
+    "$env:UVICORN_HOST='127.0.0.1'; uvicorn app.main:app",
+    "UVICORN_HOST=127.0.0.1 uvicorn app.main:app",
+    "$env:UVICORN_HOST=''; uvicorn app.main:app",
+    "curl http://127.0.0.1:8000/health",
+    "curl http://localhost:8000/health",
+    "python -m pytest -q backend/tests/test_dev_server_host.py",
+])
+def test_loopback_dev_commands_pass(cmd):
+    assert decision("PowerShell", command=cmd) == "pass"
+
+
+@pytest.mark.parametrize("cmd", [
+    # Notes and searches that merely MENTION the flags must not trip the rule.
+    "Add-Content notes.md 'we never run npx expo start --tunnel or uvicorn --host 0.0.0.0'",
+    "echo \"npx expo start --tunnel\"",
+    "Select-String -Path docs/*.md -Pattern '--tunnel'",
+    "grep -rn 'expo start --lan' docs",
+    "rg -n 'uvicorn.*--host 0.0.0.0' backend",
+    "Set-Content -Path x.txt -Value 'uvicorn app.main:app --host 0.0.0.0'",
+])
+def test_mentions_of_the_flags_are_not_commands(cmd):
+    assert decision("PowerShell", command=cmd) == "pass"
+
+
+def test_network_rule_is_what_denies_and_the_reason_says_why():
+    result = run({"hook_event_name": "PreToolUse", "tool_name": "PowerShell",
+                  "tool_input": {"command": "npx expo start --tunnel"}})
+    reason = result["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "tunnel" in reason and "loopback" in reason
+
+
+def test_network_rule_applies_to_shell_tools_only():
+    # Writing a doc or script that names these flags is not running them.
+    assert decision("Write", file_path="docs/x.md", content="npx expo start --tunnel is refused") == "pass"
+
+
 # ─── 5. session start ──────────────────────────────────────────────────
 def test_session_start_injects_reminder():
     result = run({"hook_event_name": "SessionStart", "source": "startup"})

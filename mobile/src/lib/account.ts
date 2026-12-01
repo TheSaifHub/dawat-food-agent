@@ -40,6 +40,30 @@ export function orderRows(h: History | null | undefined): OrderRow[] {
   return indexed.flatMap(({ c }) => c.orders.map((o) => ({ ...o, placed_at: c.placed_at })));
 }
 
+export type CheckoutGroup = { checkout_id: string; placed_at: string; grand_total: number | null; orders: OrderRow[] };
+
+/**
+ * Checkouts newest first, each with its orders (same ordering rule as orderRows). A checkout with two or more orders is
+ * shown as one group under one payment. The group total is the server's own `grand_total`, shown only when it is a real
+ * number: the app never adds the orders up itself. A checkout without orders is dropped.
+ */
+export function orderGroups(h: History | null | undefined): CheckoutGroup[] {
+  if (!h || !Array.isArray(h.checkouts)) return [];
+  const indexed = h.checkouts.map((c, i) => ({ c, i, t: time(c.placed_at) }));
+  indexed.sort((a, b) => {
+    if (Number.isNaN(a.t) || Number.isNaN(b.t) || a.t === b.t) return a.i - b.i;
+    return b.t - a.t;
+  });
+  return indexed
+    .filter(({ c }) => Array.isArray(c.orders) && c.orders.length > 0)
+    .map(({ c }) => ({
+      checkout_id: c.checkout_id,
+      placed_at: c.placed_at,
+      grand_total: typeof c.grand_total === 'number' && Number.isFinite(c.grand_total) ? c.grand_total : null,
+      orders: c.orders.map((o) => ({ ...o, placed_at: c.placed_at })),
+    }));
+}
+
 /** The words for the six statuses the app shows. Anything else is not guessed at. */
 const STATUS_WORDS: Record<string, string> = {
   placed: 'Placed',

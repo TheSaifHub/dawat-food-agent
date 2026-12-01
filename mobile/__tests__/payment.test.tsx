@@ -104,6 +104,12 @@ const posts = (p: string) => calls.filter((c) => c.method === 'POST' && c.path =
 const ready = async () => screen.findByRole('button', { name: 'Pay ₹417' });
 const press = async (name: string | RegExp, role: 'button' | 'radio' = 'button') => fireEvent.press(await screen.findByRole(role, { name }));
 
+// Warm the screen's module tree here, with its own long timeout, so the compile cost never counts against the first
+// test's limit on a busy machine (Session 34).
+beforeAll(() => {
+  require('@/app/payment'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('opening the payment', () => {
   test('it is opened for the confirmed cart with the cart id only, and shows the SERVER amount (never the cart screen figure)', async () => {
     await open();

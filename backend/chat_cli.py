@@ -50,6 +50,15 @@ def step_line(t: dict) -> str:
            f"  [{t['latency_ms']} ms]{ok}{RESET}"
 
 
+def payment_line(payment) -> str | None:
+    """The payment step a yes leads to (D-061), as one line; None when this turn has none. The amount is the server's."""
+    if not isinstance(payment, dict):
+        return None
+    total = payment.get("grand_total")
+    amount = f"₹{total:,}" if isinstance(total, int) and not isinstance(total, bool) else "₹?"
+    return f"  ┌ Payment needed: {amount}. In the app this shows Pay now (test payment, no real money)."
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Chat with Dawat AI as a demo user. Nothing is kept.")
     ap.add_argument("--user", choices=sorted(USERS), default="priya")
@@ -80,15 +89,18 @@ def main() -> int:
                     conversation = store.open_conversation(conn, user["user_id"])
                     print(f"{GREY}(new conversation){RESET}\n")
                     continue
-                turn = loop.run_turn(conn, store.load_history(conn, conversation), message, user["user_id"],
-                                     system_prompt=text, prompt_version=version, chat=llm.chat,
-                                     on_step=lambda t: print(step_line(t), flush=True))
-                store.save_turn(conn, conversation, turn)
+                with store.user_turn_lock(conn, user["user_id"]):          # one turn at a time, as in the app
+                    turn = loop.run_turn(conn, store.load_history(conn, conversation), message, user["user_id"],
+                                         system_prompt=text, prompt_version=version, chat=llm.chat,
+                                         on_step=lambda t: print(step_line(t), flush=True))
+                    store.save_turn(conn, conversation, turn)
                 models = " → ".join(dict.fromkeys(c["model"] or "none" for c in turn.llm_calls))
                 note = "" if turn.status == "ok" else f" [{turn.status}]"
                 print(f"{GOLD}dawat ›{RESET} {turn.reply}")
                 if turn.card:                                 # the confirmation card (D-046)
                     print(f"{BOLD}  ┌ {cards.text(turn.card)}{RESET}")
+                if payment_line(turn.payment):
+                    print(f"{BOLD}{payment_line(turn.payment)}{RESET}")
                 print(f"{GREY}  ({models}{note}){RESET}\n")
     print(f"{GREY}Rolled back: nothing from this session was kept.{RESET}")
     return 0

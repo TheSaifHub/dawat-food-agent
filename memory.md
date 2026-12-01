@@ -1379,3 +1379,31 @@ Start: 2026-10-27 (clock not read at `start`). End: 2026-10-27 13:35 IST (clock 
 3. Unchanged: fresh Hinglish/Telugu held-out set (Saif writes it); Telugu reader for `TELUGU_BRANDS`; Groq limits unread; prompt v7 on hold; MCP step M3 on hold; `eas login`/`eas init`; M8 build; after 30 Oct: Supabase migrations 0014/0015/0016, Google setup, Render deploy, production safety check, APK; map contact address; Oppo Display/Font restore; A56 Edit/Forget taps.
 4. The delivery point is not moved to the old order's area for a usual (normal default-address rules apply).
 5. Slip: one command of mine included `git status`; the guard blocked it, nothing ran.
+
+
+---
+## Session 34 (2026-12-01): Supabase migrations, loopback guard, phone test, M8.1-M8.4 and M8.7
+Start: 2026-12-01 (clock not read at `start`). End: 2026-12-01 22:36 IST (clock read at `end`). No Session 33 entry exists in this file; anything done in it is not recorded here.
+
+**Done**
+- **Supabase:** project was paused (Saif resumed it; dashboard shows "Grace period is over", likely egress). Dry run, then pre-check (0 non-sample orders past "placed" and unpaid, both checks), then `migrate.py --apply` for 0014-0016 with Saif's approval; `verify_schema.py` run. No Supabase contact since. The 25 Nov activity was Saif's own phone testing.
+- **Loopback guard (D-084):** `backend/dev_server.py` refuses any non-loopback host (54 tests); Metro scripts `loopback-guard.js`/`start-local.js`, `dev-local.js` (30 tests); guard hook rule 7 (+127 tests, 296 total). CLAUDE.md's three stale lines fixed.
+- **Phone test (Saif):** app works end to end on the Samsung; no blockers. Backend, Metro and adb forwards stopped afterwards.
+- **M8.1** Jest flake: first-test-per-file module compile under CPU load; fixed with a `beforeAll` warm-up in 6 test files. The original failing test's name was never captured (link is by symptoms).
+- **M8.2** per-restaurant bills on the chat card: backend card lines carry `branch_id`, bills carry `free_delivery`; app `cardbills.ts` + `ChatParts` render server figures only, safe fallback to the single-total card. Planted bugs: app 23/25 (2 equivalent), backend 31/31 at that point.
+- **M8.3** Orders tab groups a checkout's orders under "N orders · one payment" with the server's `grand_total` ("Together"); no backend change.
+- **M8.4** card text names restaurant and branch ("Mehfil · Madhapur: ..."); lines also carry `branch_label`. 37/37 planted bugs caught.
+- **M8.7** `chat_cli.py` prints the payment step and takes the user turn lock (`test_chat_cli.py`, 4 tests); Orders group header wraps at narrow widths.
+- Mobile suite 407 passed, tsc and lint clean. Backend: only touched/related files run (230 and 185 passed in two groups), NOT the full suite. No live model requests.
+- Recorded in `docs/backlog.md`, `DECISIONS.md` (D-084 and addendum), `docs/API_CONTRACT.md`.
+
+**Decided (Saif)**
+- Stay on SDK 57; MCP simple version after M8 (search + add to cart, user confirms/pays in the app, no website hand-off); voice decided after M8; deploy and APK are the LAST step.
+- **M8.9 "Make it look real" go-ahead, build after M8.7 in this order: skeleton loaders (reduce-motion respected), empty states + tappable example prompts, subtle animations (reduce-motion), sticky cart bar (server figure) + "Added to cart" toast + pull-to-refresh, haptics (`expo-haptics` pinned exactly, age rule checked), then photos last.** Photos: Pexels only, 25-30 generic category-level dish photos, no people/logos/brands, downloaded one by one and bundled; credits in Profile -> About Dawat plus an "Illustrative photo" note on cards; re-read the official Pexels licence first and show Saif the shortlist with licence links BEFORE downloading anything. Keep the current wordmark icon (no Mughal arch).
+
+**Open**
+1. Start M8.9 (nothing built yet); the photo shortlist needs Saif's approval first.
+2. M8.5 on-phone checks of the new bills card and Orders groups (needs approved real chat turns); M8.6 map contact address in `mobile/src/lib/osm.ts` (needs Saif's contact; do not use his email without asking); M8.8 close-out with the full backend suite (nothing else running) and Saif's M8 sign-off.
+3. Later, in order: Hinglish/Telugu held-out set (Saif writes it), Gemini requests/day number, prompt v7 decision; MCP simple version; voice decision; live evals (date + `--daily-budget`); README, demo-video script, final-interview-prep; deploy + APK last (Google Cloud/Supabase Google provider, Render, `eas login`/`eas init`, dev build for native Google sign-in, production safety check).
+4. `act(...)` console noise in `userload.ts` tests left alone.
+5. Backend, Metro and adb forwards are stopped.

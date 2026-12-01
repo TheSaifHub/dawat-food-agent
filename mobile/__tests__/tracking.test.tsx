@@ -110,6 +110,12 @@ describe('the plain map and the tile page', () => {
   });
 });
 
+// Warm the screen's module tree here, with its own long timeout, so the compile cost never counts against the first
+// test's limit on a busy machine (Session 34).
+beforeAll(() => {
+  require('@/app/orders/[orderNo]'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('the tracking screen', () => {
   const OrderTracking = () => require('@/app/orders/[orderNo]').default as React.ComponentType; // eslint-disable-line @typescript-eslint/no-require-imports
   let calls: string[];

@@ -40,7 +40,9 @@ def _with_id(card: dict) -> dict:
 
 def _lines(branches) -> list[dict]:
     return [{"name": it["name"], "qty": it["qty"], "line_total": it.get("line_total"), "is_veg": it.get("is_veg"),
-             "restaurant": b.get("restaurant")} for b in branches or [] for it in b.get("items", [])]
+             "restaurant": b.get("restaurant"), "branch_id": b.get("branch_id"),   # branch_id: the app groups lines per bill
+             "branch_label": b.get("branch_label")}
+            for b in branches or [] for it in b.get("items", [])]
 
 
 def _where(delivery) -> str | None:
@@ -69,7 +71,7 @@ def _bills(branches) -> list[dict]:
     """One bill per restaurant, copied from the server's quote (view_cart). Never computed here."""
     return [{"restaurant": b.get("restaurant"), "branch_label": b.get("branch_label"), "branch_id": b.get("branch_id"),
              "items_total": b.get("items_total"), "delivery_fee": b.get("delivery_fee"), "taxes": b.get("taxes"),
-             "total": b.get("total")} for b in branches or []]
+             "free_delivery": b.get("free_delivery"), "total": b.get("total")} for b in branches or []]
 
 
 def plan_card(plan: dict, request: dict, replace: bool, nonveg: list[str], saved_diet, delivery=None) -> dict:
@@ -101,9 +103,22 @@ def _money(n) -> str:
     return f"₹{n:,}" if isinstance(n, int) else "₹?"
 
 
+def _who(d: dict) -> str | None:
+    """"Mehfil · Madhapur": the restaurant and its branch, as the server named them. Never made up here."""
+    name = d.get("restaurant")
+    if not name:
+        return None
+    return f"{name} · {d['branch_label']}" if d.get("branch_label") else name
+
+
 def _items(lines) -> str:
-    return " · ".join(f"{ln['name']} ×{ln['qty']}" + (f" {_money(ln['line_total'])}" if ln.get("line_total") else "")
-                      for ln in lines)
+    """The dishes, grouped under the restaurant and branch they come from (M8.4); a line stored without a restaurant
+    (an older card) is listed plainly, as before."""
+    groups: dict = {}
+    for ln in lines:
+        text = f"{ln['name']} ×{ln['qty']}" + (f" {_money(ln['line_total'])}" if ln.get("line_total") else "")
+        groups.setdefault((_who(ln), ln.get("branch_id")), []).append(text)
+    return " | ".join((f"{who}: " if who else "") + " · ".join(texts) for (who, _), texts in groups.items())
 
 
 def text(card: dict) -> str:
@@ -112,7 +127,7 @@ def text(card: dict) -> str:
     if kind == "order":
         where = f" · deliver to {card['deliver_to']}" if card.get("deliver_to") else ""
         if card.get("bills"):
-            per = " | ".join(f"{b['restaurant']}: food {_money(b['items_total'])} + delivery {_money(b['delivery_fee'])} + "
+            per = " | ".join(f"{_who(b) or b['restaurant']}: food {_money(b['items_total'])} + delivery {_money(b['delivery_fee'])} + "
                              f"GST {_money(b['taxes'])} = {_money(b['total'])}" for b in card["bills"])
             return (f"Place this order? {_items(card['lines'])}{where} · {len(card['bills'])} restaurants, {len(card['bills'])} "
                     f"orders, one payment · {per} · grand total {_money(card['grand_total'])}. Reply yes to place it.")

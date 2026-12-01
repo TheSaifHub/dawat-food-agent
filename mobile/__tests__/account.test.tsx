@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession, type Session } from '@/lib/session';
-import { ORDERS_LIMIT, PREF_KEYS, PREF_OPTIONS, orderHref, orderRows, placedLabel, prefBody, prefPath, statusLabel, type History } from '@/lib/account';
+import { ORDERS_LIMIT, PREF_KEYS, PREF_OPTIONS, orderGroups, orderHref, orderRows, placedLabel, prefBody, prefPath, statusLabel, type History } from '@/lib/account';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
@@ -105,6 +105,13 @@ const ProfileScreen = () => require('@/app/(tabs)/profile').default as React.Com
 const text = () => JSON.stringify(screen.toJSON());
 const changes = () => reqs.filter((r) => r.method !== 'GET');
 
+// Warm the screens' module trees here, with their own long timeout, so the compile cost never counts against the first
+// test's limit on a busy machine (Session 34).
+beforeAll(() => {
+  require('@/app/(tabs)/orders'); // eslint-disable-line @typescript-eslint/no-require-imports
+  require('@/app/(tabs)/profile'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('the pure helpers', () => {
   test('orderRows: one row per order, newest checkout first, a checkout keeps its own order', () => {
     const h = HISTORY(
@@ -138,6 +145,74 @@ describe('the pure helpers', () => {
     expect(PREF_OPTIONS.diet.map((o) => o.value)).toEqual(['vegetarian', 'eggetarian', 'non_vegetarian']);
     expect(PREF_OPTIONS.max_spice.map((o) => o.value)).toEqual([0, 1, 2, 3]);
     expect(PREF_OPTIONS.language.map((o) => o.value)).toEqual(['en', 'hinglish', 'te']);
+  });
+});
+
+describe('orders grouped by checkout (M8.3)', () => {
+  const two = (over: Record<string, unknown> = {}): History => {
+    const h = HISTORY({ at: '2026-10-16T10:00:00+00:00', orders: [ORDER(11, { total: 300 }), ORDER(12, { total: 200, restaurant: 'Second Place' })] });
+    return { ...h, checkouts: h.checkouts.map((c) => ({ ...c, grand_total: 777, ...over })) } as History; // 777 on purpose: not 300 + 200
+  };
+
+  test('orderGroups: newest checkout first, orders kept in the server order, empty checkouts dropped', () => {
+    const h = HISTORY(
+      { at: '2026-10-10T10:00:00+00:00', orders: [ORDER(1)] },
+      { at: '2026-10-16T10:00:00+00:00', orders: [ORDER(3), ORDER(2)] },
+      { at: '2026-10-17T10:00:00+00:00', orders: [] },
+    );
+    const g = orderGroups(h);
+    expect(g.map((x) => x.orders.map((o) => o.order_number))).toEqual([['DW3', 'DW2'], ['DW1']]);
+    expect(orderGroups(null)).toEqual([]);
+    expect(orderGroups(EMPTY as History)).toEqual([]);
+  });
+
+  test('orderGroups: the total is the server grand_total, and only when it is a real number', () => {
+    expect(orderGroups(two())[0].grand_total).toBe(777);
+    for (const bad of [undefined, null, 'x', NaN, Infinity]) expect(orderGroups(two({ grand_total: bad }))[0].grand_total).toBeNull();
+  });
+
+  test('two restaurants in one checkout show as one group with the SERVER total, each order still its own card', async () => {
+    routes['GET /orders'] = () => ({ status: 200, body: two() });
+    const S = OrdersScreen();
+    await render(wrap(<S />));
+    expect(await screen.findByText('2 orders · one payment')).toBeTruthy();
+    expect(screen.getByText('Together ₹777')).toBeTruthy();
+    expect(screen.getByText('#DW11')).toBeTruthy();
+    expect(screen.getByText('#DW12')).toBeTruthy();
+    expect(text()).not.toContain('₹500'); // never 300 + 200 made on the phone
+    fireEvent.press(screen.getByRole('button', { name: /^Order DW12,/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/orders/DW12');
+  });
+
+  test('a single-order checkout has no group header', async () => {
+    routes['GET /orders'] = () => ({ status: 200, body: HISTORY({ at: '2026-10-16T10:00:00+00:00', orders: [ORDER(5)] }) });
+    const S = OrdersScreen();
+    await render(wrap(<S />));
+    await screen.findByText('#DW5');
+    expect(text()).not.toContain('one payment');
+    expect(text()).not.toContain('Together');
+  });
+
+  test('a group whose total is unreadable still lists its orders, with no total shown', async () => {
+    routes['GET /orders'] = () => ({ status: 200, body: two({ grand_total: null }) });
+    const S = OrdersScreen();
+    await render(wrap(<S />));
+    expect(await screen.findByText('2 orders · one payment')).toBeTruthy();
+    expect(text()).not.toContain('Together');
+    expect(screen.getByText('#DW11')).toBeTruthy();
+  });
+
+  test('two groups are kept apart: orders of different checkouts never share a header', async () => {
+    const h = HISTORY(
+      { at: '2026-10-16T10:00:00+00:00', orders: [ORDER(21), ORDER(22)] },
+      { at: '2026-10-10T10:00:00+00:00', orders: [ORDER(23)] },
+    );
+    routes['GET /orders'] = () => ({ status: 200, body: h });
+    const S = OrdersScreen();
+    await render(wrap(<S />));
+    await screen.findByText('#DW23');
+    expect(screen.getAllByText('2 orders · one payment')).toHaveLength(1);
+    expect(text().indexOf('one payment')).toBeLessThan(text().indexOf('DW23'));
   });
 });
 

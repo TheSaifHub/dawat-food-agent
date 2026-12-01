@@ -109,6 +109,13 @@ async function mount() {
 }
 const bodiesOf = (m: string) => calls.filter((c) => c.method === m).map((c) => c.body);
 
+// Warm the screens' module trees here, with their own long timeout, so the compile cost never counts against the first
+// test's limit on a busy machine (Session 34).
+beforeAll(() => {
+  require('@/app/(tabs)/cart'); // eslint-disable-line @typescript-eslint/no-require-imports
+  require('@/app/review-order'); // eslint-disable-line @typescript-eslint/no-require-imports
+}, 180_000);
+
 describe('loading and showing the server cart', () => {
   test('the cart is fetched with the sign-in token, and shown exactly as the server sent it (never recomputed)', async () => {
     on('GET /cart', () => ({ status: 200, body: CART() }));
