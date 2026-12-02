@@ -9,6 +9,9 @@ import { Tile } from '@/components/Tile';
 import { Button } from '@/components/Button';
 import { AreaPicker } from '@/components/AreaPicker';
 import { RestaurantCard } from '@/components/RestaurantCard';
+import { CartBar } from '@/components/CartBar';
+import { useCart } from '@/lib/cart';
+import { FadeIn } from '@/components/FadeIn';
 import { ErrorBox, Loading } from '@/components/LoadState';
 import { OsmCredit } from '@/components/OsmCredit';
 import { useSession } from '@/lib/session';
@@ -23,11 +26,19 @@ export default function Home() {
   const { state } = useSession();
   const { area, ready, setArea } = useArea();
   const [picking, setPicking] = useState(false);
+  const [pull, setPull] = useState(0);
+  const { refresh: refreshCart } = useCart();
   const first = state.status === 'signedIn' ? state.me.display_name.split(' ')[0] : '';
   const open = (params: Record<string, string> = {}) => router.push({ pathname: '/restaurants', params });
 
   return (
-    <Screen>
+    <Screen
+      onRefresh={() => {
+        setPull((p) => p + 1);
+        return refreshCart();
+      }}
+      footer={<CartBar />}
+    >
       <Wordmark />
       <AppText variant="display" weight={800} accessibilityRole="header">
         {first ? `Hi, ${first}` : 'Hi'}
@@ -60,7 +71,7 @@ export default function Home() {
         accessibilityLabel="Ask Dawat AI. Open the chat"
       />
 
-      {!ready ? null : area ? <Browse areaId={area.area_id} open={open} /> : (
+      {!ready ? null : area ? <Browse areaId={area.area_id} open={open} pull={pull} /> : (
         <Tile fill="butter" title="Where should we deliver?" subtitle="Pick your area to see restaurants near you.">
           <Button label="Pick area" onPress={() => setPicking(true)} style={{ marginTop: 8 }} />
         </Tile>
@@ -79,17 +90,17 @@ export default function Home() {
   );
 }
 
-function Browse({ areaId, open }: { areaId: string; open: (p?: Record<string, string>) => void }) {
+function Browse({ areaId, open, pull }: { areaId: string; open: (p?: Record<string, string>) => void; pull: number }) {
   const router = useRouter();
-  const home = useLoad<HomeData & { status: string }>(homePath(areaId));
-  if (home.status === 'loading') return <Loading slow={home.slow} />;
+  const home = useLoad<HomeData & { status: string }>(homePath(areaId), pull);
+  if (home.status === 'loading') return <Loading slow={home.slow} shape="tiles" />;
   if (home.status === 'error') return <ErrorBox message={home.message} onRetry={home.reload} />;
   const { cuisines, chains, restaurants_in_range, area } = home.data;
   if (restaurants_in_range === 0) {
     return <Tile fill="coralTint" title="No restaurants deliver to this area yet" subtitle="Try a nearby area." />;
   }
   return (
-    <>
+    <FadeIn style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Tile fill="sage" title="Veg only" subtitle="Vegetarian restaurants" onPress={() => open({ veg: '1' })} style={{ flex: 1 }} />
         <Tile fill="surface" title="All" subtitle={`${restaurants_in_range} near ${area.name}`} onPress={() => open()} style={{ flex: 1 }} />
@@ -122,6 +133,6 @@ function Browse({ areaId, open }: { areaId: string; open: (p?: Record<string, st
         </>
       ) : null}
       <Button label="See all restaurants" onPress={() => open()} />
-    </>
+    </FadeIn>
   );
 }

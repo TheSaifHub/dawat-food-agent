@@ -16,14 +16,13 @@ export const TABS: Record<string, { label: string; icon: IconName; iconActive: I
   profile: { label: 'Profile', icon: 'person-outline', iconActive: 'person' },
 };
 
-// The parts of React Navigation's tab-bar props that we use (kept structural so tests need no navigator).
+// The parts of the tab-bar props that we use (kept structural so tests need no navigator). Expo Router 58 changed the contract:
+// there is no `navigation` prop any more, a bar emits events through `emitter` and goes to a tab with `navigateToTab(route key)`.
 export type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
   descriptors: Record<string, { options: { tabBarBadge?: string | number } }>;
-  navigation: {
-    emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-    navigate: (name: string) => void;
-  };
+  emitter: { emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
+  navigateToTab: (routeKey: string) => void;
 };
 
 /** Label read aloud for a tab, e.g. "Cart, 2 items". */
@@ -46,7 +45,7 @@ export function useKeyboardOpen(): boolean {
   return open;
 }
 
-export function TabBar({ state, descriptors, navigation }: TabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   if (keyboardOpen) return null;
@@ -58,8 +57,8 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         const focused = state.index === index;
         const badge = descriptors[route.key]?.options.tabBarBadge;
         const onPress = () => {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         };
         return (
           <Pressable

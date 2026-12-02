@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -8,10 +9,14 @@ import { Chip } from '@/components/Chip';
 import { Tile } from '@/components/Tile';
 import { ErrorBox, Loading } from '@/components/LoadState';
 import { OsmCredit } from '@/components/OsmCredit';
+import { CartBar } from '@/components/CartBar';
+import { Toast, useToast } from '@/components/Toast';
+import { usePullRefresh } from '@/lib/pull';
 import { MenuItemRow, categoryLabel, orderCategories, type MenuItem } from '@/components/MenuParts';
 import { useArea } from '@/lib/area';
 import { useLoad } from '@/lib/browse';
 import { qtyInCart, useCart } from '@/lib/cart';
+import { haptic } from '@/lib/haptics';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type BranchData = {
@@ -31,7 +36,14 @@ export default function RestaurantPage() {
   const id = encodeURIComponent(String(branchId ?? ''));
   const info = useLoad<BranchData & { status: string }>(`/branches/${id}${area ? `?area=${encodeURIComponent(area.area_id)}` : ''}`);
   const menu = useLoad<MenuData & { status: string }>(`/branches/${id}/menu`);
-  const { cart, add, remove, itemCount, refresh } = useCart();
+  const { cart, add, remove, refresh } = useCart();
+  const insets = useSafeAreaInsets();
+  const { toast, show, hide } = useToast();
+  const pull = usePullRefresh(() => {
+    info.reload();
+    menu.reload();
+    return refresh();
+  });
   useFocusEffect(
     useCallback(() => {
       void refresh();
@@ -39,7 +51,6 @@ export default function RestaurantPage() {
   );
   const [vegOnly, setVegOnly] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const items = useMemo(() => (menu.status === 'ok' ? menu.data.items.filter((i) => !vegOnly || i.is_veg) : []), [menu, vegOnly]);
@@ -49,12 +60,19 @@ export default function RestaurantPage() {
     setBusy(item.item_id);
     const r = kind === 'add' ? await add(item.item_id, String(branchId), item.name, area ?? null) : await remove(item.item_id, String(branchId), 1);
     setBusy(null);
-    setNote({ text: r.message, bad: !r.ok });
+    show(r.message, !r.ok);
+    if (kind === 'add') haptic(r.ok ? 'add' : 'failure'); // removing a dish (minus) is silent
   }
 
   return (
     <Screen scroll={false}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        testID="menu-scroll"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} colors={[colors.navy]} tintColor={colors.navy} />}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back"
@@ -75,6 +93,11 @@ export default function RestaurantPage() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               <Chip label="Veg only" selected={vegOnly} onPress={() => setVegOnly(!vegOnly)} />
             </ScrollView>
+            {items.length > 0 ? (
+              <AppText variant="caption" color={colors.muted}>
+                Photos are illustrative
+              </AppText>
+            ) : null}
             {items.length === 0 ? (
               <Tile fill="coralTint" title={vegOnly ? 'No vegetarian dishes here' : 'No dishes available right now'} subtitle={vegOnly ? 'Turn off Veg only to see everything.' : 'Please try another restaurant.'} />
             ) : (
@@ -103,28 +126,13 @@ export default function RestaurantPage() {
         <OsmCredit />
       </ScrollView>
 
-      {note ? (
-        <AppText
-          accessibilityLiveRegion="polite"
-          weight={600}
-          style={{ backgroundColor: note.bad ? colors.coralTint : colors.card, padding: 10, borderRadius: radii.sm, marginBottom: 8 }}
-        >
-          {note.text}
-        </AppText>
-      ) : null}
-
-      {itemCount > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`View cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-          onPress={() => router.navigate('/cart')}
-          style={{ minHeight: 52, borderRadius: radii.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}
-        >
-          <AppText weight={700} color={colors.white}>
-            View cart · {itemCount} {itemCount === 1 ? 'item' : 'items'}
-          </AppText>
-        </Pressable>
-      ) : null}
+      <View style={{ paddingTop: 8, paddingBottom: Math.max(8, insets.bottom) }}>
+        <CartBar />
+        {/* Floats just above the bar, so it appears without moving anything. */}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: 8 }} pointerEvents="box-none">
+          <Toast toast={toast} onHide={hide} />
+        </View>
+      </View>
     </Screen>
   );
 }

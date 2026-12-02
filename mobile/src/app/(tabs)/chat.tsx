@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
+import { FadeIn } from '@/components/FadeIn';
 import { Chip } from '@/components/Chip';
 import { Bubble, CardView, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
 import { useChat } from '@/lib/chat-context';
 import { useCart } from '@/lib/cart';
 import { MAX_MESSAGE_CHARS } from '@/lib/chat';
+import { CHAT_PROMPTS } from '@/lib/prompts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
-
-const TRY = ['Biryani for 2, less spicy', '₹500, spicy, veg for 2', 'What is in my cart?'];
 
 export default function ChatScreen() {
   const { messages, sending, slow, liveSteps, send, stop, actionableId } = useChat();
   const { refresh } = useCart();
   const router = useRouter();
   const [draft, setDraft] = useState('');
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // Leaving the screen stops the stream (the backend may still finish the turn; the chat provider re-reads the cart).
   // Coming back reads the cart again too. The callback is stable on purpose: if it changed while a turn was running,
@@ -39,6 +39,19 @@ export default function ChatScreen() {
     setDraft('');
     void send(text);
   };
+
+  // An example prompt tapped on another screen arrives as ?ask=...&n=...; each n is handled once. If a turn is
+  // already running, the text goes into the box instead of being lost.
+  const { ask, n } = useLocalSearchParams<{ ask?: string; n?: string }>();
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ask || !n || handled.current === n) return;
+    handled.current = n;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to a navigation request, not derivable state
+    if (sending) setDraft(ask);
+    else submit(ask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per new n
+  }, [ask, n]);
   const empty = messages.length === 0 && !sending;
 
   return (
@@ -58,7 +71,7 @@ export default function ChatScreen() {
             <View style={{ gap: 10 }}>
               <AppText color={colors.muted}>Tell Dawat AI what you are craving. Nothing is ordered until you say yes.</AppText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {TRY.map((t) => (
+                {CHAT_PROMPTS.map((t) => (
                   <Chip key={t} label={t} selected={false} onPress={() => submit(t)} />
                 ))}
               </View>
@@ -66,17 +79,17 @@ export default function ChatScreen() {
           ) : null}
 
           {messages.map((m) => {
-            if (m.role === 'notice') return <Notice key={m.id} text={m.text} tone={m.tone} />;
-            if (m.role === 'user') return <Bubble key={m.id} m={m} />;
+            if (m.role === 'notice') return <FadeIn key={m.id}><Notice text={m.text} tone={m.tone} /></FadeIn>;
+            if (m.role === 'user') return <FadeIn key={m.id}><Bubble m={m} /></FadeIn>;
             const active = m.id === actionableId;
             return (
-              <View key={m.id} style={{ gap: 8 }}>
+              <FadeIn key={m.id} style={{ gap: 8 }}>
                 <Bubble m={m} />
                 {m.card ? <CardView card={m.card} cardText={m.cardText} active={active} onAnswer={submit} /> : null}
                 {m.plans && m.plans.length > 0 ? <PlanOptions plans={m.plans} active={active} onPick={(label) => submit(`Go with ${label}`)} /> : null}
                 {m.payment ? <PaymentNote total={m.payment.grand_total} onPay={() => router.push('/payment')} /> : null}
                 <StepsSummary steps={m.steps} />
-              </View>
+              </FadeIn>
             );
           })}
           {sending ? <ThinkingPanel steps={liveSteps} slow={slow} /> : null}

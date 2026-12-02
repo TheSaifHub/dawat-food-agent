@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/lib/session';
 import { MIN_POLL_MS, STEPS, nextPollDelayMs, projectPoints, reachedAt, type Track } from '@/lib/orders';
-import { MAP_USER_AGENT, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, leafletHtml } from '@/lib/osm';
+import { MAP_CONTACT, MAP_USER_AGENT, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, leafletHtml } from '@/lib/osm';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
@@ -107,6 +107,16 @@ describe('the plain map and the tile page', () => {
     expect(html).toContain('attributionControl: true');
     expect(html).not.toMatch(/prefetch|preload|saveAs|offline/i);
     expect(MAP_USER_AGENT).toMatch(/^DawatDemoApp\//);
+  });
+  test('the tile User-Agent carries a real contact address (the OSM tile policy asks for one), not a placeholder', () => {
+    expect(MAP_CONTACT).toBe('saif.dawat.app@gmail.com');
+    expect(MAP_USER_AGENT).toContain(`contact: ${MAP_CONTACT}`);
+    const m = /contact: ([^\s)]+)\)/.exec(MAP_USER_AGENT);
+    expect(m).not.toBeNull();
+    expect(m![1]).toMatch(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/); // a real email address shape
+    expect(MAP_USER_AGENT).not.toMatch(/fill in|\[|\]|todo|example\.(com|org)|@example|your[-_ ]?(email|name)|xxx/i); // no placeholder
+    expect(MAP_USER_AGENT.length).toBeLessThan(200); // still a normal header
+    expect(MAP_USER_AGENT).not.toMatch(/[\r\n]/);
   });
 });
 

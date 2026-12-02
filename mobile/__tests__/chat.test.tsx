@@ -22,10 +22,11 @@ jest.mock('expo-secure-store', () => ({
     mockStore.delete(k);
   }),
 }));
+let mockParams: Record<string, string> = {};
 const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   // runs the callback when the screen mounts and its cleanup when it unmounts, like a screen gaining and losing focus
   useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]), // eslint-disable-line @typescript-eslint/no-require-imports
 }));
@@ -509,6 +510,60 @@ describe('whose chat it is', () => {
     });
     expect(chatCalls[0].signal.aborted).toBe(true);
     expect(chatApi.sending).toBe(false);
+  });
+});
+
+describe('example prompts tapped on other screens (?ask=...&n=...)', () => {
+  jest.setTimeout(30_000);
+  const wrapScreen = (ui: React.ReactElement) => (
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Providers>{ui}</Providers>
+    </SafeAreaProvider>
+  );
+  afterEach(() => {
+    mockParams = {};
+  });
+  const ready = async () => {
+    await screen.findByLabelText('Message Dawat AI');
+    await waitFor(() => expect(calls.some((c) => c.path === '/me')).toBe(true));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  };
+
+  test('the text is sent once, as the persons own message', async () => {
+    const ChatScreen = require('@/app/(tabs)/chat').default as React.ComponentType;
+    nextTurn(() => undefined);
+    const { rerender } = await render(wrapScreen(<ChatScreen />));
+    await ready(); // the person is signed in and the tab is open, as in the app
+    mockParams = { ask: 'Biryani for 2, less spicy', n: '1' };
+    await rerender(wrapScreen(<ChatScreen />));
+    await waitFor(() => expect(chatCalls).toHaveLength(1));
+    expect(chatCalls[0].body.message).toBe('Biryani for 2, less spicy');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(chatCalls).toHaveLength(1); // a re-render with the same n does not send it again
+  });
+
+  test('with no ask, nothing is sent', async () => {
+    const ChatScreen = require('@/app/(tabs)/chat').default as React.ComponentType;
+    await render(wrapScreen(<ChatScreen />));
+    await ready();
+    expect(chatCalls).toHaveLength(0);
+  });
+
+  test('an ask without n is ignored (only our own links carry n)', async () => {
+    const ChatScreen = require('@/app/(tabs)/chat').default as React.ComponentType;
+    nextTurn(() => undefined);
+    const { rerender } = await render(wrapScreen(<ChatScreen />));
+    await ready();
+    mockParams = { ask: 'hello' };
+    await rerender(wrapScreen(<ChatScreen />));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(chatCalls).toHaveLength(0);
   });
 });
 

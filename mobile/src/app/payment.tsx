@@ -10,6 +10,7 @@ import { Tile } from '@/components/Tile';
 import { Loading } from '@/components/LoadState';
 import { Card, TotalTile, rupees } from '@/components/BillParts';
 import { useCart } from '@/lib/cart';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
 import { INSTRUMENTS, TEST_NOTICE, payAndVerify, startPayment, type Instrument, type Method, type PaidOrder, type Start } from '@/lib/payments';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
@@ -52,7 +53,16 @@ export default function PaymentScreen() {
   }, [fresh, loading, cart, request]);
 
   const toCart = () => router.replace('/cart');
-  const back = () => (router.canGoBack() ? router.back() : toCart());
+  // Once paid, the checkout screens (cart review, payment) are finished: every way out pops them off the stack, so Back
+  // from the order or from Home never walks through an old checkout screen.
+  const paid = stage.s === 'paid';
+  const toOrders = () => router.dismissTo('/(tabs)/orders');
+  const toHome = () => router.dismissTo('/');
+  const track = (orderNo: string) => {
+    router.dismissTo('/(tabs)/orders'); // the Orders list is what Back from the order returns to
+    router.push({ pathname: '/orders/[orderNo]', params: { orderNo } });
+  };
+  const back = () => (paid ? toOrders() : router.canGoBack() ? router.back() : toCart());
 
   async function pay(outcome: 'success' | 'failure') {
     if (stage.s !== 'ready' || inFlight.current) return; // one payment request at a time
@@ -62,6 +72,7 @@ export default function PaymentScreen() {
     const r = await payAndVerify(request, stage.start, picked, outcome);
     inFlight.current = false;
     setBusy(null);
+    haptic(r.kind === 'paid' ? 'success' : 'failure');
     if (r.kind === 'paid') {
       setStage({ s: 'paid', orders: r.orders, total: r.grandTotal });
       void refresh(); // the server emptied the cart
@@ -116,11 +127,11 @@ export default function PaymentScreen() {
               <AppText weight={700}>
                 {o.order_number} · {o.restaurant} · {rupees(o.total)}
               </AppText>
-              <Button label={`Track ${o.order_number}`} onPress={() => router.push({ pathname: '/orders/[orderNo]', params: { orderNo: o.order_number } })} />
+              <Button label={`Track ${o.order_number}`} onPress={() => track(o.order_number)} />
             </View>
           ))}
         </Tile>
-        <Button label="Back to Home" variant="secondary" onPress={() => router.replace('/')} />
+        <Button label="Back to Home" variant="secondary" onPress={toHome} />
       </Screen>
     );
   }

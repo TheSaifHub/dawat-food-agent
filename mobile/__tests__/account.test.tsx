@@ -102,7 +102,8 @@ const wrap = (ui: React.ReactElement) => (
 );
 const OrdersScreen = () => require('@/app/(tabs)/orders').default as React.ComponentType; // eslint-disable-line @typescript-eslint/no-require-imports
 const ProfileScreen = () => require('@/app/(tabs)/profile').default as React.ComponentType; // eslint-disable-line @typescript-eslint/no-require-imports
-const text = () => JSON.stringify(screen.toJSON());
+// The scroll view's pull-to-refresh control is a prop that holds React internals (not screen content, and JSON cannot print it).
+const text = () => JSON.stringify(screen.toJSON(), (k, v) => (k === 'refreshControl' ? undefined : v));
 const changes = () => reqs.filter((r) => r.method !== 'GET');
 
 // Warm the screens' module trees here, with their own long timeout, so the compile cost never counts against the first
@@ -237,6 +238,18 @@ describe('the Orders tab', () => {
     expect(text().indexOf('DW1042')).toBeLessThan(text().indexOf('DW1030'));
     expect(screen.getAllByText('2 × Sambar')).toHaveLength(2);
     expect(screen.getByText('Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant.')).toBeTruthy();
+  });
+
+  test('with no orders it offers example requests; tapping one opens Dawat AI with that text', async () => {
+    routes['GET /orders'] = () => ({ status: 200, body: EMPTY });
+    mockRouter.navigate.mockClear();
+    const S = OrdersScreen();
+    await render(wrap(<S />));
+    await screen.findByText('No orders yet');
+    await fireEvent.press(screen.getByRole('button', { name: 'Biryani for 2, less spicy' }));
+    const arg = mockRouter.navigate.mock.calls[0][0];
+    expect(arg.pathname).toBe('/chat');
+    expect(arg.params.ask).toBe('Biryani for 2, less spicy');
   });
 
   test('asks for the orders with the token and nothing else: no user id, no price, no source', async () => {
@@ -399,6 +412,20 @@ describe('the Profile tab', () => {
     expect(screen.queryByRole('button', { name: /address/i })).toBeNull();
     expect(screen.getByText('© OpenStreetMap contributors')).toBeTruthy();
     expect(screen.getByText('Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant.')).toBeTruthy();
+  });
+
+  test('About Dawat: the Photo credits sit right after the OpenStreetMap credit, before Sign out', async () => {
+    const S = ProfileScreen();
+    await render(wrap(<S />));
+    await screen.findByText('Asha Rao');
+    const t = text();
+    const osm = t.indexOf('© OpenStreetMap contributors');
+    const photos = t.indexOf('Photo credits');
+    const signOut = t.lastIndexOf('Sign out');
+    expect(osm).toBeGreaterThan(-1);
+    expect(photos).toBeGreaterThan(osm);
+    expect(signOut).toBeGreaterThan(photos);
+    expect(screen.getByRole('button', { name: /Show all 84 photo credits/ })).toBeTruthy();
   });
 
   test('leaves out what the backend cannot do', async () => {

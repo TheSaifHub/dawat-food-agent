@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { AreaPicker } from '@/components/AreaPicker';
 import { OsmCredit } from '@/components/OsmCredit';
+import { PhotoCredits } from '@/components/PhotoCredits';
 import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card } from '@/components/BillParts';
 import { useSession } from '@/lib/session';
@@ -47,7 +48,12 @@ export default function Profile() {
   };
 
   return (
-    <Screen>
+    <Screen
+      onRefresh={() => {
+        prefs.reload();
+        addresses.reload();
+      }}
+    >
       <AppText variant="display" weight={800} accessibilityRole="header">
         Profile
       </AppText>
@@ -112,6 +118,7 @@ export default function Profile() {
         Dawat is a demo project. Menus, prices, orders and payments are simulated. Restaurant names and locations are from OpenStreetMap.
       </AppText>
       <OsmCredit />
+      <PhotoCredits />
 
       <Button
         label="Sign out"

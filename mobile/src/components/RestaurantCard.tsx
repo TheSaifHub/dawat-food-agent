@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { AppText } from './AppText';
-import { FoodPlaceholder } from './FoodPlaceholder';
+import { FoodImage, IllustrativeNote } from './FoodImage';
+import { restaurantVisual } from '@/lib/photos';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import type { RestaurantCardData } from '@/lib/browse';
 
@@ -14,6 +15,7 @@ export function cardSummary(r: RestaurantCardData): string {
 
 export function RestaurantCard({ r, onPress }: { r: RestaurantCardData; onPress?: () => void }) {
   const more = r.more_branches_in_range > 0 ? `${r.more_branches_in_range} more branches nearby` : null;
+  const visual = restaurantVisual({ cuisines: r.cuisines, vegOnly: r.veg_only, restaurantId: r.restaurant_id });
   const label = [r.name, r.veg_only ? 'Vegetarian only' : null, r.cuisines.join(', '), r.branch.label, cardSummary(r), more]
     .filter(Boolean)
     .join('. ');
@@ -26,7 +28,7 @@ export function RestaurantCard({ r, onPress }: { r: RestaurantCardData; onPress?
       disabled={!onPress}
       style={{ minHeight: MIN_TARGET, flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radii.md, padding: 12, alignItems: 'center' }}
     >
-      <FoodPlaceholder name={r.name} />
+      <FoodImage visual={visual} size={64} alt={visual.kind === 'photo' ? visual.label : (r.cuisines[0] ?? r.name)} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText weight={700}>{r.name}</AppText>
         <AppText variant="caption" color={colors.muted}>
@@ -35,6 +37,7 @@ export function RestaurantCard({ r, onPress }: { r: RestaurantCardData; onPress?
         <AppText variant="caption" weight={600}>
           {cardSummary(r)}
         </AppText>
+        {visual.kind === 'photo' ? <IllustrativeNote /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
           {r.veg_only ? <Badge text="Veg only" fill={colors.sage} /> : null}
           {r.mild_friendly ? <Badge text="Mild options" fill={colors.butter} /> : null}

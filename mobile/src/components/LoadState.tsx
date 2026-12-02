@@ -1,19 +1,57 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
+import { CardBone, RowBone, SkeletonGroup, TileBone } from './Skeleton';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Tile } from './Tile';
 import { colors } from '@/theme/tokens';
 
-/** Loading (with the cold-start message after 4 s), and error with a retry. Empty states are written by each screen. */
-export function Loading({ slow }: { slow: boolean }) {
+export type LoadShape = 'cards' | 'tiles' | 'rows';
+
+/**
+ * Loading: grey skeleton shapes in the shape of the screen that is coming (M8.9), and after 4 s the cold-start
+ * message. Screen readers get one "Loading" announcement instead of the shapes.
+ */
+export function Loading({ slow, shape = 'rows' }: { slow: boolean; shape?: LoadShape }) {
   return (
-    <View style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.navy} />
-      <AppText weight={600}>{slow ? 'Waking up Dawat AI…' : 'Loading…'}</AppText>
+    <View
+      style={{ gap: 12, paddingVertical: 8 }}
+      accessible
+      accessibilityLabel={slow ? 'Waking up Dawat AI. This can take up to a minute.' : 'Loading'}
+      accessibilityLiveRegion="polite"
+    >
+      <SkeletonGroup>
+        {shape === 'cards' ? (
+          <>
+            <CardBone />
+            <CardBone />
+            <CardBone />
+          </>
+        ) : shape === 'tiles' ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TileBone style={{ flex: 1 }} />
+              <TileBone style={{ flex: 1 }} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {[0, 1, 2, 3].map((i) => (
+                <TileBone key={i} style={{ width: '47.5%' }} />
+              ))}
+            </View>
+          </>
+        ) : (
+          <>
+            <RowBone />
+            <RowBone />
+          </>
+        )}
+      </SkeletonGroup>
       {slow ? (
-        <AppText variant="caption" color={colors.muted} style={{ textAlign: 'center' }}>
-          The free server sleeps when nobody uses it. This can take up to a minute.
-        </AppText>
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <AppText weight={600}>Waking up Dawat AI…</AppText>
+          <AppText variant="caption" color={colors.muted} style={{ textAlign: 'center' }}>
+            The free server sleeps when nobody uses it. This can take up to a minute.
+          </AppText>
+        </View>
       ) : null}
     </View>
   );

@@ -21,7 +21,7 @@ jest.mock('expo-secure-store', () => ({
     mockStore.delete(k);
   }),
 }));
-const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({}),
@@ -222,6 +222,45 @@ describe('paying: the exact requests', () => {
     await press('Simulate failed payment');
     await screen.findByText(/didn't go through/);
     expect(posts('/payments/simulate')[0].body).toEqual({ razorpay_order_id: 'order_TEST1', outcome: 'failure', method: 'card', card_number: '4111 1111 1111 1111' });
+  });
+});
+
+describe('after a successful payment the checkout screens are dropped from the back stack', () => {
+  const paidScreen = async () => {
+    await open();
+    await ready();
+    await press('Pay ₹417');
+    await screen.findByText(/Paid:/);
+  };
+  test('Track pops the checkout screens back to the Orders list, then opens the order on top of it', async () => {
+    await paidScreen();
+    await press('Track DW1024');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/orders');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/orders/[orderNo]', params: { orderNo: 'DW1024' } });
+    expect(mockRouter.dismissTo.mock.invocationCallOrder[0]).toBeLessThan(mockRouter.push.mock.invocationCallOrder[0]);
+    expect(mockRouter.replace).not.toHaveBeenCalled(); // a replace would leave the cart review underneath
+  });
+  test('Back to Home pops back to Home (it does not stack Home on top of the checkout screens)', async () => {
+    await paidScreen();
+    await press('Back to Home');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+  test('the arrow on the paid screen goes to Orders, not back to the cart review', async () => {
+    await paidScreen();
+    await press('Back');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/orders');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+  test('before paying nothing is popped: the arrow is a plain back, and a failed payment stays on the sheet', async () => {
+    await open();
+    await ready();
+    await press('Back');
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await press('Simulate failed payment');
+    await screen.findByText(/declined|failed|didn't go through/i).catch(() => {});
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   });
 });
 

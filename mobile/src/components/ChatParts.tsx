@@ -4,22 +4,53 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { VegMark } from './MenuParts';
+import { FoodImage, IllustrativeNote } from './FoodImage';
+import { foodVisual } from '@/lib/photos';
 import { BillRow, rupees } from './BillParts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import { stepLine, stepOutcome, type Card, type CardLine, type PlanOption, type Step } from '@/lib/chat';
 import { billGroups, type BillGroup } from '@/lib/cardbills';
+import { haptic } from '@/lib/haptics';
+import { parseMarkdown, plainMarkdown } from '@/lib/markdown';
 import type { ChatMessage } from '@/lib/chat-context';
 
 /** The words a card button sends. Exactly these two, whatever the label says. */
 export const YES = 'Yes';
 export const NO = 'No';
 
+/**
+ * The message text: **bold** and line breaks only (lib/markdown.ts). Never a link, never HTML.
+ * The children are a flat list of strings and bold runs (no Fragment): AppText reads plain strings to pick the Telugu font.
+ */
+function RichText({ text, color }: { text: string; color: string }) {
+  const children: (string | React.ReactElement)[] = [];
+  parseMarkdown(text).forEach((runs, i) => {
+    if (i > 0) children.push('\n');
+    runs.forEach((r, j) =>
+      children.push(
+        r.bold ? (
+          <AppText key={`${i}-${j}`} weight={700} color={color}>
+            {r.text}
+          </AppText>
+        ) : (
+          r.text
+        ),
+      ),
+    );
+  });
+  return (
+    <AppText color={color} selectable>
+      {children}
+    </AppText>
+  );
+}
+
 export function Bubble({ m }: { m: Extract<ChatMessage, { role: 'user' | 'assistant' }> }) {
   const mine = m.role === 'user';
   return (
     <View
       accessible
-      accessibilityLabel={`${mine ? 'You' : 'Dawat AI'}: ${m.text}`}
+      accessibilityLabel={`${mine ? 'You' : 'Dawat AI'}: ${plainMarkdown(m.text)}`}
       style={{
         alignSelf: mine ? 'flex-end' : 'flex-start',
         maxWidth: '88%',
@@ -29,9 +60,7 @@ export function Bubble({ m }: { m: Extract<ChatMessage, { role: 'user' | 'assist
         paddingVertical: 10,
       }}
     >
-      <AppText color={mine ? colors.white : colors.ink} selectable>
-        {m.text}
-      </AppText>
+      <RichText text={m.text} color={mine ? colors.white : colors.ink} />
     </View>
   );
 }
@@ -101,10 +130,13 @@ export function StepsSummary({ steps }: { steps: Step[] }) {
 }
 
 function Lines({ lines, showRestaurant = true }: { lines: CardLine[]; showRestaurant?: boolean }) {
+  const visuals = lines.map((l) => foodVisual({ name: l.name, isVeg: l.is_veg }));
+  const photos = visuals.filter((v) => v.kind === 'photo').length;
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 6 }}>
       {lines.map((l, i) => (
         <View key={`${l.name}-${i}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <FoodImage visual={visuals[i]} size={40} alt={l.name} />
           {l.is_veg !== null ? <VegMark isVeg={l.is_veg} withLabel={false} /> : null}
           <AppText style={{ flex: 1 }}>
             {l.qty} × {l.name}
@@ -113,6 +145,7 @@ function Lines({ lines, showRestaurant = true }: { lines: CardLine[]; showRestau
           {l.line_total !== null ? <AppText weight={600}>{rupees(l.line_total)}</AppText> : null}
         </View>
       ))}
+      {photos > 0 ? <IllustrativeNote plural={photos > 1} /> : null}
     </View>
   );
 }
@@ -205,8 +238,14 @@ export function CardView({ card, cardText, active, onAnswer }: { card: Card; car
       {card.kind === 'delivery' ? <AppText>Deliver to {card.area}</AppText> : null}
       {active ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label="Yes" onPress={() => onAnswer(YES)} style={{ flex: 1 }} accessibilityLabel={`Yes. ${cardTitle(card)}`} />
-          <Button label="No" variant="secondary" onPress={() => onAnswer(NO)} style={{ flex: 1 }} accessibilityLabel={`No. ${cardTitle(card)}`} />
+          <Button label="Yes" onPress={() => {
+              haptic('yes');
+              onAnswer(YES);
+            }} style={{ flex: 1 }} accessibilityLabel={`Yes. ${cardTitle(card)}`} />
+          <Button label="No" variant="secondary" onPress={() => {
+              haptic('no');
+              onAnswer(NO);
+            }} style={{ flex: 1 }} accessibilityLabel={`No. ${cardTitle(card)}`} />
         </View>
       ) : (
         <AppText variant="caption" color={colors.muted}>
@@ -236,6 +275,7 @@ export function PlanOptions({ plans, active, onPick }: { plans: PlanOption[]; ac
               </AppText>
               {r.items.map((i, k) => (
                 <View key={`${i.name}-${k}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <FoodImage visual={foodVisual({ name: i.name, isVeg: i.is_veg })} size={40} alt={i.name} />
                   <VegMark isVeg={i.is_veg} withLabel={false} />
                   <AppText style={{ flex: 1 }}>
                     {i.qty} × {i.name}
@@ -248,6 +288,7 @@ export function PlanOptions({ plans, active, onPick }: { plans: PlanOption[]; ac
               </AppText>
             </View>
           ))}
+          {p.restaurants.some((r) => r.items.some((i) => foodVisual({ name: i.name, isVeg: i.is_veg }).kind === 'photo')) ? <IllustrativeNote plural /> : null}
           {p.diet_note ? <AppText variant="caption">{p.diet_note}</AppText> : null}
           {p.budget_left !== null ? (
             <AppText variant="caption" color={colors.muted}>

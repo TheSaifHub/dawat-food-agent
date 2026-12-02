@@ -4,8 +4,10 @@ import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Pill } from '@/components/Pill';
-import { Tile } from '@/components/Tile';
+import { FadeIn } from '@/components/FadeIn';
 import { Loading, ErrorBox } from '@/components/LoadState';
+import { AskPrompts, EmptyState } from '@/components/EmptyState';
+import { START_PROMPTS } from '@/lib/prompts';
 import { Card, rupees } from '@/components/BillParts';
 import { ORDERS_LIMIT, orderGroups, orderHref, placedLabel, statusLabel, type History, type OrderRow } from '@/lib/account';
 import { useUserLoad } from '@/lib/userload';
@@ -18,20 +20,21 @@ export default function Orders() {
   const groups = load.status === 'ok' ? orderGroups(load.data) : [];
   const empty = load.status === 'ok' && groups.length === 0;
   return (
-    <Screen>
+    <Screen onRefresh={load.reload}>
       <AppText variant="display" weight={800} accessibilityRole="header">
         Your orders
       </AppText>
       {load.status === 'loading' ? <Loading slow={load.slow} /> : null}
       {load.status === 'error' ? <ErrorBox message={load.message} onRetry={load.reload} /> : null}
       {empty ? (
-        <Tile fill="butter" title="No orders yet" subtitle="When you place an order it will show up here.">
+        <EmptyState icon="receipt-outline" title="No orders yet" subtitle="When you place an order it will show up here.">
           <Button label="Browse restaurants" onPress={() => router.navigate('/')} style={{ marginTop: 8 }} />
-        </Tile>
+          <AskPrompts prompts={START_PROMPTS} />
+        </EmptyState>
       ) : null}
-      {groups.map((g) =>
+      {groups.map((g, gi) =>
         g.orders.length > 1 ? (
-          <View key={g.checkout_id} style={{ gap: 8 }}>
+          <FadeIn key={g.checkout_id} index={gi} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <AppText variant="caption" weight={700} color={colors.muted} style={{ flexShrink: 1 }}>
                 {g.orders.length} orders · one payment
@@ -45,9 +48,13 @@ export default function Orders() {
             {g.orders.map((o) => (
               <OrderCard key={o.order_id} order={o} onOpen={() => router.push(orderHref(o.order_number))} />
             ))}
-          </View>
+          </FadeIn>
         ) : (
-          g.orders.map((o) => <OrderCard key={o.order_id} order={o} onOpen={() => router.push(orderHref(o.order_number))} />)
+          g.orders.map((o) => (
+            <FadeIn key={o.order_id} index={gi}>
+              <OrderCard order={o} onOpen={() => router.push(orderHref(o.order_number))} />
+            </FadeIn>
+          ))
         ),
       )}
       {load.status === 'ok' && load.data.has_more ? (

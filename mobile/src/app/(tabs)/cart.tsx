@@ -9,6 +9,8 @@ import { Tile } from '@/components/Tile';
 import { AreaPicker } from '@/components/AreaPicker';
 import { BranchBill, Card, DeliveryInfo, TotalTile, rupees } from '@/components/BillParts';
 import { ErrorBox, Loading } from '@/components/LoadState';
+import { AskPrompts, EmptyState } from '@/components/EmptyState';
+import { START_PROMPTS } from '@/lib/prompts';
 import { QtyControl, VegMark } from '@/components/MenuParts';
 import { useCart, type Unavailable } from '@/lib/cart';
 import { useArea } from '@/lib/area';
@@ -77,12 +79,13 @@ export default function CartScreen() {
   const confirmed = cart?.cart_status === 'confirmed';
 
   return (
-    <Screen>
+    <Screen onRefresh={refresh}>
       <AppText variant="display" weight={800} accessibilityRole="header">Your cart</AppText>
       {empty ? (
-        <Tile fill="butter" title="Your cart is empty" subtitle="Add dishes from a restaurant, or ask Dawat AI.">
+        <EmptyState icon="cart-outline" title="Your cart is empty" subtitle="Add dishes from a restaurant, or ask Dawat AI.">
           <Button label="Browse restaurants" onPress={() => router.navigate('/')} style={{ marginTop: 8 }} />
-        </Tile>
+          <AskPrompts prompts={START_PROMPTS} />
+        </EmptyState>
       ) : cart ? (
         <>
           {note ? (

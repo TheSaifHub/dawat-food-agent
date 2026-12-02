@@ -3042,7 +3042,7 @@ Plan and doc changes approved. **Device:** a physical Android phone over USB wit
 - **Set up:** package `com.dawat.app` kept; icon, adaptive-icon foreground, themed (monochrome) icon and splash drawn by `scripts/make-assets.py` from the lowercase "dawat" wordmark (Outfit Bold, OFL) on navy `#21364B`, tagline on the splash; `expo-splash-screen` configured (already installed); `eas.json` has an `apk` profile (release, no dev login, auto-increments `versionCode`) and a separate `development` profile (development client, the only one with the dev-login switch). `versionCode` 1, `version` 0.1.0 by hand.
 - **Guard:** `buildconfig.test.ts` (5 tests); planting the dev-login switch into the `apk` profile fails it, restoring passes. Suite 337, tsc and eslint clean.
 - **Known limit, documented:** release Android blocks cleartext `http://`, so the release APK cannot use the local backend through `adb reverse`; it needs the deployed https backend. The development build is the way to test against local data. `expo-dev-client` is not installed yet.
-- **Open:** map contact address `[fill in]`; `MAP_BASE_URL` kept as the placeholder until deploy.
+- **Open:** `MAP_BASE_URL` kept as the placeholder until deploy. (The map contact address was supplied by Saif on 2026-12-02 and is in the tile User-Agent, `mobile/src/lib/osm.ts`, M8.6.)
 
 ## D-080 — Phase 9 step 3: Hinglish and Telugu understanding (2026-10-20, Session 28)
 - **Rule:** the LLM understands, code decides. A doubtful diet, spice, number or ingredient-exclusion reading sets **no filter** and the tool returns the new status `clarify` ("Ask the user: …", no dishes or prices). A vegetarian-leaning sentence can never become `is_veg=False` (Hypothesis property, 250 sentences). A "not spicy" sentence can never set a spicy filter (second property, 250 sentences).
@@ -3118,3 +3118,50 @@ The migration files on disk are CRLF (a Windows checkout/move), but both ledgers
 - **M8.1 (Jest flake):** cause found and fixed; see `docs/backlog.md` (first test to load a screen compiled the module tree inside its time limit; top-level `beforeAll` warm-ups in 6 test files; 13 and 1 failures under CPU load went to 0 on the same load).
 - **M8.2 (per-restaurant bills on the chat card, full rigour):** the order card for 2 to 3 restaurants now shows each restaurant's lines and its own bill (Items, Delivery or Delivery (free), GST, Restaurant total), then a Grand total. **Money rule kept:** every figure is the server's; `mobile/src/lib/cardbills.ts` only groups and checks, never adds, subtracts or rounds, and a source-scan test forbids it. **Backend (additive):** card lines carry `branch_id` and bills carry `free_delivery`, both copied from the quote (`agent/cards.py`). Lines are matched to bills by `branch_id`, so two branches of the same restaurant stay apart. **Fallback:** if a bill figure is missing or not a number, a branch id is missing or repeated, a line matches no bill, or a bill has no line, the card shows the plain single-total layout, so a line is never hidden. The consent path is untouched: Yes and No still send exactly "Yes" and "No".
 - **Proof:** backend `test_multi_restaurant.py` 42 tests plus `mutants_multi_restaurant.py` **31 of 31** caught (4 new; one stale older mutant pattern fixed after the "usual" change added `force=`); app `chatbills.test.tsx` 33 tests plus an integration test in `chat.test.tsx` through the real stream; planted bugs in the app code: **23 of 25 caught**, the 2 left are equivalent (duplicate branch ids and empty lines are each also refused by another check). Mobile suite 401 passed; backend related files 224 passed.
+
+## D-085 — A known published vulnerability beats the 14-day age rule; all three npm overrides removed (2026-12-02; Saif's decision)
+**Why:** the SDK 58 upgrade (2026-12-02) held three transitive packages back with npm `overrides` so that nothing younger than 14 days was installed: `cross-spawn` 7.0.6, `node-forge` 1.4.3, `ws@^8.0.0` 8.23.0 (the newest versions published on or before 2026-11-18). The 14-day rule exists for **unknown** risk: a brand-new release might be compromised or broken and nobody has noticed yet. It was never meant to keep a package with a **known, published** advisory. On 2026-12-02 `npm audit` showed the hold-back had done exactly that.
+**Evidence (`npm audit`, all three lockfiles audited on the same day, 2026-12-02):**
+
+| Lockfile | low | moderate | high | critical |
+|---|---|---|---|---|
+| SDK 57 app, before the upgrade (backup) | 0 | 13 | 7 | 1 |
+| SDK 58 **with** the three overrides | 2 | 17 | 0 | **23** |
+| SDK 58, overrides removed, re-resolved (scratch copy) | 0 | 20 | 0 | 0 |
+| SDK 58, overrides removed, installed in the project (after this decision) | 0 | 20 | **0** | **0** |
+
+- All 23 criticals came from **one** advisory: `cross-spawn` "command injection on Windows when spawning batch files" (GHSA-ghv9-86vm-4v8m), affecting 7.0.x, fixed in 7.1.0. The override pinned 7.0.6, inside the affected range; the advisory is repeated for every package that depends on it (Expo CLI, Jest, ESLint, React Native tooling). The two lows were the `node-forge` 1.4.3 advisory (GHSA-w73w-hhm4-q25p, fixed in 1.4.4).
+- The fixed versions were 3 to 4 days old on 2026-12-02 (`cross-spawn` 7.1.0 published 2026-11-28, 7.1.1 and 7.1.2 on 2026-11-28/29), so the 14-day rule would have kept the vulnerable one until about 2026-12-12.
+- An earlier note said the baseline "before the overrides" was 11 moderate, 0 high, 0 critical. That could not be reproduced: the advisory database changes daily, and the SDK 57 lockfile audited the same day shows 13 / 7 / 1 (moderate / high / critical). The table above is the only comparison that was actually run.
+**Decided by Saif:** remove all three overrides. Rule from now on: **a known advisory beats the age rule.** The age rule stays for unknown risk; it does not apply to a version that fixes a published advisory.
+**Done:** `overrides` block deleted from `mobile/package.json`; `npm install` then `npm update cross-spawn node-forge ws` (the lockfile alone kept the old pins). Now: `cross-spawn` 7.1.2, `node-forge` 1.4.4, `ws` 8.23.1 (Metro's own `ws` 7.5.14 is unchanged and is not flagged).
+**Checked after:** `npm audit` 0 high, 0 critical, 20 moderate (all glob/minimatch advisories inside Jest and Expo tooling; the only fixes `npm audit` offers are downgrades: expo 58 to 52.0.49 and jest 30.5.2 to 30.4.2, so they stay); `tsc` clean; ESLint 0 errors (7 old warnings in two test files); Jest 29 suites, 598 tests passing; `expo-doctor` 20/20; Android export lists 84 WebP assets.
+**Honest limits:** the 20 moderate advisories remain (dev tooling only, nothing ships in the app bundle). The four packages held back by `expo.install.exclude` (expo, expo-router, expo-splash-screen, jest-expo) are a separate, ordinary age hold-back with no known advisory; they follow `docs/backlog.md` item (a). Before the APK build the audit is run again (backlog item (b)) under the same rule.
+
+## D-086 — Free-tier limits for the three LLM models, from Saif's dashboards (2026-12-02)
+**Source:** read by Saif from the Google AI Studio and Groq dashboards on 2026-12-02; recorded here as he gave them. Free-tier limits change, so re-check the dashboards before a long eval run.
+
+| Model (LiteLLM name) | Role in the chain | RPM | TPM | RPD | Other |
+|---|---|---|---|---|---|
+| `gemini/gemini-3.5-flash-lite` | primary | 15 | about 250K | 500 | observed peak 13 RPM |
+| `gemini/gemini-3.8-flash` | middle fallback (optional, `LLM_MIDDLE_ENABLED`) | 5 | not given | 20 | |
+| `groq/openai/gpt-oss-120b` | last resort | 30 | 8K | 1K | 200K tokens a day (TPD) |
+
+**What these mean for the code (facts, not new decisions):**
+- Google's free quotas are per model and reset at midnight Pacific time; the eval budget file (`evals/results/budget_<Pacific day>.json`) already counts by that day.
+- The static part of every request (system prompt v6 + 17 tool schemas) measures 4,336 tokens (prompt 1,449 + tools 2,884, `gpt-4o` counter; the test cap is 4,350). That is more than half of Groq's 8K a minute before any history, tool result or answer (D-035 reached the same conclusion: Groq fits about one step of a turn).
+- 3.8 Flash's 20 requests a day is less than one full eval pass; it can only ever be a rare fallback.
+- The existing eval limits in `evals/budget.py` (150 requests a day at most, 10 a minute at most) were set when only the 500 a day figure was known; the eval plan of 2026-12-02 proposes 350 a day (70% of 500) and keeps 10 a minute. Not changed yet: awaiting Saif's approval of that plan.
+
+## D-087 — Eval policy, prompt v7 before evals, and a README limitation (Saif, 2026-12-02)
+**Decided by Saif, using the free-tier limits in D-086 and the eval plan of the same day (64 cases, 114 turns, about 251 requests per pass at 2.2 per turn; range 205 to 342):**
+1. **Evals use Gemini 3.5 Flash-Lite ONLY.** A `--primary-only` flag will be built later (the existing `--skip-middle` removes only 3.8 Flash). No fallback model answers an eval turn.
+   - A turn where Flash-Lite fails (429, 503, timeout) is recorded as **provider-failed** and re-run later; it is never answered by another model.
+   - If a fallback ever does answer (a run without the flag), that case is flagged **fallback-answered** and reported in its own table with its own pass rate, **never mixed into the main score**. Provider-failed cases are also reported separately.
+   - Provider and model are recorded for every turn (the runner already keeps per-request models; an explicit `answered_by` per turn and a case-level flag are to be added).
+2. **Schedule approved:** 3 Pacific quota days. Day 1: a 5-case smoke run, then pass 1 of all 64 cases. Day 2: pass 2 plus re-runs of provider-failed turns. Day 3: failing and flaky cases, the 6 known-gap cases, anything not completed, and an optional fallback sample of at most about 20 live requests, reported apart.
+3. **Limits for eval runs:** daily cap **350 requests** (70% of Flash-Lite's 500 a day), pace **10 requests a minute** (under the 15 RPM limit; observed peak 13), and **no manual chat on eval days** (the 500 a day is shared with the app). `evals/budget.py` currently hard-caps a run at 150 a day, so that constant must be raised to 350 (its test too) before the first live day. Not changed yet.
+4. **Prompt v7 must be decided BEFORE any live eval.** Reason: an eval measures one prompt version; changing the prompt after the evals would make the numbers describe a prompt nobody ships. Open v7 candidate: the chat text repeats the plan cards (docs/backlog.md). Recorded in the backlog as a blocker.
+5. **README limitation to write at Phase 10 (wording agreed):** on the free tier, Groq cannot serve a typical Dawat turn (the prompt and 17 tool schemas are 4,336 tokens, and a normal two-step turn needs about 10K against Groq's 8K tokens a minute); the middle fallback, Gemini 3.8 Flash, allows only 20 requests a day; so under load users see "Dawat AI is busy". That is honest behaviour, not a crash, and it is a limit of the free plan.
+**Evidence for item 5:** measured on the one v6 live run (2026-10-26): first request of a turn 4.2K tokens, second 4.9K to 5.8K, largest single request 5,976 (`evals/results/phase6_2026-10-26T062801Z.json`). Groq was not called in the planning; its tokenizer differs from the counter used, so the figures are about plus or minus 10%.
+**Honest limits:** production runs the fallback chain, so evals measure the primary model's quality and the chain's behaviour is covered separately by the fake-provider tests (`test_llm.py`). Nothing in this entry changed code.

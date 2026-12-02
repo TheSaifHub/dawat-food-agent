@@ -1015,3 +1015,35 @@ If another layer still produces the same visible result, the mutant is equivalen
 
 **Q: Why run a pre-check before applying migrations to the live database?**
 If any non-sample order was past "placed" but unpaid, the new constraints could fail or hide bad data. Counting first (0 on both checks), showing it, and applying one file at a time with a stop-at-first-error rule, under Saif's approval, kept it safe.
+
+## Session 35 - sign-out wipe, back stacks, safe chat text, audit policy, eval planning
+
+**Q: A second user signs in on the same phone. How do you make sure they see none of the first user's data?**
+I listed every place the app keeps user data: the keystore (token and delivery area), provider memory (cart, chat, area) and answers held per user id. Only the delivery area was device-wide and never cleared. The fix wipes it (memory and keystore) when nobody is signed in and when a different user signs in, but never on a relaunch by the same user. A generation counter stops a slow stored read that began before the wipe from restoring the old area. A test signs A out and B in and checks B sees no area, cart or chat.
+
+**Q: How did you test the late-read race, and what did the planted bug teach you?**
+I planted a bug that removed the guard against a late read, and my first test still passed, because the mocked read finished instantly. I made the mock capture the stored value at the start and answer after a delay; then the bug failed the test. Lesson: a planted bug that survives means the test is not testing the race.
+
+**Q: Why did Back from the Orders tab reopen an old menu?**
+The cart bar called `navigate('/cart')` from a screen sitting above the tabs, which pushed a second tabs screen on top of the menu. Later Back presses walked down into the old menu and list. The fix: inside the tabs, switch tab; above the tabs, `dismissTo` the tabs underneath. I found that `dismissTo` does nothing to switch tabs from inside the tabs, so the bar chooses by `useSegments`.
+
+**Q: How do you prove a navigation fix without a phone?**
+With the real Expo Router and stand-in screens, pressing the real component, and a control test that runs the OLD call and shows it reproduces the bug. Planted bugs (wrong target, push instead of dismiss, wrong branch) must fail the tests. A phone run still confirms the real screens; I said which parts were not yet confirmed on a device.
+
+**Q: The model returns text with `**bold**`. How do you render it safely?**
+Model text is untrusted. A tiny parser turns only `**bold**` and line breaks into plain text runs flagged bold. A link, an image, an HTML tag stays the plain characters it is, nothing is tappable, and an unclosed `**` is dropped. The children are kept as flat strings because the text component picks the Telugu font by reading its string children; a Fragment would have silently lost that.
+
+**Q: Why rotate restaurant card photos by hash, and how is the veg rule kept?**
+So neighbouring cards do not all show the same dish. A stable hash of the restaurant id picks from a small pool of same-cuisine dishes, so the pick is the same on every device. Every candidate still goes through the same veg guard, a veg-only restaurant's pool holds only veg dishes, and tests cover every cuisine across 300 ids and a deliberately corrupted pool.
+
+**Q: Why did you remove the npm overrides when the 14-day rule says to wait?**
+The age rule is for unknown risk. The audit showed the override itself had pinned `cross-spawn` inside a range with a known critical advisory: 23 criticals, from one advisory repeated across every package that depends on it. Saif's rule: a known published advisory beats the age rule. After removing the overrides the audit showed 0 high and 0 critical; the 20 moderate ones are tooling-only and the only offered fixes are downgrades. The decision and the evidence table are in D-085.
+
+**Q: Why will the evals use only Gemini 3.5 Flash-Lite?**
+Quota and honesty. The fallback model allows 20 requests a day (less than one eval pass of about 251 requests), and Groq cannot serve a normal Dawat turn: the prompt and 17 tool schemas are 4,336 tokens, a two-step turn needs about 10K tokens against 8K a minute. Mixed models would also make the score unreproducible. A turn where Flash-Lite fails is recorded as provider-failed and re-run, and any fallback-answered case is reported separately, never in the headline number. Production still runs the fallback chain, covered by separate fake-provider tests.
+
+**Q: How did you estimate the eval cost?**
+From the case file: 64 cases and 114 turns, times about 2.2 requests per turn, about 251 requests a pass (205 at the measured 1.8 on the one live run, 342 at a pessimistic 3.0). With a 350 a day cap (70% of 500) and 10 a minute, a pass takes 25 to 35 minutes and fits one Pacific day; three days cover two full passes plus targeted re-runs.
+
+**Q: Why decide the prompt before running the evals?**
+An eval measures one prompt version. If the prompt changes afterwards, the numbers describe a prompt nobody ships. So prompt v7 is a blocker for the first live eval day.

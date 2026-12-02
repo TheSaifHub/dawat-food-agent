@@ -97,3 +97,73 @@ describe('rules for browse screens (source scan)', () => {
     for (const src of browseFiles) expect(src).not.toMatch(/rating|★|\bETA\b|mins\b/i);
   });
 });
+
+// ---- useLoad: pull to refresh keeps what is on screen (M8.9 module 4) ----
+import { act, fireEvent } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { useLoad } from '@/lib/browse';
+
+describe('useLoad refresh', () => {
+  let answers: { path: string; resolve: (v: unknown) => void }[];
+  beforeEach(() => {
+    answers = [];
+    (globalThis as unknown as { fetch: unknown }).fetch = jest.fn(
+      (url: string) =>
+        new Promise((resolve) => {
+          answers.push({ path: url, resolve });
+        }),
+    );
+  });
+  const okBody = (n: number) => ({ ok: true, status: 200, text: async () => JSON.stringify({ status: 'ok', n }) });
+  const bad = { ok: false, status: 500, text: async () => '{}' };
+
+  function Probe({ path, refreshKey }: { path: string; refreshKey: number }) {
+    const l = useLoad<{ status?: string; n?: number }>(path, refreshKey);
+    return (
+      <>
+        <Text testID="s">{l.status === 'ok' ? `ok ${l.data.n}` : l.status}</Text>
+        <Text onPress={l.reload}>retry</Text>
+      </>
+    );
+  }
+  const shown = () => screen.getByTestId('s').props.children;
+  const answer = async (i: number, body: unknown) => {
+    await act(async () => answers[i].resolve(body));
+  };
+
+  test('a refresh keeps the old answer on screen until the new one arrives', async () => {
+    const r = await render(<Probe path="/a" refreshKey={0} />);
+    await answer(0, okBody(1));
+    expect(shown()).toBe('ok 1');
+    await r.rerender(<Probe path="/a" refreshKey={1} />);
+    expect(shown()).toBe('ok 1'); // not "loading": no flash of grey shapes
+    expect(answers).toHaveLength(2); // but it did ask again
+    await answer(1, okBody(2));
+    expect(shown()).toBe('ok 2');
+  });
+
+  test('a different path always starts from loading', async () => {
+    const r = await render(<Probe path="/a" refreshKey={0} />);
+    await answer(0, okBody(1));
+    await r.rerender(<Probe path="/b" refreshKey={0} />);
+    expect(shown()).toBe('loading');
+  });
+
+  test('after an error, trying again starts from loading', async () => {
+    await render(<Probe path="/a" refreshKey={0} />);
+    await answer(0, bad);
+    expect(shown()).toBe('error');
+    await fireEvent.press(screen.getByText('retry'));
+    expect(shown()).toBe('loading');
+  });
+
+  test('a refresh that fails shows the error rather than stale data', async () => {
+    const r = await render(<Probe path="/a" refreshKey={0} />);
+    await answer(0, okBody(1));
+    await r.rerender(<Probe path="/a" refreshKey={1} />);
+    await answer(1, bad);
+    expect(shown()).toBe('error');
+    await fireEvent.press(screen.getByText('retry')); // the old answer is gone, so a retry shows "loading", not stale data
+    expect(shown()).toBe('loading');
+  });
+});

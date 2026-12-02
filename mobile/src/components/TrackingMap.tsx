@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { AppText } from './AppText';
 import { OsmCredit } from './OsmCredit';
 import { MAP_BASE_URL, MAP_USER_AGENT, leafletHtml } from '@/lib/osm';
-import { labelRect, placeLabels, projectPoints, type LatLon } from '@/lib/orders';
+import { labelRect, placeLabels, projectPoints, separateEndpoints, type LatLon } from '@/lib/orders';
 import { colors, radii } from '@/theme/tokens';
 
 const HEIGHT = 280;
@@ -17,9 +17,12 @@ type Props = { from: LatLon; to: LatLon; rider: LatLon | null };
  * tiles are refused or never arrive, a plain map (positions only, no tiles) takes its place. Either way the OSM credit
  * stays under it. Positions are the server's; nothing is estimated here.
  */
-export function TrackingMap({ from, to, rider }: Props) {
+export function TrackingMap({ from: realFrom, to: realTo, rider }: Props) {
+  // The two end markers are drawn a little apart when the restaurant is (nearly) at the delivery point; display only.
+  const { from, to } = useMemo(() => separateEndpoints(realFrom, realTo), [realFrom.lat, realFrom.lon, realTo.lat, realTo.lon]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mode, setMode] = useState<'try' | 'tiles' | 'plain'>('try');
-  const web = useRef<WebView>(null);
+  // react-native-webview 14.0.1 types its class as WebView<P = undefined> with props `WebViewProps & P`, which collapses to `never`; an explicit `object` fixes the types and changes nothing at runtime.
+  const web = useRef<WebView<object>>(null);
   const html = useMemo(() => leafletHtml({ from, to, rider: null }), [from.lat, from.lon, to.lat, to.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export function TrackingMap({ from, to, rider }: Props) {
         {mode === 'plain' ? (
           <PlainMap from={from} to={to} rider={rider} />
         ) : (
-          <WebView
+          <WebView<object>
             ref={web}
             originWhitelist={['*']}
             source={{ html, baseUrl: MAP_BASE_URL }}

@@ -1,13 +1,25 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoBanner } from './DemoBanner';
 import { AppText } from './AppText';
+import { usePullRefresh } from '@/lib/pull';
 import { colors } from '@/theme/tokens';
 
+type Props = {
+  children: ReactNode;
+  scroll?: boolean;
+  /** Pull down to refresh. Return a promise to keep the spinner up until the work is done. */
+  onRefresh?: () => void | Promise<void>;
+  /** Pinned under the content, outside the scrolling (for the cart bar). `clearBottom` keeps it above the gesture bar on screens without a tab bar. */
+  footer?: ReactNode;
+  clearBottom?: boolean;
+};
+
 /** Every screen sits in this: safe areas, the demo banner, a "Local data" badge in dev. */
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, onRefresh, footer, clearBottom = false }: Props) {
   const insets = useSafeAreaInsets();
+  const pull = usePullRefresh(onRefresh ?? (() => {}));
   // Screens without the tab bar (menu, review, payment) have nothing under them, so keep clear of the gesture / button bar.
   const content = [styles.content, { paddingBottom: Math.max(32, insets.bottom + 16) }];
   return (
@@ -20,7 +32,18 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
           </AppText>
         </View>
       ) : null}
-      {scroll ? <ScrollView contentContainerStyle={content}>{children}</ScrollView> : <View style={[content, { flex: 1 }]}>{children}</View>}
+      {scroll ? (
+        <ScrollView
+          testID="screen-scroll"
+          contentContainerStyle={content}
+          refreshControl={onRefresh ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} colors={[colors.navy]} tintColor={colors.navy} /> : undefined}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[content, { flex: 1 }]}>{children}</View>
+      )}
+      {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: clearBottom ? Math.max(8, insets.bottom) : 8 }}>{footer}</View> : null}
     </SafeAreaView>
   );
 }

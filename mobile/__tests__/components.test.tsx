@@ -98,13 +98,18 @@ describe('AppText', () => {
 
 describe('TabBar', () => {
   const routes = ['index', 'chat', 'cart', 'orders', 'profile'].map((name) => ({ key: `${name}-k`, name }));
+  let prevented = false;
+  beforeEach(() => {
+    prevented = false;
+  });
   async function setup(index: number, cartBadge?: number) {
-    const navigate = jest.fn();
-    const emit = jest.fn(() => ({ defaultPrevented: false }));
+    const navigate = jest.fn(); // navigateToTab(route key), Expo Router 58's contract
+    const emit = jest.fn((_e: { type: 'tabPress'; target: string; canPreventDefault: true }) => ({ defaultPrevented: prevented }));
     const props: TabBarProps = {
       state: { index, routes },
       descriptors: Object.fromEntries(routes.map((r) => [r.key, { options: { tabBarBadge: r.name === 'cart' ? cartBadge : undefined } }])),
-      navigation: { emit, navigate },
+      emitter: { emit },
+      navigateToTab: navigate,
     };
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
@@ -125,9 +130,24 @@ describe('TabBar', () => {
   test('pressing a tab navigates; pressing the active tab does not', async () => {
     const { navigate } = await setup(0);
     await fireEvent.press(screen.getByRole('tab', { name: 'Orders' }));
-    expect(navigate).toHaveBeenCalledWith('orders');
+    expect(navigate).toHaveBeenCalledWith('orders-k'); // the route key
     navigate.mockClear();
     await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('a press emits tabPress for that tab first, and a prevented press does not navigate', async () => {
+    prevented = true;
+    const { navigate, emit } = await setup(0);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Orders' }));
+    expect(emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'orders-k', canPreventDefault: true });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('the active tab still emits tabPress (so a screen can scroll to top) but does not navigate', async () => {
+    const { navigate, emit } = await setup(0);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+    expect(emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'index-k', canPreventDefault: true });
     expect(navigate).not.toHaveBeenCalled();
   });
 

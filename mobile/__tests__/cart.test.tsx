@@ -463,6 +463,21 @@ describe('screens', () => {
     expect(screen.queryByText('Your cart is empty')).toBeNull();
     expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy();
   });
+  test('an empty cart offers example requests; tapping one opens Dawat AI with that text', async () => {
+    on('GET /addresses', () => ({ status: 200, body: { addresses: [] } }));
+    on('GET /me/addresses', () => ({ status: 200, body: { addresses: [] } }));
+    on('GET /cart', () => ({ status: 200, body: { status: 'empty', cart_id: null, delivery: null, branches: [], grand_total: null } }));
+    mockRouter.navigate.mockClear();
+    const CartScreen = require('@/app/(tabs)/cart').default as React.ComponentType;
+    await render(wrap(<CartScreen />));
+    expect(await screen.findByText('Your cart is empty')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '₹500, spicy, veg for 2' }));
+    expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
+    const arg = mockRouter.navigate.mock.calls[0][0];
+    expect(arg.pathname).toBe('/chat');
+    expect(arg.params.ask).toBe('₹500, spicy, veg for 2');
+    expect(arg.params.n).toMatch(/^\d+$/);
+  });
   test('the cart says where it delivers, and says so plainly when that differs from the browsed area', async () => {
     mockStore.set('dawat.area', JSON.stringify({ area_id: 'madhapur', name: 'Madhapur' }));
     const CartScreen = require('@/app/(tabs)/cart').default as React.ComponentType;

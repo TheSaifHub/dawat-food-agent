@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-import { Platform, StatusBar as RNStatusBar } from 'react-native';
 import { Stack } from 'expo-router';
-import { colors } from '@/theme/tokens';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -98,8 +96,6 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {/* Android, when the system draws the status-bar strip itself: butter (the demo banner colour) under dark icons, 13.95:1. Ignored when the app draws edge to edge. */}
-      {Platform.OS === 'android' ? <RNStatusBar backgroundColor={colors.butter} barStyle="dark-content" /> : null}
       <SessionProvider>
         <AreaProvider>
           <CartProvider>

@@ -1,0 +1,4319 @@
+{
+ "dishes": [
+  {
+   "id": "alfaham-chicken",
+   "name": "Alfaham Chicken (Half)",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 30,
+   "aliases": [
+    "al faham",
+    "alfaham",
+    "alfaham chicken",
+    "alfaham chicken half",
+    "alfahm",
+    "arabian grilled chicken"
+   ]
+  },
+  {
+   "id": "aloo-gobi",
+   "name": "Aloo Gobi",
+   "category": "curry",
+   "isVeg": true,
+   "items": 40,
+   "aliases": [
+    "aloo gobhi",
+    "aloo gobi masala",
+    "alu gobi",
+    "potato cauliflower curry"
+   ]
+  },
+  {
+   "id": "aloo-paratha",
+   "name": "Aloo Paratha",
+   "category": "bread",
+   "isVeg": true,
+   "items": 11,
+   "aliases": [
+    "aloo parantha",
+    "aloo parota",
+    "alu paratha",
+    "potato paratha"
+   ]
+  },
+  {
+   "id": "american-chopsuey",
+   "name": "American Chopsuey",
+   "category": "noodles",
+   "isVeg": true,
+   "items": 18,
+   "aliases": [
+    "american chop suey",
+    "chop suey",
+    "chopsuey",
+    "veg american chopsuey"
+   ]
+  },
+  {
+   "id": "americano",
+   "name": "Americano",
+   "category": "drink",
+   "isVeg": true,
+   "items": 144,
+   "aliases": [
+    "americano coffee",
+    "black coffee",
+    "long black"
+   ]
+  },
+  {
+   "id": "andhra-kodi-kura",
+   "name": "Andhra Kodi Kura",
+   "category": "curry",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "andhra chicken curry",
+    "andhra kodi koora",
+    "andhra style chicken curry",
+    "spicy chicken curry"
+   ]
+  },
+  {
+   "id": "andhra-nonveg-meals",
+   "name": "Andhra Non-Veg Meals",
+   "category": "meals",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "andhra chicken meals",
+    "andhra non veg meals",
+    "chicken meals",
+    "non veg meals",
+    "non veg thali",
+    "nonveg meals"
+   ]
+  },
+  {
+   "id": "andhra-veg-meals",
+   "name": "Andhra Veg Meals",
+   "category": "meals",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "andhra bhojanam",
+    "andhra meals",
+    "andhra thali",
+    "andhra veg thali"
+   ]
+  },
+  {
+   "id": "apollo-fish",
+   "name": "Apollo Fish",
+   "category": "starter",
+   "isVeg": false,
+   "items": 123,
+   "aliases": [
+    "apollo fish fry",
+    "apolo fish",
+    "appolo fish"
+   ]
+  },
+  {
+   "id": "avocado-toast",
+   "name": "Avocado Toast",
+   "category": "breakfast",
+   "isVeg": true,
+   "items": 42,
+   "aliases": [
+    "avacado toast",
+    "avo toast"
+   ]
+  },
+  {
+   "id": "baby-corn-manchurian",
+   "name": "Baby Corn Manchurian",
+   "category": "starter",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "baby corn fry",
+    "baby corn manchuria",
+    "babycorn manchurian"
+   ]
+  },
+  {
+   "id": "badam-milk",
+   "name": "Badam Milk",
+   "category": "drink",
+   "isVeg": true,
+   "items": 39,
+   "aliases": [
+    "almond milk",
+    "badam doodh",
+    "badam paalu",
+    "badam pal"
+   ]
+  },
+  {
+   "id": "bagara-baingan",
+   "name": "Bagara Baingan",
+   "category": "curry",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "bagara vankaya",
+    "bagare baingan",
+    "baghare baingan",
+    "baingan masala",
+    "brinjal curry",
+    "gutti vankaya",
+    "gutti vankaya kura",
+    "vankaya kura"
+   ]
+  },
+  {
+   "id": "bagara-rice",
+   "name": "Bagara Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "bagara annam",
+    "bagara khana",
+    "biryani rice",
+    "khushka",
+    "khuska rice",
+    "kushka",
+    "plain biryani"
+   ]
+  },
+  {
+   "id": "bbq-chicken-pizza",
+   "name": "BBQ Chicken Pizza",
+   "category": "pizza",
+   "isVeg": false,
+   "items": 36,
+   "aliases": [
+    "barbecue chicken pizza",
+    "barbeque chicken pizza",
+    "bbq pizza"
+   ]
+  },
+  {
+   "id": "belgian-waffle",
+   "name": "Belgian Waffle (Eggless)",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 54,
+   "aliases": [
+    "belgian waffle",
+    "chocolate waffle",
+    "eggless waffle",
+    "nutella waffle",
+    "waffle",
+    "waffles"
+   ]
+  },
+  {
+   "id": "bhel-puri",
+   "name": "Bhel Puri",
+   "category": "snack",
+   "isVeg": true,
+   "items": 26,
+   "aliases": [
+    "bhel",
+    "bhel poori",
+    "bhelpuri"
+   ]
+  },
+  {
+   "id": "black-forest-pastry",
+   "name": "Black Forest Pastry",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 15,
+   "aliases": [
+    "black forest",
+    "black forest cake slice",
+    "black forest pastries",
+    "pastry"
+   ]
+  },
+  {
+   "id": "bonda",
+   "name": "Mysore Bonda",
+   "category": "snack",
+   "isVeg": true,
+   "items": 41,
+   "aliases": [
+    "bajji bonda",
+    "bonda",
+    "mysore bonda",
+    "punugu",
+    "punugulu"
+   ]
+  },
+  {
+   "id": "bread-butter-toast",
+   "name": "Bread Butter Toast",
+   "category": "breakfast",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "bread butter",
+    "bread butter jam",
+    "bread jam",
+    "bread toast",
+    "butter toast",
+    "toast"
+   ]
+  },
+  {
+   "id": "brownie-with-ice-cream",
+   "name": "Sizzling Brownie with Ice Cream",
+   "category": "dessert",
+   "isVeg": false,
+   "items": 19,
+   "aliases": [
+    "brownie ice cream",
+    "brownie sizzler",
+    "brownie with ice cream",
+    "sizzling brownie"
+   ]
+  },
+  {
+   "id": "bubble-tea",
+   "name": "Bubble Tea",
+   "category": "drink",
+   "isVeg": true,
+   "items": 2,
+   "aliases": [
+    "boba",
+    "boba tea",
+    "bubble milk tea",
+    "pearl milk tea"
+   ]
+  },
+  {
+   "id": "bun-maska",
+   "name": "Bun Maska",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 29,
+   "aliases": [
+    "bun butter",
+    "bun muska",
+    "butter bun",
+    "maska bun"
+   ]
+  },
+  {
+   "id": "butter-chicken",
+   "name": "Butter Chicken",
+   "category": "curry",
+   "isVeg": false,
+   "items": 539,
+   "aliases": [
+    "butter chicken masala",
+    "butter chiken",
+    "chicken makhani",
+    "chicken makhanwala",
+    "murg makhani",
+    "murgh makhani"
+   ]
+  },
+  {
+   "id": "butter-naan",
+   "name": "Butter Naan",
+   "category": "bread",
+   "isVeg": true,
+   "items": 555,
+   "aliases": [
+    "butter nan",
+    "buttered naan",
+    "naan butter"
+   ]
+  },
+  {
+   "id": "butter-roti",
+   "name": "Butter Roti",
+   "category": "bread",
+   "isVeg": true,
+   "items": 0,
+   "aliases": [
+    "butter rotti",
+    "butter tandoori roti"
+   ]
+  },
+  {
+   "id": "cafe-latte",
+   "name": "Cafe Latte",
+   "category": "drink",
+   "isVeg": true,
+   "items": 147,
+   "aliases": [
+    "caffe latte",
+    "coffee latte",
+    "latte",
+    "latte coffee"
+   ]
+  },
+  {
+   "id": "cappuccino",
+   "name": "Cappuccino",
+   "category": "drink",
+   "isVeg": true,
+   "items": 151,
+   "aliases": [
+    "capachino",
+    "cappuchino",
+    "cappucino",
+    "capuccino",
+    "kapuchino"
+   ]
+  },
+  {
+   "id": "chana-masala",
+   "name": "Chana Masala",
+   "category": "curry",
+   "isVeg": true,
+   "items": 49,
+   "aliases": [
+    "chana curry",
+    "chanay",
+    "chhole",
+    "chickpea curry",
+    "chole",
+    "chole masala",
+    "senagala kura"
+   ]
+  },
+  {
+   "id": "chapati",
+   "name": "Chapati",
+   "category": "bread",
+   "isVeg": true,
+   "items": 30,
+   "aliases": [
+    "chapaati",
+    "chapathi",
+    "chapatti",
+    "fulka",
+    "phulka"
+   ]
+  },
+  {
+   "id": "cheese-corn-sandwich",
+   "name": "Cheese Corn Sandwich",
+   "category": "sandwich",
+   "isVeg": true,
+   "items": 43,
+   "aliases": [
+    "cheese sandwich",
+    "corn cheese sandwich",
+    "corn sandwich"
+   ]
+  },
+  {
+   "id": "cheesecake",
+   "name": "Blueberry Cheesecake",
+   "category": "dessert",
+   "isVeg": false,
+   "items": 53,
+   "aliases": [
+    "blueberry cheese cake",
+    "cheese cake",
+    "cheesecake",
+    "new york cheesecake"
+   ]
+  },
+  {
+   "id": "chicken-65",
+   "name": "Chicken 65",
+   "category": "starter",
+   "isVeg": false,
+   "items": 560,
+   "aliases": [
+    "chicken 65 dry",
+    "chicken sixty five",
+    "chicken65",
+    "chiken 65",
+    "chkn 65",
+    "kodi 65"
+   ]
+  },
+  {
+   "id": "chicken-65-biryani",
+   "name": "Chicken 65 Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "65 biryani",
+    "chicken 65 biriyani",
+    "chicken sixty five biryani"
+   ]
+  },
+  {
+   "id": "chicken-alfredo",
+   "name": "Chicken Alfredo Pasta",
+   "category": "pasta",
+   "isVeg": false,
+   "items": 27,
+   "aliases": [
+    "chicken alfredo",
+    "chicken pasta",
+    "chicken white sauce pasta"
+   ]
+  },
+  {
+   "id": "chicken-burger",
+   "name": "Chicken Burger",
+   "category": "burger",
+   "isVeg": false,
+   "items": 140,
+   "aliases": [
+    "chicken burgar",
+    "chicken patty burger",
+    "chiken burger"
+   ]
+  },
+  {
+   "id": "chicken-burrito",
+   "name": "Chicken Burrito",
+   "category": "mexican",
+   "isVeg": false,
+   "items": 6,
+   "aliases": [
+    "chicken burito",
+    "chiken burrito",
+    "grilled chicken burrito"
+   ]
+  },
+  {
+   "id": "chicken-burrito-bowl",
+   "name": "Chicken Burrito Bowl",
+   "category": "mexican",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "chicken burrito rice bowl",
+    "chicken mexican bowl"
+   ]
+  },
+  {
+   "id": "chicken-caesar-salad",
+   "name": "Chicken Caesar Salad",
+   "category": "salad",
+   "isVeg": false,
+   "items": 7,
+   "aliases": [
+    "chicken cesar salad",
+    "chicken salad",
+    "grilled chicken salad"
+   ]
+  },
+  {
+   "id": "chicken-curry",
+   "name": "Chicken Curry",
+   "category": "curry",
+   "isVeg": false,
+   "items": 226,
+   "aliases": [
+    "chicken koora",
+    "chicken kura",
+    "chicken masala",
+    "chiken curry",
+    "kodi koora",
+    "kodi kura",
+    "murgh curry",
+    "murgh masala"
+   ]
+  },
+  {
+   "id": "chicken-dim-sum",
+   "name": "Chicken Dim Sum",
+   "category": "starter",
+   "isVeg": false,
+   "items": 10,
+   "aliases": [
+    "chicken dim sums",
+    "chicken dimsum",
+    "dim sum",
+    "dimsum"
+   ]
+  },
+  {
+   "id": "chicken-donne-biryani",
+   "name": "Chicken Donne Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 2,
+   "aliases": [
+    "bangalore biryani",
+    "chicken donne biriyani",
+    "dhonne biryani",
+    "donne biriyani",
+    "donne biryani"
+   ]
+  },
+  {
+   "id": "chicken-dum-biryani",
+   "name": "Chicken Dum Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 552,
+   "aliases": [
+    "chicken beryani",
+    "chicken biriyani",
+    "chicken biryaani",
+    "chicken biryani",
+    "chicken briyani",
+    "chicken dum biriyani",
+    "chiken biryani",
+    "chkn biryani",
+    "hyderabadi biryani",
+    "hyderabadi chicken biryani",
+    "kodi biriyani",
+    "kodi biryani",
+    "kodi biryani hyderabadi",
+    "murg biryani",
+    "murgh biryani",
+    "murgh dum biryani"
+   ]
+  },
+  {
+   "id": "chicken-dum-biryani-full",
+   "name": "Chicken Dum Biryani (Full)",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 421,
+   "aliases": [
+    "biryani full plate",
+    "chicken biryani 2 persons",
+    "chicken biryani family pack",
+    "chicken biryani for two",
+    "chicken biryani full",
+    "family pack biryani",
+    "full biryani",
+    "full chicken biryani",
+    "kodi biryani full"
+   ]
+  },
+  {
+   "id": "chicken-fried-rice",
+   "name": "Chicken Fried Rice",
+   "category": "rice",
+   "isVeg": false,
+   "items": 528,
+   "aliases": [
+    "chicken fried rise",
+    "chicken fry rice",
+    "chiken fried rice",
+    "kodi fried rice"
+   ]
+  },
+  {
+   "id": "chicken-fry-andhra",
+   "name": "Andhra Chicken Fry",
+   "category": "starter",
+   "isVeg": false,
+   "items": 10,
+   "aliases": [
+    "andhra chicken fry",
+    "chicken fry",
+    "chicken vepudu",
+    "kodi fry",
+    "kodi vepudu",
+    "spicy chicken fry"
+   ]
+  },
+  {
+   "id": "chicken-fry-mandi",
+   "name": "Chicken Fry Mandi",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 22,
+   "aliases": [
+    "chicken fry mandhi",
+    "fried chicken mandi",
+    "fry mandi"
+   ]
+  },
+  {
+   "id": "chicken-fry-piece-biryani",
+   "name": "Chicken Fry Piece Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 73,
+   "aliases": [
+    "chicken fry biryani",
+    "chicken fry piece biriyani",
+    "fried chicken biryani",
+    "fry piece biriyani",
+    "fry piece biryani",
+    "kodi vepudu biryani"
+   ]
+  },
+  {
+   "id": "chicken-hakka-noodles",
+   "name": "Chicken Hakka Noodles",
+   "category": "noodles",
+   "isVeg": false,
+   "items": 143,
+   "aliases": [
+    "chicken chow mein",
+    "chicken chowmein",
+    "chicken noodles",
+    "chiken noodles",
+    "kodi noodles"
+   ]
+  },
+  {
+   "id": "chicken-kathi-roll",
+   "name": "Chicken Kathi Roll",
+   "category": "roll",
+   "isVeg": false,
+   "items": 26,
+   "aliases": [
+    "chicken frankie",
+    "chicken roll",
+    "chicken tikka roll",
+    "chicken wrap",
+    "chiken roll",
+    "kathi roll"
+   ]
+  },
+  {
+   "id": "chicken-korma",
+   "name": "Chicken Korma",
+   "category": "curry",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "chicken kurma",
+    "chicken qorma",
+    "murgh korma"
+   ]
+  },
+  {
+   "id": "chicken-kunda-biryani",
+   "name": "Chicken Kunda Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "handi biryani",
+    "kunda biriyani",
+    "kunda biryani",
+    "matka biryani",
+    "pot biryani"
+   ]
+  },
+  {
+   "id": "chicken-lasagna",
+   "name": "Chicken Lasagna",
+   "category": "pasta",
+   "isVeg": false,
+   "items": 3,
+   "aliases": [
+    "chicken lasagne",
+    "lasagna",
+    "lasagne"
+   ]
+  },
+  {
+   "id": "chicken-lollipop",
+   "name": "Chicken Lollipop",
+   "category": "starter",
+   "isVeg": false,
+   "items": 94,
+   "aliases": [
+    "chicken lolipop",
+    "chicken lollypop",
+    "drums of heaven",
+    "lollipop",
+    "lollipop chicken"
+   ]
+  },
+  {
+   "id": "chicken-majestic",
+   "name": "Chicken Majestic",
+   "category": "starter",
+   "isVeg": false,
+   "items": 71,
+   "aliases": [
+    "chicken majestik",
+    "majestic chicken"
+   ]
+  },
+  {
+   "id": "chicken-manchow-soup",
+   "name": "Chicken Manchow Soup",
+   "category": "soup",
+   "isVeg": false,
+   "items": 115,
+   "aliases": [
+    "chicken manchow",
+    "chicken manchow soup spicy"
+   ]
+  },
+  {
+   "id": "chicken-manchurian",
+   "name": "Chicken Manchurian",
+   "category": "starter",
+   "isVeg": false,
+   "items": 13,
+   "aliases": [
+    "chicken manchoorian",
+    "chicken manchuria",
+    "chicken manchurian dry"
+   ]
+  },
+  {
+   "id": "chicken-mandi",
+   "name": "Chicken Mandi",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 21,
+   "aliases": [
+    "arabian chicken mandi",
+    "chicken mandhi",
+    "chiken mandi",
+    "kodi mandi",
+    "mandi chicken",
+    "murgh mandi"
+   ]
+  },
+  {
+   "id": "chicken-mandi-full",
+   "name": "Chicken Mandi (Serves 2)",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 21,
+   "aliases": [
+    "chicken mandi 2 persons",
+    "chicken mandi for two",
+    "chicken mandi full",
+    "family mandi",
+    "full chicken mandi",
+    "mandi for two"
+   ]
+  },
+  {
+   "id": "chicken-momos",
+   "name": "Chicken Momos",
+   "category": "snack",
+   "isVeg": false,
+   "items": 31,
+   "aliases": [
+    "chicken dumplings",
+    "chicken momo",
+    "chiken momos"
+   ]
+  },
+  {
+   "id": "chicken-nuggets",
+   "name": "Chicken Nuggets",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 35,
+   "aliases": [
+    "chicken nugget",
+    "chiken nuggets",
+    "nuggets"
+   ]
+  },
+  {
+   "id": "chicken-pad-thai",
+   "name": "Chicken Pad Thai",
+   "category": "noodles",
+   "isVeg": false,
+   "items": 10,
+   "aliases": [
+    "chicken phad thai",
+    "pad thai",
+    "padthai",
+    "phad thai"
+   ]
+  },
+  {
+   "id": "chicken-pakoda",
+   "name": "Chicken Pakoda",
+   "category": "snack",
+   "isVeg": false,
+   "items": 13,
+   "aliases": [
+    "chicken pakodi",
+    "chicken pakora",
+    "kodi pakodi"
+   ]
+  },
+  {
+   "id": "chicken-pepperoni-pizza",
+   "name": "Chicken Pepperoni Pizza",
+   "category": "pizza",
+   "isVeg": false,
+   "items": 13,
+   "aliases": [
+    "chicken pepperoni",
+    "pepperoni",
+    "pepperoni pizza",
+    "pepporoni pizza"
+   ]
+  },
+  {
+   "id": "chicken-puff",
+   "name": "Chicken Puff",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 38,
+   "aliases": [
+    "chicken patties",
+    "chicken patty",
+    "chicken puffs",
+    "chiken puff"
+   ]
+  },
+  {
+   "id": "chicken-quesadilla",
+   "name": "Chicken Quesadilla",
+   "category": "mexican",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "chicken quesedilla",
+    "quesadila",
+    "quesadilla",
+    "quesedilla"
+   ]
+  },
+  {
+   "id": "chicken-ramen",
+   "name": "Chicken Ramen",
+   "category": "noodles",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "chicken ramen bowl",
+    "raamen",
+    "ramen",
+    "ramen bowl"
+   ]
+  },
+  {
+   "id": "chicken-rice-bowl",
+   "name": "Chicken Rice Bowl",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 29,
+   "aliases": [
+    "chicken bowl",
+    "chicken rice bowl meal",
+    "fried chicken rice bowl"
+   ]
+  },
+  {
+   "id": "chicken-sandwich",
+   "name": "Chicken Sandwich",
+   "category": "sandwich",
+   "isVeg": false,
+   "items": 162,
+   "aliases": [
+    "chicken grilled sandwich",
+    "chiken sandwich",
+    "grilled chicken sandwich"
+   ]
+  },
+  {
+   "id": "chicken-schezwan-fried-rice",
+   "name": "Chicken Schezwan Fried Rice",
+   "category": "rice",
+   "isVeg": false,
+   "items": 17,
+   "aliases": [
+    "chicken schezwan rice",
+    "chicken sezwan rice",
+    "chicken shezwan fried rice",
+    "chicken szechuan fried rice"
+   ]
+  },
+  {
+   "id": "chicken-seekh-kebab",
+   "name": "Chicken Seekh Kebab",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 36,
+   "aliases": [
+    "chicken seek kebab",
+    "chicken seekh",
+    "chicken seekh kabab",
+    "chicken sheek kebab",
+    "chicken sheekh kabab"
+   ]
+  },
+  {
+   "id": "chicken-shawarma-plate",
+   "name": "Chicken Shawarma Plate",
+   "category": "shawarma",
+   "isVeg": false,
+   "items": 22,
+   "aliases": [
+    "arabic shawarma plate",
+    "chicken shawarma platter",
+    "plate shawarma",
+    "shawarma plate",
+    "shawarma platter"
+   ]
+  },
+  {
+   "id": "chicken-shawarma-roll",
+   "name": "Chicken Shawarma Roll",
+   "category": "shawarma",
+   "isVeg": false,
+   "items": 32,
+   "aliases": [
+    "chicken shawarma",
+    "chicken shawerma",
+    "chicken shwarma",
+    "sharwama",
+    "shawarama",
+    "shawarma",
+    "shawarma roll",
+    "shawarma wrap",
+    "shawerma",
+    "shwarma"
+   ]
+  },
+  {
+   "id": "chicken-spring-roll",
+   "name": "Chicken Spring Roll",
+   "category": "starter",
+   "isVeg": false,
+   "items": 11,
+   "aliases": [
+    "chicken spring rolls"
+   ]
+  },
+  {
+   "id": "chicken-sweet-corn-soup",
+   "name": "Chicken Sweet Corn Soup",
+   "category": "soup",
+   "isVeg": false,
+   "items": 11,
+   "aliases": [
+    "chicken corn soup",
+    "chicken sweetcorn soup"
+   ]
+  },
+  {
+   "id": "chicken-tacos",
+   "name": "Chicken Tacos",
+   "category": "mexican",
+   "isVeg": false,
+   "items": 6,
+   "aliases": [
+    "chicken taco",
+    "chiken tacos"
+   ]
+  },
+  {
+   "id": "chicken-tangdi-kebab",
+   "name": "Chicken Tangdi Kebab",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 7,
+   "aliases": [
+    "chicken leg tandoori",
+    "chicken tangdi",
+    "tangdi kabab",
+    "tangdi kebab",
+    "tangri kabab",
+    "tangri kebab"
+   ]
+  },
+  {
+   "id": "chicken-tikka",
+   "name": "Chicken Tikka",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 129,
+   "aliases": [
+    "chicken tikka kabab",
+    "chicken tikka kebab",
+    "chiken tikka",
+    "kodi tikka",
+    "murg tikka",
+    "murgh tikka"
+   ]
+  },
+  {
+   "id": "chicken-tikka-masala",
+   "name": "Chicken Tikka Masala",
+   "category": "curry",
+   "isVeg": false,
+   "items": 29,
+   "aliases": [
+    "chicken tikka curry",
+    "murgh tikka masala",
+    "tikka masala"
+   ]
+  },
+  {
+   "id": "chicken-tikka-pizza",
+   "name": "Chicken Tikka Pizza",
+   "category": "pizza",
+   "isVeg": false,
+   "items": 36,
+   "aliases": [
+    "chicken pizza",
+    "chiken pizza",
+    "tandoori chicken pizza"
+   ]
+  },
+  {
+   "id": "chicken-tikka-sub",
+   "name": "Chicken Tikka Sub",
+   "category": "sandwich",
+   "isVeg": false,
+   "items": 11,
+   "aliases": [
+    "chicken sub",
+    "chicken sub sandwich",
+    "chicken tikka sandwich",
+    "tikka sub"
+   ]
+  },
+  {
+   "id": "chicken-wings",
+   "name": "Chicken Wings",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 55,
+   "aliases": [
+    "bbq wings",
+    "chicken wing",
+    "hot wings",
+    "peri peri wings",
+    "wings"
+   ]
+  },
+  {
+   "id": "chilli-chicken",
+   "name": "Chilli Chicken",
+   "category": "starter",
+   "isVeg": false,
+   "items": 160,
+   "aliases": [
+    "chicken chilli",
+    "chili chicken",
+    "chilli chicken dry",
+    "chilly chicken"
+   ]
+  },
+  {
+   "id": "chilli-paneer",
+   "name": "Chilli Paneer",
+   "category": "starter",
+   "isVeg": true,
+   "items": 123,
+   "aliases": [
+    "chili paneer",
+    "chilli panner",
+    "chilly paneer",
+    "paneer chilli"
+   ]
+  },
+  {
+   "id": "choco-lava-cake",
+   "name": "Choco Lava Cake",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 44,
+   "aliases": [
+    "choco lava",
+    "chocolate lava cake",
+    "lava cake",
+    "molten lava cake"
+   ]
+  },
+  {
+   "id": "chocolate-brownie",
+   "name": "Chocolate Brownie",
+   "category": "dessert",
+   "isVeg": false,
+   "items": 177,
+   "aliases": [
+    "brownie",
+    "choco brownie",
+    "chocolate brownies",
+    "walnut brownie"
+   ]
+  },
+  {
+   "id": "chocolate-shake",
+   "name": "Chocolate Thick Shake",
+   "category": "drink",
+   "isVeg": true,
+   "items": 87,
+   "aliases": [
+    "choco shake",
+    "chocolate milkshake",
+    "chocolate shake",
+    "chocolate thickshake",
+    "thick shake"
+   ]
+  },
+  {
+   "id": "chocolate-sundae",
+   "name": "Hot Chocolate Fudge Sundae",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 32,
+   "aliases": [
+    "chocolate sundae",
+    "hcf",
+    "hot chocolate fudge",
+    "hot fudge sundae",
+    "sundae"
+   ]
+  },
+  {
+   "id": "chocolate-truffle-cake",
+   "name": "Chocolate Truffle Cake (500 g)",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 22,
+   "aliases": [
+    "birthday cake",
+    "cake",
+    "chocolate cake",
+    "chocolate truffle cake",
+    "half kg cake",
+    "truffle cake"
+   ]
+  },
+  {
+   "id": "chole-bhature",
+   "name": "Chole Bhature",
+   "category": "bread",
+   "isVeg": true,
+   "items": 1,
+   "aliases": [
+    "chana bhatura",
+    "chhole bhature",
+    "chola bhatura",
+    "chole bhatura"
+   ]
+  },
+  {
+   "id": "club-sandwich",
+   "name": "Chicken Club Sandwich",
+   "category": "sandwich",
+   "isVeg": false,
+   "items": 44,
+   "aliases": [
+    "chicken club",
+    "club sandwich"
+   ]
+  },
+  {
+   "id": "cold-coffee",
+   "name": "Cold Coffee",
+   "category": "drink",
+   "isVeg": true,
+   "items": 226,
+   "aliases": [
+    "coffee frappe",
+    "cold cofee",
+    "cold coffee with ice cream",
+    "frappe",
+    "iced coffee"
+   ]
+  },
+  {
+   "id": "corn-cheese-pizza",
+   "name": "Corn and Cheese Pizza",
+   "category": "pizza",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "corn cheese pizza",
+    "corn pizza",
+    "golden corn pizza",
+    "sweet corn pizza"
+   ]
+  },
+  {
+   "id": "cottage-cheese-steak",
+   "name": "Cottage Cheese Steak",
+   "category": "continental",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "cottage cheese sizzler",
+    "grilled paneer steak",
+    "paneer steak"
+   ]
+  },
+  {
+   "id": "cream-bun",
+   "name": "Cream Bun",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "cream buns",
+    "cream roll",
+    "fruit cream bun"
+   ]
+  },
+  {
+   "id": "cream-of-mushroom-soup",
+   "name": "Cream of Mushroom Soup",
+   "category": "soup",
+   "isVeg": true,
+   "items": 12,
+   "aliases": [
+    "cream of mushroom",
+    "mushroom soup"
+   ]
+  },
+  {
+   "id": "crispy-chicken-burger",
+   "name": "Crispy Chicken Burger",
+   "category": "burger",
+   "isVeg": false,
+   "items": 53,
+   "aliases": [
+    "crispy chiken burger",
+    "fried chicken burger",
+    "spicy chicken burger",
+    "zinger",
+    "zinger burger"
+   ]
+  },
+  {
+   "id": "crispy-corn",
+   "name": "Crispy Corn",
+   "category": "starter",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "corn fry",
+    "crispy corn kernels",
+    "crispy fried corn"
+   ]
+  },
+  {
+   "id": "croissant",
+   "name": "Butter Croissant",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 147,
+   "aliases": [
+    "butter croisant",
+    "croisant",
+    "croissant"
+   ]
+  },
+  {
+   "id": "curd-rice",
+   "name": "Curd Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 192,
+   "aliases": [
+    "daddojanam",
+    "dahi chawal",
+    "perugannam",
+    "perugu annam",
+    "thayir sadam"
+   ]
+  },
+  {
+   "id": "dahi-chutney",
+   "name": "Dahi Chutney",
+   "category": "curry",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "curd chutney",
+    "dahi ki chutney",
+    "perugu chutney"
+   ]
+  },
+  {
+   "id": "dahi-puri",
+   "name": "Dahi Puri",
+   "category": "snack",
+   "isVeg": true,
+   "items": 18,
+   "aliases": [
+    "dahi batata puri",
+    "dahi papdi chaat",
+    "dahi poori",
+    "papdi chaat"
+   ]
+  },
+  {
+   "id": "dal-khichdi",
+   "name": "Dal Khichdi",
+   "category": "rice",
+   "isVeg": true,
+   "items": 0,
+   "aliases": [
+    "khichadi",
+    "khichdi",
+    "khichri",
+    "kichidi"
+   ]
+  },
+  {
+   "id": "dal-makhani",
+   "name": "Dal Makhani",
+   "category": "curry",
+   "isVeg": true,
+   "items": 148,
+   "aliases": [
+    "black dal",
+    "daal makhani",
+    "dal makhanwala",
+    "dal makhni",
+    "kali dal",
+    "maa ki dal"
+   ]
+  },
+  {
+   "id": "dal-tadka",
+   "name": "Dal Tadka",
+   "category": "curry",
+   "isVeg": true,
+   "items": 531,
+   "aliases": [
+    "daal",
+    "daal fry",
+    "dal",
+    "dal fry",
+    "dal tadka fry",
+    "dal thadka",
+    "dhal",
+    "pappu",
+    "tadka dal",
+    "yellow dal"
+   ]
+  },
+  {
+   "id": "dil-khush",
+   "name": "Dil Khush",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 15,
+   "aliases": [
+    "coconut bun",
+    "dil kush",
+    "dil pasand",
+    "dilkhush",
+    "dilpasand"
+   ]
+  },
+  {
+   "id": "donut",
+   "name": "Chocolate Donut",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "chocolate doughnut",
+    "donut",
+    "donuts",
+    "doughnut",
+    "glazed donut"
+   ]
+  },
+  {
+   "id": "double-chicken-burger",
+   "name": "Double Chicken Burger",
+   "category": "burger",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "double chicken patty burger",
+    "double decker chicken burger",
+    "double patty burger"
+   ]
+  },
+  {
+   "id": "double-ka-meetha",
+   "name": "Double ka Meetha",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 438,
+   "aliases": [
+    "bread halwa",
+    "dabal ka meetha",
+    "double ka meeta",
+    "double ka mitha",
+    "shahi tukda",
+    "shahi tukra"
+   ]
+  },
+  {
+   "id": "dragon-chicken",
+   "name": "Dragon Chicken",
+   "category": "starter",
+   "isVeg": false,
+   "items": 13,
+   "aliases": [
+    "dragon chiken"
+   ]
+  },
+  {
+   "id": "egg-bhurji",
+   "name": "Egg Bhurji",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "anda bhurji",
+    "egg burji",
+    "egg podimas",
+    "scrambled egg masala"
+   ]
+  },
+  {
+   "id": "egg-biryani",
+   "name": "Egg Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 127,
+   "aliases": [
+    "anda biryani",
+    "ande ki biryani",
+    "egg biriyani",
+    "egg biryaani",
+    "egg briyani",
+    "guddu biryani",
+    "kodiguddu biryani"
+   ]
+  },
+  {
+   "id": "egg-curry",
+   "name": "Egg Curry",
+   "category": "curry",
+   "isVeg": false,
+   "items": 107,
+   "aliases": [
+    "anda curry",
+    "anda masala",
+    "ande ki curry",
+    "egg kura",
+    "egg masala",
+    "guddu kura",
+    "kodiguddu kura"
+   ]
+  },
+  {
+   "id": "egg-dosa",
+   "name": "Egg Dosa",
+   "category": "tiffin",
+   "isVeg": false,
+   "items": 16,
+   "aliases": [
+    "anda dosa",
+    "egg dosai",
+    "egg dose",
+    "guddu dosa"
+   ]
+  },
+  {
+   "id": "egg-fried-rice",
+   "name": "Egg Fried Rice",
+   "category": "rice",
+   "isVeg": false,
+   "items": 204,
+   "aliases": [
+    "anda fried rice",
+    "egg fried rise",
+    "egg fry rice",
+    "guddu fried rice"
+   ]
+  },
+  {
+   "id": "egg-noodles",
+   "name": "Egg Noodles",
+   "category": "noodles",
+   "isVeg": false,
+   "items": 24,
+   "aliases": [
+    "anda noodles",
+    "egg chowmein",
+    "egg hakka noodles"
+   ]
+  },
+  {
+   "id": "egg-puff",
+   "name": "Egg Puff",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 35,
+   "aliases": [
+    "anda puff",
+    "egg patties",
+    "egg puffs"
+   ]
+  },
+  {
+   "id": "egg-roll",
+   "name": "Egg Roll",
+   "category": "roll",
+   "isVeg": false,
+   "items": 19,
+   "aliases": [
+    "anda roll",
+    "egg frankie",
+    "egg kathi roll",
+    "egg wrap"
+   ]
+  },
+  {
+   "id": "egg-sandwich",
+   "name": "Egg Sandwich",
+   "category": "sandwich",
+   "isVeg": false,
+   "items": 29,
+   "aliases": [
+    "anda sandwich",
+    "egg mayo sandwich",
+    "egg sandwhich"
+   ]
+  },
+  {
+   "id": "eggless-chocolate-pastry",
+   "name": "Eggless Chocolate Pastry",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 57,
+   "aliases": [
+    "eggless cake",
+    "eggless chocolate cake slice",
+    "eggless pastry"
+   ]
+  },
+  {
+   "id": "eggs-any-style",
+   "name": "Eggs Any Style",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 4,
+   "aliases": [
+    "boiled eggs",
+    "eggs",
+    "fried eggs",
+    "poached eggs",
+    "scrambled eggs",
+    "sunny side up"
+   ]
+  },
+  {
+   "id": "english-breakfast",
+   "name": "English Breakfast",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 2,
+   "aliases": [
+    "big breakfast",
+    "continental breakfast",
+    "english breakfast platter",
+    "full english breakfast"
+   ]
+  },
+  {
+   "id": "espresso",
+   "name": "Espresso",
+   "category": "drink",
+   "isVeg": true,
+   "items": 36,
+   "aliases": [
+    "espresso shot",
+    "expresso",
+    "shot of espresso"
+   ]
+  },
+  {
+   "id": "falafel-wrap",
+   "name": "Falafel Wrap",
+   "category": "roll",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "falafel",
+    "falafel roll",
+    "falafel sandwich",
+    "falafel shawarma",
+    "felafel"
+   ]
+  },
+  {
+   "id": "falooda",
+   "name": "Royal Falooda",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 20,
+   "aliases": [
+    "falooda",
+    "falooda ice cream",
+    "faluda",
+    "kulfi falooda"
+   ]
+  },
+  {
+   "id": "filter-coffee",
+   "name": "Filter Coffee",
+   "category": "drink",
+   "isVeg": true,
+   "items": 133,
+   "aliases": [
+    "degree coffee",
+    "filter kaapi",
+    "filter kapi",
+    "kaapi",
+    "madras coffee",
+    "south indian coffee"
+   ]
+  },
+  {
+   "id": "fish-and-chips",
+   "name": "Fish and Chips",
+   "category": "continental",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "fish & chips",
+    "fish chips",
+    "fish n chips"
+   ]
+  },
+  {
+   "id": "fish-biryani",
+   "name": "Fish Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 8,
+   "aliases": [
+    "chepa biryani",
+    "chepala biryani",
+    "fish biriyani",
+    "machhi biryani",
+    "machli biryani"
+   ]
+  },
+  {
+   "id": "fish-curry",
+   "name": "Fish Curry",
+   "category": "curry",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "chepa pulusu",
+    "chepala pulusu",
+    "fish masala",
+    "fish pulusu",
+    "machhi curry",
+    "machli curry"
+   ]
+  },
+  {
+   "id": "fish-fry",
+   "name": "Fish Fry",
+   "category": "starter",
+   "isVeg": false,
+   "items": 31,
+   "aliases": [
+    "chepa fry",
+    "chepa vepudu",
+    "chepala fry",
+    "chepala vepudu",
+    "fried fish",
+    "machhi fry",
+    "machli fry"
+   ]
+  },
+  {
+   "id": "fish-mandi",
+   "name": "Fish Mandi",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 7,
+   "aliases": [
+    "chepa mandi",
+    "fish mandhi",
+    "machli mandi"
+   ]
+  },
+  {
+   "id": "fish-tikka",
+   "name": "Fish Tikka",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "chepa tikka",
+    "fish tandoori",
+    "machli tikka",
+    "tandoori fish"
+   ]
+  },
+  {
+   "id": "french-fries",
+   "name": "French Fries",
+   "category": "snack",
+   "isVeg": true,
+   "items": 312,
+   "aliases": [
+    "chips",
+    "finger chips",
+    "french fry",
+    "fries",
+    "potato fries",
+    "salted fries"
+   ]
+  },
+  {
+   "id": "french-toast",
+   "name": "French Toast",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 3,
+   "aliases": [
+    "cinnamon french toast",
+    "eggy bread",
+    "frenchtoast"
+   ]
+  },
+  {
+   "id": "fresh-lime-soda",
+   "name": "Fresh Lime Soda",
+   "category": "drink",
+   "isVeg": true,
+   "items": 116,
+   "aliases": [
+    "fresh lime soda sweet",
+    "lemon soda",
+    "lime soda",
+    "nimbu soda",
+    "nimmakaya soda"
+   ]
+  },
+  {
+   "id": "fresh-lime-water",
+   "name": "Fresh Lime Water",
+   "category": "drink",
+   "isVeg": true,
+   "items": 6,
+   "aliases": [
+    "lemon juice",
+    "lemonade",
+    "lime juice",
+    "nimbu pani",
+    "nimmakaya juice",
+    "shikanji"
+   ]
+  },
+  {
+   "id": "fried-chicken-2pc",
+   "name": "Crispy Fried Chicken (2 pcs)",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 27,
+   "aliases": [
+    "2 pc chicken",
+    "crispy fried chicken",
+    "fried chicken",
+    "fried chicken 2 piece",
+    "hot and crispy chicken",
+    "two piece chicken"
+   ]
+  },
+  {
+   "id": "fried-chicken-bucket",
+   "name": "Fried Chicken Bucket (Serves 2)",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 30,
+   "aliases": [
+    "bucket",
+    "bucket chicken",
+    "chicken bucket",
+    "family bucket",
+    "fried chicken bucket"
+   ]
+  },
+  {
+   "id": "garlic-bread",
+   "name": "Garlic Bread",
+   "category": "bread",
+   "isVeg": true,
+   "items": 83,
+   "aliases": [
+    "cheese garlic bread",
+    "cheesy garlic bread",
+    "garlic bread sticks",
+    "garlic breadsticks"
+   ]
+  },
+  {
+   "id": "garlic-naan",
+   "name": "Garlic Naan",
+   "category": "bread",
+   "isVeg": true,
+   "items": 142,
+   "aliases": [
+    "butter garlic naan",
+    "garlic nan",
+    "lahsun naan"
+   ]
+  },
+  {
+   "id": "ghee-karam-idli",
+   "name": "Ghee Karam Idli",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 28,
+   "aliases": [
+    "ghee idli",
+    "ghee karam idly",
+    "ghee podi idli",
+    "karam idli",
+    "neyyi karam idli",
+    "podi idli"
+   ]
+  },
+  {
+   "id": "ghee-roast-dosa",
+   "name": "Ghee Roast Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 29,
+   "aliases": [
+    "ghee dosa",
+    "ghee roast",
+    "ghee roast dose",
+    "nei roast",
+    "neyyi dosa",
+    "paper dosa"
+   ]
+  },
+  {
+   "id": "ginger-tea",
+   "name": "Ginger Tea",
+   "category": "drink",
+   "isVeg": true,
+   "items": 20,
+   "aliases": [
+    "adrak chai",
+    "adrak wali chai",
+    "allam chai",
+    "allam tea",
+    "ginger chai"
+   ]
+  },
+  {
+   "id": "gobi-manchurian",
+   "name": "Gobi Manchurian",
+   "category": "starter",
+   "isVeg": true,
+   "items": 211,
+   "aliases": [
+    "cauliflower manchurian",
+    "gobhi manchurian",
+    "gobi 65",
+    "gobi manchoorian",
+    "gobi manchuria"
+   ]
+  },
+  {
+   "id": "gongura-chicken",
+   "name": "Gongura Chicken",
+   "category": "curry",
+   "isVeg": false,
+   "items": 2,
+   "aliases": [
+    "gongoora chicken",
+    "gongura chicken curry",
+    "gongura kodi"
+   ]
+  },
+  {
+   "id": "gongura-chicken-biryani",
+   "name": "Gongura Chicken Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "gongoora biryani",
+    "gongura biryani",
+    "gongura kodi biryani"
+   ]
+  },
+  {
+   "id": "gongura-mutton",
+   "name": "Gongura Mutton",
+   "category": "curry",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "gongoora mutton",
+    "gongura gosht",
+    "gongura maamsam",
+    "gongura mamsam",
+    "sorrel mutton"
+   ]
+  },
+  {
+   "id": "gongura-pachadi",
+   "name": "Gongura Pachadi",
+   "category": "curry",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "gongoora pachadi",
+    "gongura chutney",
+    "sorrel chutney"
+   ]
+  },
+  {
+   "id": "granola-bowl",
+   "name": "Granola Bowl",
+   "category": "breakfast",
+   "isVeg": true,
+   "items": 2,
+   "aliases": [
+    "granola",
+    "granola yogurt bowl",
+    "muesli",
+    "muesli bowl",
+    "yogurt bowl"
+   ]
+  },
+  {
+   "id": "green-salad",
+   "name": "Green Salad",
+   "category": "salad",
+   "isVeg": true,
+   "items": 67,
+   "aliases": [
+    "cucumber salad",
+    "fresh salad",
+    "onion salad",
+    "salad"
+   ]
+  },
+  {
+   "id": "green-tea",
+   "name": "Green Tea",
+   "category": "drink",
+   "isVeg": true,
+   "items": 36,
+   "aliases": [
+    "green tea hot",
+    "honey green tea"
+   ]
+  },
+  {
+   "id": "grilled-chicken-steak",
+   "name": "Grilled Chicken Steak",
+   "category": "continental",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "chicken breast steak",
+    "chicken steak",
+    "grilled chicken",
+    "grilled chicken breast"
+   ]
+  },
+  {
+   "id": "grilled-fish",
+   "name": "Grilled Fish",
+   "category": "continental",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "fish steak",
+    "grilled fish fillet",
+    "lemon butter fish"
+   ]
+  },
+  {
+   "id": "gulab-jamun",
+   "name": "Gulab Jamun (2 pcs)",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 247,
+   "aliases": [
+    "gulab jaamun",
+    "gulab jamoon",
+    "gulab jamun",
+    "gulab jamun 2 pcs",
+    "gulabjamun",
+    "jamun"
+   ]
+  },
+  {
+   "id": "haleem",
+   "name": "Mutton Haleem",
+   "category": "curry",
+   "isVeg": false,
+   "items": 3,
+   "aliases": [
+    "haleem",
+    "haleem mutton",
+    "halim",
+    "harees",
+    "hareesa",
+    "hyderabadi haleem"
+   ]
+  },
+  {
+   "id": "honey-chilli-potato",
+   "name": "Honey Chilli Potato",
+   "category": "starter",
+   "isVeg": true,
+   "items": 12,
+   "aliases": [
+    "chilli potato",
+    "honey chili potato",
+    "honey potato"
+   ]
+  },
+  {
+   "id": "hot-and-sour-soup",
+   "name": "Hot and Sour Soup",
+   "category": "soup",
+   "isVeg": true,
+   "items": 20,
+   "aliases": [
+    "hot & sour soup",
+    "hot n sour soup",
+    "hot sour soup",
+    "veg hot and sour"
+   ]
+  },
+  {
+   "id": "hot-chocolate",
+   "name": "Hot Chocolate",
+   "category": "drink",
+   "isVeg": true,
+   "items": 151,
+   "aliases": [
+    "drinking chocolate",
+    "hot choco",
+    "hot cocoa"
+   ]
+  },
+  {
+   "id": "hummus-pita",
+   "name": "Hummus with Pita",
+   "category": "starter",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "hommos",
+    "houmous",
+    "hummus",
+    "hummus pita",
+    "hummus with pita bread",
+    "humus"
+   ]
+  },
+  {
+   "id": "ice-cream-scoop",
+   "name": "Ice Cream (Scoop)",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 146,
+   "aliases": [
+    "chocolate ice cream",
+    "ice cream",
+    "icecream",
+    "scoop",
+    "vanilla ice cream"
+   ]
+  },
+  {
+   "id": "iced-tea",
+   "name": "Lemon Iced Tea",
+   "category": "drink",
+   "isVeg": true,
+   "items": 178,
+   "aliases": [
+    "ice tea",
+    "iced tea",
+    "lemon ice tea",
+    "peach iced tea"
+   ]
+  },
+  {
+   "id": "idli",
+   "name": "Idli (2 pcs)",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 87,
+   "aliases": [
+    "iddli",
+    "idli",
+    "idli chutney",
+    "idli sambar",
+    "idli vada",
+    "idlies",
+    "idlis",
+    "idly"
+   ]
+  },
+  {
+   "id": "irani-chai",
+   "name": "Irani Chai",
+   "category": "drink",
+   "isVeg": true,
+   "items": 28,
+   "aliases": [
+    "dum chai",
+    "hyderabadi chai",
+    "iranee chai",
+    "irani chay",
+    "irani tea"
+   ]
+  },
+  {
+   "id": "jalebi",
+   "name": "Jalebi",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 26,
+   "aliases": [
+    "jalabi",
+    "jilabi",
+    "jilebi"
+   ]
+  },
+  {
+   "id": "jeera-rice",
+   "name": "Jeera Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 248,
+   "aliases": [
+    "cumin rice",
+    "jira rice",
+    "zeera rice"
+   ]
+  },
+  {
+   "id": "kadai-chicken",
+   "name": "Kadai Chicken",
+   "category": "curry",
+   "isVeg": false,
+   "items": 111,
+   "aliases": [
+    "chicken kadai",
+    "chicken kadhai",
+    "kadhai chicken",
+    "karahi chicken"
+   ]
+  },
+  {
+   "id": "kadai-paneer",
+   "name": "Kadai Paneer",
+   "category": "curry",
+   "isVeg": true,
+   "items": 146,
+   "aliases": [
+    "kadai panner",
+    "kadhai paneer",
+    "karahi paneer"
+   ]
+  },
+  {
+   "id": "kheer",
+   "name": "Kheer",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 0,
+   "aliases": [
+    "paayasam",
+    "payasam",
+    "rice kheer",
+    "semiya payasam",
+    "vermicelli kheer"
+   ]
+  },
+  {
+   "id": "korean-fried-chicken",
+   "name": "Korean Fried Chicken",
+   "category": "starter",
+   "isVeg": false,
+   "items": 4,
+   "aliases": [
+    "gochujang chicken",
+    "kfc korean style",
+    "korean chicken",
+    "korean fried chiken"
+   ]
+  },
+  {
+   "id": "kulfi",
+   "name": "Malai Kulfi",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 45,
+   "aliases": [
+    "kulfi",
+    "kulfi stick",
+    "matka kulfi"
+   ]
+  },
+  {
+   "id": "kunafa",
+   "name": "Kunafa",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "kanafa",
+    "knafeh",
+    "kunafah",
+    "kunafeh",
+    "kunefe"
+   ]
+  },
+  {
+   "id": "laccha-paratha",
+   "name": "Laccha Paratha",
+   "category": "bread",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "laccha parantha",
+    "lachcha paratha",
+    "lachha paratha",
+    "layered paratha"
+   ]
+  },
+  {
+   "id": "lemon-rice",
+   "name": "Lemon Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 29,
+   "aliases": [
+    "chitranna",
+    "nimbu chawal",
+    "nimmakaya annam",
+    "nimmakaya pulihora"
+   ]
+  },
+  {
+   "id": "lemon-tea",
+   "name": "Lemon Tea",
+   "category": "drink",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "black lemon tea",
+    "lemon black tea",
+    "nimbu chai"
+   ]
+  },
+  {
+   "id": "lukhmi",
+   "name": "Mutton Lukhmi",
+   "category": "snack",
+   "isVeg": false,
+   "items": 8,
+   "aliases": [
+    "keema lukhmi",
+    "lukhmi",
+    "lukhmi samosa",
+    "lukmi"
+   ]
+  },
+  {
+   "id": "maggi",
+   "name": "Masala Maggi",
+   "category": "noodles",
+   "isVeg": true,
+   "items": 18,
+   "aliases": [
+    "cheese maggi",
+    "maggi",
+    "maggi masala",
+    "maggi noodles",
+    "maggie"
+   ]
+  },
+  {
+   "id": "malai-tikka",
+   "name": "Chicken Malai Tikka",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 31,
+   "aliases": [
+    "cream chicken tikka",
+    "malai kabab",
+    "malai kebab",
+    "malai tikka",
+    "murgh malai tikka",
+    "reshmi kebab",
+    "reshmi tikka"
+   ]
+  },
+  {
+   "id": "mandi-rice",
+   "name": "Mandi Rice (Plain)",
+   "category": "rice",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "mandi chawal",
+    "mandi rice",
+    "mandi rice only",
+    "plain mandi rice"
+   ]
+  },
+  {
+   "id": "mango-lassi",
+   "name": "Mango Lassi",
+   "category": "drink",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "aam lassi",
+    "mamidi lassi",
+    "mango lasi"
+   ]
+  },
+  {
+   "id": "mango-shake",
+   "name": "Mango Shake",
+   "category": "drink",
+   "isVeg": true,
+   "items": 17,
+   "aliases": [
+    "aam shake",
+    "mamidi pandu shake",
+    "mamidi shake",
+    "mango milk shake",
+    "mango milkshake"
+   ]
+  },
+  {
+   "id": "margherita-pizza",
+   "name": "Margherita Pizza",
+   "category": "pizza",
+   "isVeg": true,
+   "items": 77,
+   "aliases": [
+    "cheese pizza",
+    "margarita pizza",
+    "margherita",
+    "margherita pizza regular",
+    "plain cheese pizza"
+   ]
+  },
+  {
+   "id": "masala-chaas",
+   "name": "Masala Chaas",
+   "category": "drink",
+   "isVeg": true,
+   "items": 170,
+   "aliases": [
+    "buttermilk",
+    "chaas",
+    "chhaas",
+    "majjiga",
+    "majjige",
+    "mattha",
+    "spiced buttermilk"
+   ]
+  },
+  {
+   "id": "masala-chai",
+   "name": "Masala Chai",
+   "category": "drink",
+   "isVeg": true,
+   "items": 269,
+   "aliases": [
+    "chaay",
+    "chaha",
+    "chai",
+    "cutting chai",
+    "masala tea",
+    "tea",
+    "tea with milk"
+   ]
+  },
+  {
+   "id": "masala-dosa",
+   "name": "Masala Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 80,
+   "aliases": [
+    "aloo dosa",
+    "masal dosa",
+    "masala dhosa",
+    "masala dosai",
+    "masala dose",
+    "potato dosa"
+   ]
+  },
+  {
+   "id": "masala-omelette",
+   "name": "Masala Omelette",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "anda omelette",
+    "egg omelette",
+    "egg omlet",
+    "masala omlet",
+    "omelet",
+    "omelette",
+    "omlet",
+    "omlette"
+   ]
+  },
+  {
+   "id": "mashed-potatoes",
+   "name": "Mashed Potatoes",
+   "category": "continental",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "creamy mashed potatoes",
+    "mash",
+    "mashed potato"
+   ]
+  },
+  {
+   "id": "medu-vada",
+   "name": "Medu Vada (2 pcs)",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 86,
+   "aliases": [
+    "garelu",
+    "medhu vada",
+    "medu vada",
+    "medu wada",
+    "minapa garelu",
+    "uddina vada",
+    "ulundu vada",
+    "vada",
+    "vadai",
+    "wada"
+   ]
+  },
+  {
+   "id": "mineral-water",
+   "name": "Mineral Water (1 L)",
+   "category": "drink",
+   "isVeg": true,
+   "items": 826,
+   "aliases": [
+    "bottled water",
+    "manchi neellu",
+    "mineral water",
+    "neellu",
+    "paani",
+    "pani",
+    "water",
+    "water bottle"
+   ]
+  },
+  {
+   "id": "mini-tiffin",
+   "name": "Mini Tiffin",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 23,
+   "aliases": [
+    "mini tiffin combo",
+    "tiffin combo",
+    "tiffin platter"
+   ]
+  },
+  {
+   "id": "mirchi-bajji",
+   "name": "Mirchi Bajji",
+   "category": "snack",
+   "isVeg": true,
+   "items": 58,
+   "aliases": [
+    "chilli bajji",
+    "mirapakaya bajji",
+    "mirchi baji",
+    "mirchi bhajji",
+    "mirchi pakoda"
+   ]
+  },
+  {
+   "id": "mirchi-ka-salan",
+   "name": "Mirchi ka Salan",
+   "category": "curry",
+   "isVeg": true,
+   "items": 444,
+   "aliases": [
+    "chilli salan",
+    "mirch ka salan",
+    "mirchi ka saalan",
+    "mirchi salan",
+    "salan"
+   ]
+  },
+  {
+   "id": "mix-veg-curry",
+   "name": "Mix Veg Curry",
+   "category": "curry",
+   "isVeg": true,
+   "items": 234,
+   "aliases": [
+    "kuragayala kura",
+    "mix veg",
+    "mix veg kura",
+    "mix vegetable curry",
+    "mixed veg",
+    "mixed vegetable curry",
+    "sabzi",
+    "veg korma",
+    "veg kurma",
+    "vegetable kurma"
+   ]
+  },
+  {
+   "id": "mixed-fruit-juice",
+   "name": "Mixed Fruit Juice",
+   "category": "drink",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "cocktail juice",
+    "fruit juice",
+    "mix fruit juice",
+    "mixed juice"
+   ]
+  },
+  {
+   "id": "mojito",
+   "name": "Virgin Mojito",
+   "category": "drink",
+   "isVeg": true,
+   "items": 54,
+   "aliases": [
+    "mint lime cooler",
+    "mint mojito",
+    "mojito",
+    "virgin mojitto"
+   ]
+  },
+  {
+   "id": "mosambi-juice",
+   "name": "Mosambi Juice",
+   "category": "drink",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "battayi juice",
+    "mausambi juice",
+    "musambi juice",
+    "sweet lime juice"
+   ]
+  },
+  {
+   "id": "mushroom-biryani",
+   "name": "Mushroom Biryani",
+   "category": "biryani",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "mashroom biryani",
+    "mushroom biriyani",
+    "puttagodugu biryani"
+   ]
+  },
+  {
+   "id": "mushroom-risotto",
+   "name": "Mushroom Risotto",
+   "category": "rice",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "mushroom risoto",
+    "risotto"
+   ]
+  },
+  {
+   "id": "mutton-curry",
+   "name": "Mutton Curry",
+   "category": "curry",
+   "isVeg": false,
+   "items": 103,
+   "aliases": [
+    "gosht curry",
+    "gosht masala",
+    "lamb curry",
+    "maamsam kura",
+    "mamsam koora",
+    "mamsam kura",
+    "mutton kura",
+    "mutton masala"
+   ]
+  },
+  {
+   "id": "mutton-dum-biryani",
+   "name": "Mutton Dum Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 438,
+   "aliases": [
+    "ghosht biryani",
+    "goat biryani",
+    "gosht biryani",
+    "gosht ki biryani",
+    "hyderabadi mutton biryani",
+    "kacchi biryani",
+    "kacchi gosht biryani",
+    "kachchi biryani",
+    "lamb biryani",
+    "maamsam biryani",
+    "mamsam biryani",
+    "muton biryani",
+    "mutton biriyani",
+    "mutton biryani",
+    "mutton briyani",
+    "mutton dum biriyani"
+   ]
+  },
+  {
+   "id": "mutton-dum-biryani-full",
+   "name": "Mutton Dum Biryani (Full)",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 89,
+   "aliases": [
+    "full mutton biryani",
+    "mutton biryani 2 persons",
+    "mutton biryani family pack",
+    "mutton biryani for two",
+    "mutton biryani full"
+   ]
+  },
+  {
+   "id": "mutton-fry",
+   "name": "Mutton Fry",
+   "category": "starter",
+   "isVeg": false,
+   "items": 2,
+   "aliases": [
+    "gosht fry",
+    "maamsam vepudu",
+    "mamsam vepudu",
+    "mutton sukka",
+    "mutton vepudu"
+   ]
+  },
+  {
+   "id": "mutton-korma",
+   "name": "Mutton Korma",
+   "category": "curry",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "gosht korma",
+    "mutton kurma",
+    "mutton qorma"
+   ]
+  },
+  {
+   "id": "mutton-mandi",
+   "name": "Mutton Mandi",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 22,
+   "aliases": [
+    "gosht mandi",
+    "lamb mandi",
+    "mamsam mandi",
+    "mutton mandhi"
+   ]
+  },
+  {
+   "id": "mutton-mandi-full",
+   "name": "Mutton Mandi (Serves 2)",
+   "category": "mandi",
+   "isVeg": false,
+   "items": 4,
+   "aliases": [
+    "full mutton mandi",
+    "mutton mandi 2 persons",
+    "mutton mandi for two",
+    "mutton mandi full"
+   ]
+  },
+  {
+   "id": "mutton-marag",
+   "name": "Mutton Marag",
+   "category": "soup",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "marag",
+    "marag soup",
+    "mutton marag soup"
+   ]
+  },
+  {
+   "id": "mutton-paya",
+   "name": "Mutton Paya",
+   "category": "soup",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "mutton paya soup",
+    "nalli soup",
+    "paaya",
+    "paya",
+    "paya soup"
+   ]
+  },
+  {
+   "id": "mutton-rogan-josh",
+   "name": "Mutton Rogan Josh",
+   "category": "curry",
+   "isVeg": false,
+   "items": 4,
+   "aliases": [
+    "rogan gosht",
+    "rogan josh",
+    "roghan josh"
+   ]
+  },
+  {
+   "id": "mutton-seekh-kebab",
+   "name": "Mutton Seekh Kebab",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 32,
+   "aliases": [
+    "gosht seekh",
+    "mutton seek kebab",
+    "mutton seekh",
+    "mutton sheek kabab",
+    "seek kabab",
+    "seekh kabab",
+    "seekh kebab",
+    "sheek kabab",
+    "sheekh kebab"
+   ]
+  },
+  {
+   "id": "mutton-shikampuri-kebab",
+   "name": "Mutton Shikampuri Kebab",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 9,
+   "aliases": [
+    "shami kabab",
+    "shami kebab",
+    "shammi kabab",
+    "shammi kebab",
+    "shikampoori",
+    "shikampuri",
+    "shikampuri kabab",
+    "shikampuri kebab"
+   ]
+  },
+  {
+   "id": "mysore-masala-dosa",
+   "name": "Mysore Masala Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 25,
+   "aliases": [
+    "mysore dosa",
+    "mysore masala dosai",
+    "mysore masala dose"
+   ]
+  },
+  {
+   "id": "nachos",
+   "name": "Cheesy Nachos",
+   "category": "mexican",
+   "isVeg": true,
+   "items": 36,
+   "aliases": [
+    "loaded nachos",
+    "nacho",
+    "nachos",
+    "nachos cheese",
+    "nachos with cheese"
+   ]
+  },
+  {
+   "id": "natu-kodi-biryani",
+   "name": "Natu Kodi Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 1,
+   "aliases": [
+    "country chicken biryani",
+    "desi chicken biryani",
+    "desi murgh biryani",
+    "naatu kodi biryani",
+    "natu kodi biriyani"
+   ]
+  },
+  {
+   "id": "natu-kodi-pulusu",
+   "name": "Natu Kodi Pulusu",
+   "category": "curry",
+   "isVeg": false,
+   "items": 3,
+   "aliases": [
+    "country chicken curry",
+    "desi murgh curry",
+    "naatu kodi pulusu",
+    "natu kodi curry",
+    "natu kodi kura"
+   ]
+  },
+  {
+   "id": "north-indian-thali",
+   "name": "North Indian Thali",
+   "category": "meals",
+   "isVeg": true,
+   "items": 6,
+   "aliases": [
+    "deluxe thali",
+    "north indian meals",
+    "punjabi thali",
+    "thali",
+    "veg thali"
+   ]
+  },
+  {
+   "id": "onion-dosa",
+   "name": "Onion Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 78,
+   "aliases": [
+    "onion dosai",
+    "onion dose",
+    "pyaaz dosa",
+    "ulli dosa",
+    "ullipaya dosa"
+   ]
+  },
+  {
+   "id": "onion-pakoda",
+   "name": "Onion Pakoda",
+   "category": "snack",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "kanda bhaji",
+    "onion bhaji",
+    "onion pakora",
+    "pakoda",
+    "pakodi",
+    "pakora",
+    "pyaaz pakoda",
+    "ulli pakodi",
+    "ullipaya pakodi"
+   ]
+  },
+  {
+   "id": "orange-juice",
+   "name": "Fresh Orange Juice",
+   "category": "drink",
+   "isVeg": true,
+   "items": 20,
+   "aliases": [
+    "kamala juice",
+    "kamala pandu juice",
+    "orange juice",
+    "santra juice"
+   ]
+  },
+  {
+   "id": "oreo-shake",
+   "name": "Oreo Shake",
+   "category": "drink",
+   "isVeg": true,
+   "items": 40,
+   "aliases": [
+    "oreo milkshake",
+    "oreo thick shake",
+    "oreo thickshake"
+   ]
+  },
+  {
+   "id": "osmania-biscuits",
+   "name": "Osmania Biscuits (200 g)",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 44,
+   "aliases": [
+    "chai biscuit",
+    "osmania",
+    "osmania biscuit",
+    "osmania biscuits",
+    "osmania biskut",
+    "usmania biscuit"
+   ]
+  },
+  {
+   "id": "palak-paneer",
+   "name": "Palak Paneer",
+   "category": "curry",
+   "isVeg": true,
+   "items": 33,
+   "aliases": [
+    "palak panner",
+    "palakura paneer",
+    "saag paneer",
+    "spinach paneer"
+   ]
+  },
+  {
+   "id": "pancakes",
+   "name": "Pancakes with Maple Syrup",
+   "category": "breakfast",
+   "isVeg": false,
+   "items": 43,
+   "aliases": [
+    "fluffy pancakes",
+    "maple pancakes",
+    "pancake",
+    "pancakes"
+   ]
+  },
+  {
+   "id": "paneer-65",
+   "name": "Paneer 65",
+   "category": "starter",
+   "isVeg": true,
+   "items": 0,
+   "aliases": [
+    "paneer sixty five",
+    "panner 65"
+   ]
+  },
+  {
+   "id": "paneer-biryani",
+   "name": "Paneer Biryani",
+   "category": "biryani",
+   "isVeg": true,
+   "items": 81,
+   "aliases": [
+    "paneer biriyani",
+    "paneer briyani",
+    "paner biryani",
+    "panner biryani"
+   ]
+  },
+  {
+   "id": "paneer-burger",
+   "name": "Paneer Burger",
+   "category": "burger",
+   "isVeg": true,
+   "items": 27,
+   "aliases": [
+    "crispy paneer burger",
+    "paneer patty burger",
+    "panner burger"
+   ]
+  },
+  {
+   "id": "paneer-butter-masala",
+   "name": "Paneer Butter Masala",
+   "category": "curry",
+   "isVeg": true,
+   "items": 550,
+   "aliases": [
+    "butter paneer",
+    "paneer butter",
+    "paneer makhani",
+    "paneer makhanwala",
+    "paner butter masala",
+    "panner butter masala",
+    "pbm"
+   ]
+  },
+  {
+   "id": "paneer-roll",
+   "name": "Paneer Roll",
+   "category": "roll",
+   "isVeg": true,
+   "items": 1,
+   "aliases": [
+    "paneer frankie",
+    "paneer kathi roll",
+    "paneer wrap",
+    "panner roll"
+   ]
+  },
+  {
+   "id": "paneer-shawarma",
+   "name": "Paneer Shawarma Roll",
+   "category": "shawarma",
+   "isVeg": true,
+   "items": 10,
+   "aliases": [
+    "paneer shawarma",
+    "paneer shawerma",
+    "paneer shwarma",
+    "veg shawarma"
+   ]
+  },
+  {
+   "id": "paneer-tikka",
+   "name": "Paneer Tikka",
+   "category": "kebab",
+   "isVeg": true,
+   "items": 155,
+   "aliases": [
+    "paneer tikka kabab",
+    "paneer tikka kebab",
+    "paner tikka",
+    "panner tikka",
+    "tandoori paneer"
+   ]
+  },
+  {
+   "id": "paneer-tikka-masala",
+   "name": "Paneer Tikka Masala",
+   "category": "curry",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "paneer tikka curry",
+    "panner tikka masala"
+   ]
+  },
+  {
+   "id": "paneer-tikka-pizza",
+   "name": "Paneer Tikka Pizza",
+   "category": "pizza",
+   "isVeg": true,
+   "items": 34,
+   "aliases": [
+    "paneer pizza",
+    "panner pizza",
+    "tandoori paneer pizza"
+   ]
+  },
+  {
+   "id": "paneer-tikka-sandwich",
+   "name": "Paneer Tikka Sandwich",
+   "category": "sandwich",
+   "isVeg": true,
+   "items": 45,
+   "aliases": [
+    "paneer grilled sandwich",
+    "paneer sandwich",
+    "panner sandwich"
+   ]
+  },
+  {
+   "id": "pani-puri",
+   "name": "Pani Puri",
+   "category": "snack",
+   "isVeg": true,
+   "items": 23,
+   "aliases": [
+    "gol gappe",
+    "golgappa",
+    "gupchup",
+    "pani poori",
+    "panipuri",
+    "puchka"
+   ]
+  },
+  {
+   "id": "parota",
+   "name": "Parota",
+   "category": "bread",
+   "isVeg": true,
+   "items": 0,
+   "aliases": [
+    "kerala parotta",
+    "malabar parotta",
+    "paratha kerala",
+    "parotta",
+    "porotta"
+   ]
+  },
+  {
+   "id": "pathar-ka-gosht",
+   "name": "Pathar ka Gosht",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 5,
+   "aliases": [
+    "pathar gosht",
+    "pather ka gosht",
+    "patthar gosht",
+    "patthar ka gosht",
+    "stone grilled mutton"
+   ]
+  },
+  {
+   "id": "pav-bhaji",
+   "name": "Pav Bhaji",
+   "category": "snack",
+   "isVeg": true,
+   "items": 84,
+   "aliases": [
+    "paav bhaji",
+    "pao bhaji",
+    "pav baji"
+   ]
+  },
+  {
+   "id": "penne-alfredo",
+   "name": "Penne Alfredo",
+   "category": "pasta",
+   "isVeg": true,
+   "items": 64,
+   "aliases": [
+    "alfredo",
+    "alfredo pasta",
+    "penne alfredo veg",
+    "white pasta",
+    "white sauce pasta"
+   ]
+  },
+  {
+   "id": "penne-arrabbiata",
+   "name": "Penne Arrabbiata",
+   "category": "pasta",
+   "isVeg": true,
+   "items": 55,
+   "aliases": [
+    "arabiata pasta",
+    "arrabbiata",
+    "arrabiata pasta",
+    "penne arrabiata",
+    "red pasta",
+    "red sauce pasta"
+   ]
+  },
+  {
+   "id": "pepper-chicken",
+   "name": "Pepper Chicken",
+   "category": "starter",
+   "isVeg": false,
+   "items": 2,
+   "aliases": [
+    "chicken pepper fry",
+    "kali mirch chicken",
+    "miriyala chicken",
+    "miriyala kodi",
+    "pepper chicken fry"
+   ]
+  },
+  {
+   "id": "peri-peri-chicken-pizza",
+   "name": "Peri Peri Chicken Pizza",
+   "category": "pizza",
+   "isVeg": false,
+   "items": 13,
+   "aliases": [
+    "peri peri pizza",
+    "piri piri chicken pizza",
+    "spicy chicken pizza"
+   ]
+  },
+  {
+   "id": "peri-peri-fries",
+   "name": "Peri Peri Fries",
+   "category": "snack",
+   "isVeg": true,
+   "items": 89,
+   "aliases": [
+    "masala fries",
+    "peri peri french fries",
+    "piri piri fries",
+    "spicy fries"
+   ]
+  },
+  {
+   "id": "pesarattu",
+   "name": "Pesarattu",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 30,
+   "aliases": [
+    "green gram dosa",
+    "moong dal dosa",
+    "pesara dosa",
+    "pesarattu dosa",
+    "pesarattu upma",
+    "pesaratu"
+   ]
+  },
+  {
+   "id": "phirni",
+   "name": "Phirni",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 8,
+   "aliases": [
+    "firni",
+    "kesar phirni",
+    "phirnee"
+   ]
+  },
+  {
+   "id": "pineapple-juice",
+   "name": "Pineapple Juice",
+   "category": "drink",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "ananas juice",
+    "anasa juice"
+   ]
+  },
+  {
+   "id": "pineapple-pastry",
+   "name": "Pineapple Pastry",
+   "category": "bakery",
+   "isVeg": false,
+   "items": 18,
+   "aliases": [
+    "pineapple cake slice",
+    "pineapple pastries"
+   ]
+  },
+  {
+   "id": "pink-sauce-pasta",
+   "name": "Pink Sauce Pasta",
+   "category": "pasta",
+   "isVeg": true,
+   "items": 17,
+   "aliases": [
+    "mixed sauce pasta",
+    "pink pasta",
+    "rosa pasta"
+   ]
+  },
+  {
+   "id": "plain-dosa",
+   "name": "Plain Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 88,
+   "aliases": [
+    "dhosa",
+    "dosa",
+    "dosai",
+    "dose",
+    "plain dosai",
+    "plain dose",
+    "sada dosa"
+   ]
+  },
+  {
+   "id": "plain-naan",
+   "name": "Plain Naan",
+   "category": "bread",
+   "isVeg": true,
+   "items": 24,
+   "aliases": [
+    "naan",
+    "nan",
+    "plain nan"
+   ]
+  },
+  {
+   "id": "poha",
+   "name": "Poha",
+   "category": "breakfast",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "atukulu upma",
+    "aval upma",
+    "kanda poha",
+    "pohe"
+   ]
+  },
+  {
+   "id": "pongal",
+   "name": "Pongal",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 77,
+   "aliases": [
+    "ghee pongal",
+    "khara pongal",
+    "pongali",
+    "ven pongal"
+   ]
+  },
+  {
+   "id": "poori",
+   "name": "Poori",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 76,
+   "aliases": [
+    "poori bhaji",
+    "poori curry",
+    "poori kurma",
+    "poori sabzi",
+    "puri",
+    "puri bhaji"
+   ]
+  },
+  {
+   "id": "popcorn-chicken",
+   "name": "Popcorn Chicken",
+   "category": "fried_chicken",
+   "isVeg": false,
+   "items": 34,
+   "aliases": [
+    "chicken popcorn",
+    "popcorn chiken"
+   ]
+  },
+  {
+   "id": "prawns-biryani",
+   "name": "Prawns Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 7,
+   "aliases": [
+    "jhinga biryani",
+    "prawn biriyani",
+    "prawn biryani",
+    "prawns biriyani",
+    "royyala biryani",
+    "royyalu biryani",
+    "shrimp biryani"
+   ]
+  },
+  {
+   "id": "prawns-curry",
+   "name": "Prawns Curry",
+   "category": "curry",
+   "isVeg": false,
+   "items": 6,
+   "aliases": [
+    "jhinga curry",
+    "jhinga masala",
+    "prawn curry",
+    "prawns masala",
+    "royyala iguru",
+    "royyala kura",
+    "royyalu kura"
+   ]
+  },
+  {
+   "id": "prawns-fry",
+   "name": "Prawns Fry",
+   "category": "starter",
+   "isVeg": false,
+   "items": 8,
+   "aliases": [
+    "jhinga fry",
+    "prawn fry",
+    "prawns fry dry",
+    "royyala fry",
+    "royyala vepudu",
+    "royyalu fry"
+   ]
+  },
+  {
+   "id": "pulihora",
+   "name": "Pulihora",
+   "category": "rice",
+   "isVeg": true,
+   "items": 32,
+   "aliases": [
+    "chintapandu pulihora",
+    "imli chawal",
+    "puliogare",
+    "puliyogare",
+    "tamarind rice"
+   ]
+  },
+  {
+   "id": "qubani-ka-meetha",
+   "name": "Qubani ka Meetha",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 98,
+   "aliases": [
+    "apricot dessert",
+    "khubaani ka meetha",
+    "khubani",
+    "khubani ka meetha",
+    "qubani"
+   ]
+  },
+  {
+   "id": "raita",
+   "name": "Raita",
+   "category": "curry",
+   "isVeg": true,
+   "items": 446,
+   "aliases": [
+    "boondi raita",
+    "dahi raita",
+    "onion raita",
+    "perugu pachadi",
+    "raitha"
+   ]
+  },
+  {
+   "id": "rajma-chawal",
+   "name": "Rajma Chawal",
+   "category": "rice",
+   "isVeg": true,
+   "items": 3,
+   "aliases": [
+    "rajma chaawal",
+    "rajma chawal bowl",
+    "rajma rice"
+   ]
+  },
+  {
+   "id": "rasam",
+   "name": "Rasam",
+   "category": "curry",
+   "isVeg": true,
+   "items": 38,
+   "aliases": [
+    "chaaru",
+    "charu",
+    "miriyala rasam",
+    "pepper rasam",
+    "saaru",
+    "tomato rasam"
+   ]
+  },
+  {
+   "id": "rasmalai",
+   "name": "Rasmalai",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 4,
+   "aliases": [
+    "ras malai",
+    "rasamalai",
+    "rasmalai 2 pcs"
+   ]
+  },
+  {
+   "id": "rava-dosa",
+   "name": "Rava Dosa",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 34,
+   "aliases": [
+    "onion rava dosa",
+    "rava dose",
+    "ravva dosa",
+    "suji dosa"
+   ]
+  },
+  {
+   "id": "rava-kesari",
+   "name": "Rava Kesari",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 26,
+   "aliases": [
+    "kesari",
+    "kesari bath",
+    "ravva kesari",
+    "sheera",
+    "sooji halwa",
+    "suji halwa"
+   ]
+  },
+  {
+   "id": "rumali-roti",
+   "name": "Rumali Roti",
+   "category": "bread",
+   "isVeg": true,
+   "items": 158,
+   "aliases": [
+    "handkerchief roti",
+    "roomali roti",
+    "rumaali roti",
+    "rumali rotti"
+   ]
+  },
+  {
+   "id": "salmon-sushi",
+   "name": "Salmon Sushi Roll",
+   "category": "starter",
+   "isVeg": false,
+   "items": 3,
+   "aliases": [
+    "salmon maki",
+    "salmon roll",
+    "salmon sushi"
+   ]
+  },
+  {
+   "id": "sambar",
+   "name": "Sambar",
+   "category": "curry",
+   "isVeg": true,
+   "items": 79,
+   "aliases": [
+    "saambar",
+    "sambaar",
+    "sambar bowl",
+    "sambhar"
+   ]
+  },
+  {
+   "id": "sambar-rice",
+   "name": "Sambar Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 29,
+   "aliases": [
+    "sambar annam",
+    "sambar sadam",
+    "sambhar rice"
+   ]
+  },
+  {
+   "id": "sambar-vada",
+   "name": "Sambar Vada",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 30,
+   "aliases": [
+    "sambar wada",
+    "sambhar vada",
+    "vada sambar"
+   ]
+  },
+  {
+   "id": "samosa",
+   "name": "Samosa (2 pcs)",
+   "category": "snack",
+   "isVeg": true,
+   "items": 115,
+   "aliases": [
+    "aloo samosa",
+    "samoosa",
+    "samosa",
+    "samosa 2 pcs",
+    "samosas"
+   ]
+  },
+  {
+   "id": "samosa-chaat",
+   "name": "Samosa Chaat",
+   "category": "snack",
+   "isVeg": true,
+   "items": 24,
+   "aliases": [
+    "samosa chaat plate",
+    "samosa chat"
+   ]
+  },
+  {
+   "id": "sauteed-vegetables",
+   "name": "Sauteed Vegetables",
+   "category": "continental",
+   "isVeg": true,
+   "items": 8,
+   "aliases": [
+    "butter garlic vegetables",
+    "sauteed veg",
+    "sauteed veggies"
+   ]
+  },
+  {
+   "id": "schezwan-fried-rice",
+   "name": "Schezwan Fried Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 41,
+   "aliases": [
+    "schezwan rice",
+    "sezwan fried rice",
+    "shezwan fried rice",
+    "szechuan fried rice",
+    "veg schezwan fried rice"
+   ]
+  },
+  {
+   "id": "schezwan-noodles",
+   "name": "Schezwan Noodles",
+   "category": "noodles",
+   "isVeg": true,
+   "items": 30,
+   "aliases": [
+    "sezwan noodles",
+    "shezwan noodles",
+    "szechuan noodles",
+    "veg schezwan noodles"
+   ]
+  },
+  {
+   "id": "shahi-paneer",
+   "name": "Shahi Paneer",
+   "category": "curry",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "shahi paneer korma",
+    "shahi panner"
+   ]
+  },
+  {
+   "id": "sheer-khurma",
+   "name": "Sheer Khurma",
+   "category": "dessert",
+   "isVeg": true,
+   "items": 1,
+   "aliases": [
+    "sheer korma",
+    "sheer kurma",
+    "shir khurma"
+   ]
+  },
+  {
+   "id": "soft-drink",
+   "name": "Soft Drink (300 ml)",
+   "category": "drink",
+   "isVeg": true,
+   "items": 865,
+   "aliases": [
+    "coke",
+    "cold drink",
+    "cool drink",
+    "fanta",
+    "pepsi",
+    "soda",
+    "soft drink",
+    "sprite",
+    "thanda",
+    "thumbs up",
+    "thums up"
+   ]
+  },
+  {
+   "id": "south-indian-meals",
+   "name": "South Indian Meals",
+   "category": "meals",
+   "isVeg": true,
+   "items": 77,
+   "aliases": [
+    "bhojanam",
+    "bhojanamu",
+    "full meals",
+    "limited meals",
+    "meals",
+    "south indian thali",
+    "unlimited meals",
+    "veg meals"
+   ]
+  },
+  {
+   "id": "spaghetti-aglio-olio",
+   "name": "Spaghetti Aglio e Olio",
+   "category": "pasta",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "aglio e olio",
+    "aglio olio",
+    "garlic spaghetti",
+    "spaghetti aglio olio"
+   ]
+  },
+  {
+   "id": "steamed-rice",
+   "name": "Steamed Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 236,
+   "aliases": [
+    "annam",
+    "chawal",
+    "plain chawal",
+    "plain rice",
+    "rice",
+    "sada chawal",
+    "white rice"
+   ]
+  },
+  {
+   "id": "strawberry-shake",
+   "name": "Strawberry Shake",
+   "category": "drink",
+   "isVeg": true,
+   "items": 19,
+   "aliases": [
+    "strawberry milk shake",
+    "strawberry milkshake"
+   ]
+  },
+  {
+   "id": "sweet-corn-cup",
+   "name": "Masala Corn Cup",
+   "category": "snack",
+   "isVeg": true,
+   "items": 19,
+   "aliases": [
+    "butter corn",
+    "corn cup",
+    "masala corn",
+    "sweet corn cup"
+   ]
+  },
+  {
+   "id": "sweet-lassi",
+   "name": "Sweet Lassi",
+   "category": "drink",
+   "isVeg": true,
+   "items": 197,
+   "aliases": [
+    "dahi lassi",
+    "lassi",
+    "lassi sweet",
+    "meethi lassi"
+   ]
+  },
+  {
+   "id": "tandoori-chicken-full",
+   "name": "Tandoori Chicken (Full)",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 25,
+   "aliases": [
+    "full tandoori",
+    "full tandoori chicken",
+    "tandoori chicken full",
+    "whole tandoori chicken"
+   ]
+  },
+  {
+   "id": "tandoori-chicken-half",
+   "name": "Tandoori Chicken (Half)",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 134,
+   "aliases": [
+    "half tandoori",
+    "half tandoori chicken",
+    "tandoori chicken",
+    "tandoori chicken half",
+    "tandoori kodi",
+    "tandoori murgh",
+    "tanduri chicken"
+   ]
+  },
+  {
+   "id": "tandoori-mushroom",
+   "name": "Tandoori Mushroom",
+   "category": "kebab",
+   "isVeg": true,
+   "items": 10,
+   "aliases": [
+    "mushroom tandoori",
+    "mushroom tikka",
+    "tandoori mushrooms"
+   ]
+  },
+  {
+   "id": "tandoori-prawns",
+   "name": "Tandoori Prawns",
+   "category": "kebab",
+   "isVeg": false,
+   "items": 10,
+   "aliases": [
+    "jhinga tandoori",
+    "prawn tikka",
+    "prawns tikka",
+    "royyala tandoori",
+    "tandoori jhinga"
+   ]
+  },
+  {
+   "id": "tandoori-roti",
+   "name": "Tandoori Roti",
+   "category": "bread",
+   "isVeg": true,
+   "items": 533,
+   "aliases": [
+    "roti",
+    "tandoor roti",
+    "tandoori rotti",
+    "tanduri roti"
+   ]
+  },
+  {
+   "id": "thai-green-curry-chicken",
+   "name": "Thai Green Curry (Chicken)",
+   "category": "curry",
+   "isVeg": false,
+   "items": 10,
+   "aliases": [
+    "chicken green curry",
+    "chicken thai curry",
+    "chicken thai green curry"
+   ]
+  },
+  {
+   "id": "thai-green-curry-veg",
+   "name": "Thai Green Curry (Veg)",
+   "category": "curry",
+   "isVeg": true,
+   "items": 10,
+   "aliases": [
+    "green curry",
+    "thai curry",
+    "thai green curry",
+    "veg green curry",
+    "veg thai curry"
+   ]
+  },
+  {
+   "id": "tiramisu",
+   "name": "Tiramisu",
+   "category": "dessert",
+   "isVeg": false,
+   "items": 44,
+   "aliases": [
+    "tiramissu",
+    "tiramisu cake",
+    "tiramisu slice"
+   ]
+  },
+  {
+   "id": "tomato-pappu",
+   "name": "Tomato Pappu",
+   "category": "curry",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "tamata pappu",
+    "tamatar dal",
+    "tomato dal",
+    "tomato pappu curry"
+   ]
+  },
+  {
+   "id": "tomato-soup",
+   "name": "Tomato Soup",
+   "category": "soup",
+   "isVeg": true,
+   "items": 4,
+   "aliases": [
+    "cream of tomato",
+    "cream of tomato soup",
+    "tamatar soup"
+   ]
+  },
+  {
+   "id": "ulavacharu-chicken-biryani",
+   "name": "Ulavacharu Chicken Biryani",
+   "category": "biryani",
+   "isVeg": false,
+   "items": 4,
+   "aliases": [
+    "horse gram chicken biryani",
+    "ulava charu biryani",
+    "ulavacharu biryani",
+    "ulavacharu kodi biryani"
+   ]
+  },
+  {
+   "id": "upma",
+   "name": "Upma",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 76,
+   "aliases": [
+    "rava upma",
+    "ravva upma",
+    "suji upma",
+    "uppittu",
+    "uppuma"
+   ]
+  },
+  {
+   "id": "uttapam",
+   "name": "Uttapam",
+   "category": "tiffin",
+   "isVeg": true,
+   "items": 25,
+   "aliases": [
+    "onion uttapam",
+    "utappa",
+    "uthappam",
+    "uttappam"
+   ]
+  },
+  {
+   "id": "vada-pav",
+   "name": "Vada Pav",
+   "category": "snack",
+   "isVeg": true,
+   "items": 18,
+   "aliases": [
+    "vada paav",
+    "vada pao",
+    "vadapav",
+    "wada pav"
+   ]
+  },
+  {
+   "id": "veg-burger",
+   "name": "Veg Burger",
+   "category": "burger",
+   "isVeg": true,
+   "items": 163,
+   "aliases": [
+    "aloo burger",
+    "aloo tikki burger",
+    "veg burgar",
+    "vegetable burger",
+    "veggie burger"
+   ]
+  },
+  {
+   "id": "veg-burrito",
+   "name": "Veg Burrito",
+   "category": "mexican",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "bean burrito",
+    "burrito",
+    "rajma burrito",
+    "veg burito",
+    "veggie burrito"
+   ]
+  },
+  {
+   "id": "veg-burrito-bowl",
+   "name": "Veg Burrito Bowl",
+   "category": "mexican",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "burrito bowl",
+    "mexican rice bowl",
+    "veg burrito rice bowl"
+   ]
+  },
+  {
+   "id": "veg-caesar-salad",
+   "name": "Veg Caesar Salad",
+   "category": "salad",
+   "isVeg": true,
+   "items": 20,
+   "aliases": [
+    "caesar salad",
+    "cesar salad",
+    "veg cesar salad"
+   ]
+  },
+  {
+   "id": "veg-cheese-burger",
+   "name": "Veg Cheese Burger",
+   "category": "burger",
+   "isVeg": true,
+   "items": 7,
+   "aliases": [
+    "cheese burger",
+    "cheeseburger",
+    "veg cheeseburger"
+   ]
+  },
+  {
+   "id": "veg-dum-biryani",
+   "name": "Veg Dum Biryani",
+   "category": "biryani",
+   "isVeg": true,
+   "items": 547,
+   "aliases": [
+    "kuragayala biryani",
+    "sabzi biryani",
+    "shakahari biryani",
+    "subz biryani",
+    "tarkari biryani",
+    "veg biriyani",
+    "veg biryani",
+    "veg briyani",
+    "vegetable biryani",
+    "vegetable dum biryani",
+    "vej biryani"
+   ]
+  },
+  {
+   "id": "veg-fried-rice",
+   "name": "Veg Fried Rice",
+   "category": "rice",
+   "isVeg": true,
+   "items": 566,
+   "aliases": [
+    "fried rice",
+    "veg fried rise",
+    "veg fry rice",
+    "vegetable fried rice"
+   ]
+  },
+  {
+   "id": "veg-grilled-sandwich",
+   "name": "Veg Grilled Sandwich",
+   "category": "sandwich",
+   "isVeg": true,
+   "items": 164,
+   "aliases": [
+    "bombay sandwich",
+    "grilled sandwich",
+    "veg grill sandwich",
+    "veg sandwich",
+    "vegetable sandwich"
+   ]
+  },
+  {
+   "id": "veg-hakka-noodles",
+   "name": "Veg Hakka Noodles",
+   "category": "noodles",
+   "isVeg": true,
+   "items": 224,
+   "aliases": [
+    "chow mein",
+    "chowmein",
+    "hakka noodles",
+    "noodles",
+    "veg chowmein",
+    "veg noodles",
+    "vegetable noodles"
+   ]
+  },
+  {
+   "id": "veg-manchow-soup",
+   "name": "Veg Manchow Soup",
+   "category": "soup",
+   "isVeg": true,
+   "items": 14,
+   "aliases": [
+    "manchow",
+    "manchow soup",
+    "veg manchow"
+   ]
+  },
+  {
+   "id": "veg-manchurian",
+   "name": "Veg Manchurian",
+   "category": "starter",
+   "isVeg": true,
+   "items": 469,
+   "aliases": [
+    "manchurian",
+    "veg manchoorian",
+    "veg manchuria",
+    "veg manchurian dry",
+    "vegetable manchurian"
+   ]
+  },
+  {
+   "id": "veg-momos",
+   "name": "Veg Momos",
+   "category": "snack",
+   "isVeg": true,
+   "items": 40,
+   "aliases": [
+    "momo",
+    "momos",
+    "veg dumplings",
+    "veg momo",
+    "vegetable momos"
+   ]
+  },
+  {
+   "id": "veg-puff",
+   "name": "Veg Puff",
+   "category": "bakery",
+   "isVeg": true,
+   "items": 124,
+   "aliases": [
+    "aloo puff",
+    "veg patties",
+    "veg patty",
+    "veg puffs",
+    "vegetable puff"
+   ]
+  },
+  {
+   "id": "veg-pulao",
+   "name": "Veg Pulao",
+   "category": "rice",
+   "isVeg": true,
+   "items": 35,
+   "aliases": [
+    "pulaav",
+    "pulao",
+    "pulav",
+    "veg pulav",
+    "vegetable pulao"
+   ]
+  },
+  {
+   "id": "veg-quesadilla",
+   "name": "Veg Quesadilla",
+   "category": "mexican",
+   "isVeg": true,
+   "items": 4,
+   "aliases": [
+    "cheese quesadilla",
+    "veg quesadila",
+    "veg quesedilla"
+   ]
+  },
+  {
+   "id": "veg-rice-bowl",
+   "name": "Veg Rice Bowl",
+   "category": "rice",
+   "isVeg": true,
+   "items": 32,
+   "aliases": [
+    "rajma rice bowl",
+    "veg bowl",
+    "veg rice bowl meal"
+   ]
+  },
+  {
+   "id": "veg-roll",
+   "name": "Veg Roll",
+   "category": "roll",
+   "isVeg": true,
+   "items": 21,
+   "aliases": [
+    "veg frankie",
+    "veg kathi roll",
+    "veg wrap",
+    "vegetable roll"
+   ]
+  },
+  {
+   "id": "veg-spring-roll",
+   "name": "Veg Spring Roll",
+   "category": "starter",
+   "isVeg": true,
+   "items": 114,
+   "aliases": [
+    "spring roll",
+    "spring rolls",
+    "veg spring rolls",
+    "vegetable spring roll"
+   ]
+  },
+  {
+   "id": "veg-sub",
+   "name": "Veg Sub",
+   "category": "sandwich",
+   "isVeg": true,
+   "items": 11,
+   "aliases": [
+    "veg sub sandwich",
+    "veggie delight",
+    "veggie delite",
+    "veggie sub"
+   ]
+  },
+  {
+   "id": "veg-sushi",
+   "name": "Veg Sushi Roll",
+   "category": "starter",
+   "isVeg": true,
+   "items": 9,
+   "aliases": [
+    "avocado sushi",
+    "cucumber sushi",
+    "sushi",
+    "veg maki",
+    "veg sushi",
+    "veg sushi roll"
+   ]
+  },
+  {
+   "id": "veg-sweet-corn-soup",
+   "name": "Veg Sweet Corn Soup",
+   "category": "soup",
+   "isVeg": true,
+   "items": 119,
+   "aliases": [
+    "corn soup",
+    "sweet corn soup",
+    "sweetcorn soup",
+    "veg corn soup"
+   ]
+  },
+  {
+   "id": "veg-tacos",
+   "name": "Veg Tacos",
+   "category": "mexican",
+   "isVeg": true,
+   "items": 5,
+   "aliases": [
+    "bean tacos",
+    "crunchy taco",
+    "taco",
+    "tacos",
+    "veg taco"
+   ]
+  },
+  {
+   "id": "veggie-supreme-pizza",
+   "name": "Veggie Supreme Pizza",
+   "category": "pizza",
+   "isVeg": true,
+   "items": 40,
+   "aliases": [
+    "farmhouse pizza",
+    "veg loaded pizza",
+    "veg pizza",
+    "veg supreme pizza",
+    "vegetable pizza",
+    "veggie pizza",
+    "veggie supreme"
+   ]
+  },
+  {
+   "id": "watermelon-juice",
+   "name": "Watermelon Juice",
+   "category": "drink",
+   "isVeg": true,
+   "items": 15,
+   "aliases": [
+    "puchakaya juice",
+    "tarbooz juice",
+    "tarbuj juice",
+    "watermelon"
+   ]
+  }
+ ],
+ "total_items": 23784
+}

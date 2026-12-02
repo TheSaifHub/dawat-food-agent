@@ -40,8 +40,8 @@ Always `npx eas-cli@24.9.0 ...` (published 2026-10-02, 15 days old, so over your
 ## What to look at on the phone after installing
 Launcher icon (wordmark on navy, also check the round-mask shape), the splash (navy, wordmark and tagline), the app opening to Welcome with **only** "Continue with Google" (no "Local sign-in (dev only)"), the demo banner, and no gear/"Local data" badge. Report what you see; Claude acts on it.
 
-## Still open (yours to fill in)
-- **Map contact address** in the tile User-Agent (`mobile/src/lib/osm.ts`): `[fill in]`. Left as is; the tile policy asks for a real contact before a deployed build.
+## Still open (yours to supply)
+- ~~Map contact address~~ **Done (M8.6, 2026-12-02):** `saif.dawat.app@gmail.com` is in the tile User-Agent (`mobile/src/lib/osm.ts`), as the tile policy asks.
 - **`MAP_BASE_URL`** (`osm.ts`): kept as the placeholder `https://dawat-demo.example/` until the backend/site is deployed.
 - **Backend address** for the release profile (step 4).
 - Cannot be tested before 30 Oct: real Google sign-in, the Supabase-backed backend, and the SHA-1 registration.

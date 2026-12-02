@@ -11,8 +11,10 @@ export const LEAFLET_JS = `https://cdnjs.cloudflare.com/ajax/libs/leaflet/${LEAF
 
 /** The page's address for the WebView, so tile requests carry a Referer. Replace with the app's real address when deployed. */
 export const MAP_BASE_URL = 'https://dawat-demo.example/';
-/** Identifies this app to the tile server. Add a contact address when the app is deployed (the policy asks for one). */
-export const MAP_USER_AGENT = 'DawatDemoApp/0.1 (demo project, not affiliated with any restaurant)';
+/** The contact address in the User-Agent: the tile policy asks for a real way to reach whoever runs the app. (Saif, 2026-12-02) */
+export const MAP_CONTACT = 'saif.dawat.app@gmail.com';
+/** Identifies this app to the tile server (generic library defaults are blocked), with a real contact. */
+export const MAP_USER_AGENT = `DawatDemoApp/0.1 (demo project, not affiliated with any restaurant; contact: ${MAP_CONTACT})`;
 
 export type MapPoints = { from: { lat: number; lon: number }; to: { lat: number; lon: number }; rider: { lat: number; lon: number } | null };
 

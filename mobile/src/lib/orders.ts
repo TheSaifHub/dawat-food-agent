@@ -58,6 +58,42 @@ export function reachedAt(o: Track, status: OrderStatus): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 }
 
+/** Metres per degree of latitude (and of longitude at the equator). */
+const M_PER_DEG = 111_320;
+/** Closer than this, the restaurant and delivery dots (and their labels) would sit on top of each other. */
+export const MIN_MARKER_GAP_M = 60;
+
+/**
+ * DISPLAY ONLY. The restaurant and the delivery point can be (nearly) the same place, e.g. 0 km apart, and then their two
+ * markers sit exactly on top of each other. This moves the two markers apart, symmetrically along the line between them
+ * (west to east when they are on the very same spot), until they are MIN_MARKER_GAP_M apart. Nothing else uses the result:
+ * the server's positions, the distance and the rider's position are never changed, and points already far enough apart
+ * come back untouched.
+ */
+export function separateEndpoints(from: LatLon, to: LatLon, gap = MIN_MARKER_GAP_M): { from: LatLon; to: LatLon } {
+  const mPerLon = M_PER_DEG * Math.cos(((from.lat + to.lat) / 2) * (Math.PI / 180));
+  const dx = (to.lon - from.lon) * mPerLon; // metres east
+  const dy = (to.lat - from.lat) * M_PER_DEG; // metres north
+  const len = Math.hypot(dx, dy);
+  if (!(len < gap)) return { from, to }; // far enough apart (also true for NaN: leave odd input alone)
+  if (len < 1) {
+    // the same spot (or within a metre): spread them west to east, slightly rising, about their midpoint
+    const [ux, uy] = [0.96, 0.28];
+    const mid = { lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2 };
+    const h = gap / 2;
+    return {
+      from: { lat: mid.lat - (uy * h) / M_PER_DEG, lon: mid.lon - (ux * h) / mPerLon },
+      to: { lat: mid.lat + (uy * h) / M_PER_DEG, lon: mid.lon + (ux * h) / mPerLon },
+    };
+  }
+  const [ux, uy] = [dx / len, dy / len];
+  const push = (gap - len) / 2;
+  return {
+    from: { lat: from.lat - (uy * push) / M_PER_DEG, lon: from.lon - (ux * push) / mPerLon },
+    to: { lat: to.lat + (uy * push) / M_PER_DEG, lon: to.lon + (ux * push) / mPerLon },
+  };
+}
+
 /** Maps points into a w x h box (with padding) for the plain fallback map: x grows east, y grows south. */
 export function projectPoints(points: LatLon[], w: number, h: number, pad = 28): { x: number; y: number }[] {
   const lats = points.map((p) => p.lat);
