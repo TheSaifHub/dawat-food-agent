@@ -363,6 +363,20 @@ describe('how a turn can fail: only a real 401 signs the user out', () => {
     expect(mockStore.get(KEY)).toBe(TOKEN);
     expect(chatApi.messages.find((m) => m.role === 'notice')?.text).toMatch(/Can't reach Dawat/);
   });
+  test('a 401 whose renewal could not be done (offline) says "try again", keeps the user signed in and both tokens; never "sign in again"', async () => {
+    mockStore.set('dawat.refresh_token', 'ref-SECRET'); // a real sign-in; no Supabase settings here, so the renewal cannot be done
+    await mount();
+    failing(401, { detail: 'expired' });
+    await sendAndWait('hi');
+    expect(sessionApi.state.status).toBe('signedIn');
+    expect(mockStore.get(KEY)).toBe(TOKEN);
+    expect(mockStore.get('dawat.refresh_token')).toBe('ref-SECRET');
+    const notices = chatApi.messages.filter((m) => m.role === 'notice').map((m) => m.text);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatch(/Can't reach Dawat/);
+    expect(notices[0]).not.toMatch(/sign in again/i);
+    expect(chatApi.sending).toBe(false);
+  });
   test('a stream that ends with an error event shows its message; still signed in', async () => {
     await mount();
     nextTurn((s) => {

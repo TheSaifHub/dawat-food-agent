@@ -134,6 +134,7 @@ def test_the_server_starts_with_dev_routes_only_when_enabled():
     on = _import_main({"DAWAT_DEV_LOGIN": "1", "DATABASE_URL": LOCAL_DSN})
     assert on.returncode == 0, on.stderr
     assert "'/dev/auth/google'" in on.stdout and "'/dev/auth/seed-user'" in on.stdout
+    assert "'/dev/auth/phone/verify'" in on.stdout
     off = _import_main({"DATABASE_URL": LOCAL_DSN})
     assert off.returncode == 0, off.stderr
     assert "DEV_ROUTES []" in off.stdout
@@ -144,7 +145,8 @@ def test_the_server_starts_with_dev_routes_only_when_enabled():
 def test_this_test_process_has_no_dev_routes():
     assert not [p for p in main_app.openapi()["paths"] if p.startswith("/dev")]
     client = TestClient(main_app)
-    for method, path in (("post", "/dev/auth/google"), ("post", "/dev/auth/seed-user"), ("get", "/dev/auth/users")):
+    for method, path in (("post", "/dev/auth/google"), ("post", "/dev/auth/seed-user"), ("get", "/dev/auth/users"),
+                         ("get", "/dev/auth/phone/demo"), ("post", "/dev/auth/phone/start"), ("post", "/dev/auth/phone/verify")):
         assert getattr(client, method)(path).status_code == 404
 
 
@@ -281,6 +283,9 @@ def test_routes_mounted_by_mistake_answer_404_when_off(dev_client, monkeypatch):
     monkeypatch.delenv(devauth.FLAG)
     assert dev_client.post("/dev/auth/google").status_code == 404
     assert dev_client.get("/dev/auth/users").status_code == 404
+    assert dev_client.get("/dev/auth/phone/demo").status_code == 404
+    assert dev_client.post("/dev/auth/phone/start", json={"phone": "+919000000001"}).status_code == 404
+    assert dev_client.post("/dev/auth/phone/verify", json={"phone": "+919000000001", "code": "123456"}).status_code == 404
 
 
 # ── dev_server.py: what each mode passes to the server ─────────────────────────────────────────────────────────────
@@ -295,3 +300,58 @@ def test_dev_server_modes(monkeypatch):
     assert local[devauth.FLAG] == "1"
     dev_db_ok = is_local(local["DATABASE_URL"]) and conninfo_to_dict(local["DATABASE_URL"])["dbname"] == "dawat_dev"
     assert dev_db_ok                                          # a bare bool: a failure never prints the password
+
+
+# ── the fake mobile-number sign-in ─────────────────────────────────────────────────────────────────────────────────
+
+def test_phone_demo_pool_is_three_to_five_fictional_numbers_with_one_fixed_code(dev_client):
+    body = dev_client.get("/dev/auth/phone/demo").json()
+    assert 3 <= len(body["numbers"]) <= 5 and len(set(body["numbers"])) == len(body["numbers"])
+    assert all(n.startswith("+91") and len(n) == 13 for n in body["numbers"])
+    assert body["code"].isdigit() and len(body["code"]) == 6
+
+
+def test_phone_start_accepts_only_demo_numbers(dev_client):
+    pool = dev_client.get("/dev/auth/phone/demo").json()["numbers"]
+    assert dev_client.post("/dev/auth/phone/start", json={"phone": pool[0]}).json() == {"status": "sent"}
+    for bad in ("+919876543210", "9000000001", "+91900000000", "", " +919000000001"):
+        r = dev_client.post("/dev/auth/phone/start", json={"phone": bad})
+        assert r.status_code == 422 and "demo" in r.json()["detail"].lower(), bad
+    assert dev_client.post("/dev/auth/phone/start", json={"phone": pool[0], "x": 1}).status_code == 422
+
+
+def test_phone_verify_signs_in_a_nameless_account_the_backend_accepts(dev_client, db):
+    demo = dev_client.get("/dev/auth/phone/demo").json()
+    r = dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][0], "code": demo["code"]})
+    assert r.status_code == 200
+    body = r.json()
+    me = _me(db, body["access_token"])
+    assert me.status_code == 200 and me.json()["user_id"] == body["user_id"]
+    assert me.json()["name_confirmed"] is False and me.json()["account_name"] is None      # a phone has no name: ask for it
+    again = dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][0], "code": demo["code"]}).json()
+    assert again["user_id"] == body["user_id"]                                              # the same number, the same account
+    other = dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][1], "code": demo["code"]}).json()
+    assert other["user_id"] != body["user_id"]
+
+
+def test_phone_verify_refuses_a_wrong_code_or_a_non_demo_number_and_creates_nothing(dev_client, db):
+    demo = dev_client.get("/dev/auth/phone/demo").json()
+    before = db.execute("select count(*) as n from auth.users").fetchone()["n"]
+    wrong = dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][0], "code": "000000"})
+    assert wrong.status_code == 400 and "access_token" not in wrong.text
+    assert dev_client.post("/dev/auth/phone/verify", json={"phone": "+919876543210", "code": demo["code"]}).status_code == 422
+    assert dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][0], "code": ""}).status_code == 400
+    assert db.execute("select count(*) as n from auth.users").fetchone()["n"] == before
+
+
+def test_a_phone_user_cannot_skip_the_name(dev_client, db):
+    """No name in the token, so "keep it" (an empty body) is refused: the name is required at first login."""
+    demo = dev_client.get("/dev/auth/phone/demo").json()
+    token = dev_client.post("/dev/auth/phone/verify", json={"phone": demo["numbers"][2], "code": demo["code"]}).json()["access_token"]
+    _me(db, token)                                           # creates the profile row
+    c = TestClient(main_app)
+    h = {"Authorization": f"Bearer {token}"}
+    assert c.post("/me/name", json={}, headers=h).status_code == 422
+    assert c.get("/me", headers=h).json()["name_confirmed"] is False
+    ok = c.post("/me/name", json={"name": "Asha Rao"}, headers=h)
+    assert ok.status_code == 200 and c.get("/me", headers=h).json()["name_confirmed"] is True

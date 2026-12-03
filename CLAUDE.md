@@ -189,11 +189,12 @@ Goal: a reliable, safe, conversational agent on top of the tools.
 
 ### Phase 7 — Mobile App (iOS + Android)
 Goal: a polished native app in the Dawat design (`docs/design/mobile_flow_v2.png`), built in `mobile/` with Expo React Native, TypeScript and Expo Router.
-- **Ten screens:** Welcome/Login (Google only), Home, Dawat AI chat, Confirmation card, Restaurant menu, Cart, Payment (simulated), Order tracking, Orders, Profile. Bottom tab bar: Home, Dawat AI, Cart (badge), Orders, Profile.
+- **Ten screens:** Welcome/Login (Google, plus mobile number in demo mode; guests can browse without logging in), Home, Dawat AI chat, Confirmation card, Restaurant menu, Cart, Payment (simulated), Order tracking, Orders, Profile. Bottom tab bar: Home, Dawat AI, Cart (badge), Orders, Profile.
 - **Dawat AI chat** is a tab and is reachable from Home:
   - Chat and app share one backend cart; the cart tab and badge refresh after every cart-changing step.
   - A **"Dawat AI is thinking" panel** of live tool steps (from the SSE `step` events).
   - Plan options are selectable cards; confirmation cards come from the backend. **Card buttons send exactly "Yes" or "No" through the chat** (whatever the label says); they never call confirm or place-order directly.
+- **Guests (D-088):** Home, the restaurant list and menus work without login; Dawat AI, Cart, Orders and Profile show "Log in to continue"; "Add" opens the login screen and runs after login.
 - **Never faked:** the app sends no price, user id or `source`; totals come from the server; no ETAs, ratings or invented features. Design elements the backend lacks (Wallet, Payment methods, notification bell, favourite hearts, Cancelled status, "Online" presence) are left out or disabled and listed in `NEEDS_BACKEND.md`.
 - **Every screen:** demo banner; OpenStreetMap attribution on map screens; "Waking up Dawat AI…" for backend cold starts; loading and error states.
 - **Accessibility:** 44pt touch targets, `accessibilityLabel` on icon buttons, readable contrast, dynamic text sizes, safe areas, Android back button.

@@ -61,7 +61,8 @@ export type Cart = {
   confirmed_total?: number;
 };
 
-export type Outcome = { ok: true; message: string; qty?: number } | { ok: false; message: string };
+export type Outcome = { ok: true; message: string; qty?: number } | { ok: false; message: string; needsLogin?: true };
+export const LOGIN_TO_ADD = 'Log in to add dishes to your cart.';
 
 type ToolAnswer = { status: string; cart?: Cart; [k: string]: unknown };
 
@@ -78,6 +79,8 @@ export function sayWhy(result: ApiResult<ToolAnswer>, name?: string): string {
       return `${name ?? 'That dish'} isn't available right now.`;
     case 'branch_unavailable':
       return "This branch isn't taking orders right now.";
+    case 'too_many_restaurants':
+      return `One order can include dishes from at most ${body.max_restaurants ?? 3} restaurants.`;
     case 'qty_limit':
       return `At most ${body.max_qty} of one dish per order.`;
     case 'not_in_cart':
@@ -118,7 +121,7 @@ export type BrowseArea = { area_id: string; name: string };
 
 export type ConfirmOutcome = { ok: true; confirmedTotal: number | null } | { ok: false; message: string };
 
-type CartContext = {
+export type CartContext = {
   cart: Cart | null;
   /** True until the first load finishes. */
   loading: boolean;
@@ -201,8 +204,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const add = useCallback(
-    (itemId: string, branchId: string, name: string, browseArea?: BrowseArea | null): Promise<Outcome> =>
-      serial(async () => {
+    (itemId: string, branchId: string, name: string, browseArea?: BrowseArea | null): Promise<Outcome> => {
+      // A guest: no call is made at all; the screen opens log-in (lib/access.ts, Session 36).
+      if (userId === null) return Promise.resolve({ ok: false, message: LOGIN_TO_ADD, needsLogin: true } as Outcome);
+      return serial(async () => {
         const wasEmpty = countItems(cartRef.current) === 0;
         let areaFailed = false;
         // The first dish in a cart delivers to the area being browsed, not to whatever the backend would default to
@@ -227,8 +232,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (areaFailed) return { ok: true, message: `Added ${name}, but we could not set delivery to ${browseArea?.name}. Check the cart.` } as Outcome;
         const qty = qtyInCart(cartRef.current, itemId, branchId);
         return { ok: true, message: qty > 1 ? `Added ${name} (${qty} in cart).` : `Added ${name} to your cart.`, qty } as Outcome;
-      }),
-    [call, refresh, serial],
+      });
+    },
+    [call, refresh, serial, userId],
   );
 
   const remove = useCallback(

@@ -16,6 +16,7 @@ import { useCart, type Unavailable } from '@/lib/cart';
 import { useArea } from '@/lib/area';
 import { useSession } from '@/lib/session';
 import { MIN_TARGET, colors } from '@/theme/tokens';
+import { forAccount } from '@/components/LoginRequired';
 
 type Address = { address_id: string; label: string; line1: string; area: string; is_default: boolean };
 
@@ -25,7 +26,7 @@ const REASON: Record<Unavailable['reason'], string> = {
   too_far: 'Too far from your delivery point.',
 };
 
-export default function CartScreen() {
+function CartScreen() {
   const router = useRouter();
   const { request } = useSession();
   const { cart, loading, loadError, refresh, add, remove, setDelivery } = useCart();
@@ -199,3 +200,5 @@ export default function CartScreen() {
     </Screen>
   );
 }
+
+export default forAccount(CartScreen, 'cart', 'Log in to see your cart and place an order.');

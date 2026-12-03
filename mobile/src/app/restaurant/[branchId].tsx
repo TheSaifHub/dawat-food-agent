@@ -17,6 +17,7 @@ import { useArea } from '@/lib/area';
 import { useLoad } from '@/lib/browse';
 import { qtyInCart, useCart } from '@/lib/cart';
 import { haptic } from '@/lib/haptics';
+import { usePending } from '@/lib/pending';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type BranchData = {
@@ -25,7 +26,7 @@ type BranchData = {
   other_branches: { branch_id: string; label: string; area: string }[];
   free_delivery_from: number;
   max_delivery_km: number;
-  delivery?: { status: string; distance_km?: number; delivery_fee?: number; message?: string };
+  delivery?: { status: string; area?: { name: string }; distance_km?: number; delivery_fee?: number; message?: string };
 };
 type MenuData = { items: MenuItem[] };
 
@@ -39,6 +40,7 @@ export default function RestaurantPage() {
   const { cart, add, remove, refresh } = useCart();
   const insets = useSafeAreaInsets();
   const { toast, show, hide } = useToast();
+  const { setPending } = usePending();
   const pull = usePullRefresh(() => {
     info.reload();
     menu.reload();
@@ -60,6 +62,11 @@ export default function RestaurantPage() {
     setBusy(item.item_id);
     const r = kind === 'add' ? await add(item.item_id, String(branchId), item.name, area ?? null) : await remove(item.item_id, String(branchId), 1);
     setBusy(null);
+    if (!r.ok && r.needsLogin) {
+      // a guest: remember the dish, ask them to log in (no toast, no haptic); it is added when they are back
+      setPending({ kind: 'add', itemId: item.item_id, branchId: String(branchId), name: item.name, area: area ?? null });
+      return router.push('/welcome');
+    }
     show(r.message, !r.ok);
     if (kind === 'add') haptic(r.ok ? 'add' : 'failure'); // removing a dish (minus) is silent
   }
@@ -159,6 +166,14 @@ function Header({ data }: { data: BranchData }) {
       ) : null}
       {d?.status === 'ok' && d.delivery_fee !== undefined ? (
         <Tile fill="sky" title={`${d.distance_km} km away · Delivery ₹${d.delivery_fee}`} subtitle={`Free delivery on food from ₹${data.free_delivery_from}. We deliver up to ${data.max_delivery_km} km.`} />
+      ) : d?.status === 'too_far' ? (
+        <AppText variant="caption" color={colors.muted}>
+          {`${d.distance_km} km from ${d.area?.name ?? 'your delivery area'}, beyond Dawat's ${data.max_delivery_km} km delivery range.`}
+        </AppText>
+      ) : d ? (
+        <AppText variant="caption" color={colors.muted}>
+          {d.message ?? 'Delivery details are not available for this area.'}
+        </AppText>
       ) : (
         <AppText variant="caption" color={colors.muted}>
           Pick a delivery area on Home to see the distance and delivery fee.

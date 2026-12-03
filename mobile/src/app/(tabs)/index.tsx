@@ -14,6 +14,7 @@ import { useCart } from '@/lib/cart';
 import { FadeIn } from '@/components/FadeIn';
 import { ErrorBox, Loading } from '@/components/LoadState';
 import { OsmCredit } from '@/components/OsmCredit';
+import { greeting } from '@/lib/greeting';
 import { useSession } from '@/lib/session';
 import { useArea } from '@/lib/area';
 import { homePath, useLoad, type HomeData } from '@/lib/browse';
@@ -28,7 +29,6 @@ export default function Home() {
   const [picking, setPicking] = useState(false);
   const [pull, setPull] = useState(0);
   const { refresh: refreshCart } = useCart();
-  const first = state.status === 'signedIn' ? state.me.display_name.split(' ')[0] : '';
   const open = (params: Record<string, string> = {}) => router.push({ pathname: '/restaurants', params });
 
   return (
@@ -41,7 +41,7 @@ export default function Home() {
     >
       <Wordmark />
       <AppText variant="display" weight={800} accessibilityRole="header">
-        {first ? `Hi, ${first}` : 'Hi'}
+        {greeting(state)}
       </AppText>
       <Pressable
         accessibilityRole="button"

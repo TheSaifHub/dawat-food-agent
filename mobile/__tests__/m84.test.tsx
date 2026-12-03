@@ -31,6 +31,8 @@ jest.mock('@/lib/browse', () => ({
 const ITEM = { item_id: 'i1', name: 'Idli', price: 70, is_veg: true, spice_level: 0, serves: 1, category: 'tiffin', course: 'main' };
 const CARTOK = (over: object = {}) => ({ status: 'ok', grand_total: 4242, branches: [], unavailable: [], ...over });
 const freshCart = () => ({ cart: null, itemCount: 0, add: jest.fn(), remove: jest.fn(), refresh: jest.fn(async () => {}) });
+jest.mock('@/lib/pending', () => ({ usePending: () => ({ pending: null, setPending: jest.fn(), clearPending: jest.fn() }) }));
+
 const wrap = (ui: React.ReactElement) => (
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>{ui}</SafeAreaProvider>
 );

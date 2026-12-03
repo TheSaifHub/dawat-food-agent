@@ -11,7 +11,7 @@ from app.agent.tools import tool_schemas
 
 def test_the_current_prompt_loads_with_its_version():
     text, version = system_prompt()
-    assert version == CURRENT == "v6" and text.startswith("You are Dawat AI")
+    assert version == CURRENT == "v7" and text.startswith("You are Dawat AI")
 
 
 def test_an_unknown_version_is_refused():

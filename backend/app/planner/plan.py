@@ -251,6 +251,12 @@ def apply_saved_diet(conn: Connection, req: MealRequest, user_id, diet=...) -> t
                             "plan has a vegetarian main for them. Tell the user this in one short line."}
 
 
+# What a client without cards (the MCP server) is told to do with the plans. Dawat AI's chat replaces this sentence with
+# agent/loop.py CARD_PLANS_NOTE, because the app shows every plan as a card (prompt v7, D-089): a test checks the swap.
+SHOW_PLANS_NOTE = ("Show these plans as options, with each total exactly as given, and copy each plan's "
+                   "diet_note line under it word for word; never change an item, a quantity or a price.")
+
+
 def plan_meal(conn: Connection, request, user_id=None, diet=...) -> dict:
     req, err = parse_request(request)
     if err:
@@ -292,8 +298,7 @@ def _ok(req: MealRequest, picked, radius: float, base: dict, ctx: _Ctx) -> dict:
     plans = [plan_json(req, role, s, result, base["delivery"]) for role, s, result in picked]
     return {"status": "ok", **base, "radius_km": radius, "plans": plans,
             "planner": {"refused_by_checker": ctx.refused},
-            "message": ("Show these plans as options, with each total exactly as given, and copy each plan's "
-                        "diet_note line under it word for word; never change an item, a quantity or a price. " + ("Only %d genuinely different plan%s fit. " % (
+            "message": (SHOW_PLANS_NOTE + " " + ("Only %d genuinely different plan%s fit. " % (
                             len(plans), "" if len(plans) == 1 else "s") if len(plans) < WANTED else "") +
                         "When the user picks one, call add_plan_to_cart with the same request and its plan_id.")}
 

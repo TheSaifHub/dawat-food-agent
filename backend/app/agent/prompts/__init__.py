@@ -7,7 +7,7 @@ run whose traces matter (evals, the demo). Change the prompt by adding system_v2
 from functools import cache
 from pathlib import Path
 
-CURRENT = "v6"
+CURRENT = "v7"
 _DIR = Path(__file__).parent
 
 

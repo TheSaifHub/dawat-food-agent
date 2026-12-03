@@ -1047,3 +1047,21 @@ From the case file: 64 cases and 114 turns, times about 2.2 requests per turn, a
 
 **Q: Why decide the prompt before running the evals?**
 An eval measures one prompt version. If the prompt changes afterwards, the numbers describe a prompt nobody ships. So prompt v7 is a blocker for the first live eval day.
+
+**Q: How do refresh tokens work in the app, and why only after a real 401?**
+Supabase rotates refresh tokens, so every refresh invalidates the old one. Two parallel refreshes would race and sign the user out. So refresh is single-flight (one shared promise), happens only after a real 401, and the call is retried once. A stale 401 (another call already renewed the token) retries with the new token without refreshing again. Only a reject (400/401/403) signs out; offline, 409, 429, 5xx or an unreadable answer keep the user signed in. A late answer after sign-out is ignored. 32 tests and 16 of 16 planted bugs back this.
+
+**Q: Why does the chat say "Can't reach Dawat" instead of "sign in again" when renewal fails offline?**
+Because being offline is not being rejected. The first version treated every failed renewal as a sign-in problem, and the chat showed nothing at all. Now the stream path gets an offline result, the user stays signed in and both tokens are kept.
+
+**Q: How do you offer phone login with a Rs 0 budget, and keep it honest?**
+Demo mode: a fixed pool of 4 fictional numbers and one fixed code, clearly labelled "Demo" with "no SMS is sent". Locally it runs on a dev-only fake behind the same five locks as the dev login; the provider is swappable, so Supabase test numbers can replace it at deploy. The release scan fails if the phone option appears in a release bundle, and I proved it fails by putting the button in the release path on purpose.
+
+**Q: Why is a name required at first phone login, and where is it enforced?**
+A phone account has no name from Google. The UI keeps the button disabled while the name is empty, and the backend independently refuses an empty "keep it" (422), so skipping the UI cannot skip the rule.
+
+**Q: What bug did the double-tap test find?**
+Three taps on Send code in one frame sent three codes: state is stale within a frame. A ref guard fixes it, released in `finally` so a provider that throws cannot leave the buttons dead.
+
+**Q: A mutation survived. Is that a failure?**
+Not always. Of 23 mobile planted bugs 20 were caught; the 3 survivors are equivalent mutants (the number box cannot change while a code is pending, and the code is cleared in two places), so no test can tell them apart. The backend phone fake caught 9 of 9.

@@ -43,6 +43,7 @@ from app.tools import cart as cart_tools
 from app.tools.payments import ATTEMPT_TTL_MINUTES
 from app.tools.preferences import saved_diet
 from app.agent.tools import ToolContext, run_tool, tool_schemas
+from app.planner.plan import SHOW_PLANS_NOTE
 
 log = logging.getLogger("dawat.agent")
 
@@ -177,6 +178,19 @@ def _payment_pending_reply(payment: dict) -> str:
 CANCELLED_MESSAGE = "Stopped. Nothing more was done."
 CANCELLED_WITH_CART = "Stopped. What was already added is in your cart; nothing more was done."
 NOT_RUN_CANCELLED = '{"status":"not_run","message":"Cancelled before this ran."}'
+# The app shows every plan as a card, so the chat is told not to repeat the cards (prompt v7, D-089). The MCP server has no
+# cards and keeps the planner's own sentence (SHOW_PLANS_NOTE).
+CARD_PLANS_NOTE = ("The app shows these plans as cards under your reply, with every item, total and diet_note. "
+                   "Say in ONE short line how the plans differ; never repeat their items, prices or diet_note, "
+                   "and never change an item, a quantity or a price.")
+
+
+def for_chat(name: str, result: dict) -> dict:
+    """What the chat model is told about a tool result: plan_meal's 'show the plans' sentence becomes the card sentence."""
+    msg = result.get("message")
+    if name == "plan_meal" and result.get("status") == "ok" and isinstance(msg, str) and SHOW_PLANS_NOTE in msg:
+        return {**result, "message": msg.replace(SHOW_PLANS_NOTE, CARD_PLANS_NOTE, 1)}
+    return result
 
 
 def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: uuid.UUID | None, *,
@@ -264,6 +278,7 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 continue
             calls_made += 1
             result, error, ms = _run_one(conn, call, ctx)
+            result = for_chat(call["name"], result)
             ok = error is None and result.get("status") not in ("invalid_arguments", "unknown_tool", "tool_error")
             if call["name"] == "add_plan_to_cart" and result.get("status") in REPLACE_REFUSED:
                 locked = True                                  # fix 4 (D-044): no cart changes for the rest of the turn

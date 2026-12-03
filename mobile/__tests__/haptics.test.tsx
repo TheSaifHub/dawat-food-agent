@@ -25,6 +25,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ branchId: 'b1' }),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, []), // eslint-disable-line @typescript-eslint/no-require-imports
 }));
+const mockSetPending = jest.fn();
+jest.mock('@/lib/pending', () => ({ usePending: () => ({ pending: null, setPending: (p: unknown) => mockSetPending(p), clearPending: jest.fn() }) }));
 let mockCart: { cart: unknown; itemCount: number; loading: boolean; add: jest.Mock; remove: jest.Mock; refresh: jest.Mock };
 jest.mock('@/lib/cart', () => ({ ...jest.requireActual('@/lib/cart'), useCart: () => mockCart }));
 jest.mock('@/lib/area', () => ({ useArea: () => ({ area: { area_id: 'madhapur', name: 'Madhapur' } }) }));
@@ -143,6 +145,17 @@ describe('add to cart on the menu', () => {
     await act(async () => {});
     expect(H.impactAsync).toHaveBeenCalledTimes(1);
     expect(H.impactAsync).toHaveBeenCalledWith('light');
+    expect(H.notificationAsync).not.toHaveBeenCalled();
+  });
+  test('a guest tapping Add is sent to log-in: no haptic, no message', async () => {
+    mockCart.add.mockResolvedValue({ ok: false, message: 'Log in to add dishes to your cart.', needsLogin: true });
+    await open();
+    await fireEvent.press(screen.getByLabelText('Add Idli'));
+    await act(async () => {});
+    expect(mockRouter.push).toHaveBeenCalledWith('/welcome');
+    // the dish is remembered, in the browsed area, to be added after login
+    expect(mockSetPending).toHaveBeenCalledWith({ kind: 'add', itemId: 'i1', branchId: 'b1', name: 'Idli', area: { area_id: 'madhapur', name: 'Madhapur' } });
+    expect(H.impactAsync).not.toHaveBeenCalled();
     expect(H.notificationAsync).not.toHaveBeenCalled();
   });
   test('a refused add gives the error haptic, not the add one', async () => {

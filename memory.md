@@ -1443,3 +1443,34 @@ Start: 2026-12-02 08:43 IST (the time of this conversation's first message; the 
 9. Backend, Metro and adb forwards are stopped; font scale is 1.0.
 
 **Mistakes noted:** a mutation script rewrote line endings (files restored byte for byte, then a newline-safe helper); a shell heredoc with quotes failed and a stray `git status` was blocked by the guard (never ran); my first walkthrough claimed a map on the menu that never existed.
+
+## Session 36 (2026-12-03): guest browsing (D-088 to D-091), refresh tokens (D-092), phone login on a local fake (D-093), C4 phone check
+Start: 2026-12-03 (the clock was not read at `start`; the early part of the session was summarised when the context filled). End: 2026-12-03 evening, after the C4 phone check at about 17:55 to 17:58 on the phone and the full backend suite.
+
+**Done**
+- **Guests (D-088, applied as drafted; D-089 to D-091):** Home, the restaurant list and menus work without login; Dawat AI, Cart, Orders and Profile show "Log in to continue"; Add opens the login screen and runs after login; the name modal sits over the current screen. CLAUDE.md updated (the "Ten screens" line and a "Guests (D-088)" line). Guest greeting is "Hi there".
+- **Phone check of steps 1-7 (adb, zero chat turns):** found the "Other branches" chip dropping the picked area (root-caused from the backend log first, then fixed: per-status delivery line; 4 tests; 6 of 7 planted bugs caught, 1 equivalent). Double `GET /cart` after login was reproduced and explained, and backlogged (the fix sits in the cart write queue and could show a stale cart).
+- **Refresh tokens (D-092):** refresh only after a real 401, single-flight (Supabase rotates tokens), stale 401 retries with the already-renewed token, a rejected refresh (400/401/403) signs out, offline/409/429/5xx/unreadable keeps the user in, a late answer after sign-out is ignored. 32 tests, 16 of 16 planted bugs caught. Follow-up: when renewal fails because the user is offline the chat now says "Can't reach Dawat right now. Check your connection and try again." (it used to show nothing); 1 test, 4 of 4 mutants caught.
+- **C4 phone login on a local fake (D-093):** backend `/dev/auth/phone/demo|start|verify` behind the five dev locks (4 fictional numbers, one fixed code 123456, a phone account has no name; the backend refuses an empty name, 422); app `PhoneLogin` (number step, code step, "Demo" pill, "no SMS is sent", one hint number), name required at first login. A triple-tap sent three codes until a ref guard was added. The release scan now also fails on the phone option, and was proven to fail when the button was put in the release path on purpose. 61 mobile tests, 5 backend tests; planted bugs 20 of 23 on mobile (3 equivalent) and 9 of 9 on the backend.
+- **C4 phone check (adb, local, loopback, zero chat turns): PASS.** Guest, KFC menu, Add, login screen, tapped the hint, wrong code 000000 (error shown, stayed on the code step, box cleared), 123456, empty name modal with a disabled button, "Saif Test", back on the same menu with the dish added (cart badge 1), Profile showed the name, sign out, guest again.
+- **Full backend suite:** 2528 passed, 1 deselected, 8 min 14 s.
+- **Final checks of the mobile side (before the phone check):** Jest 758 passed in 36 suites; tsc, lint and the release scan clean.
+- Memory note saved: never put a git command in any command (it happened three times this session; a hook blocked each, nothing ran).
+
+**Decided**
+- D-088 to D-093 in DECISIONS.md. Phone sign-in is demo mode only (a fixed pool and one code); the provider is swappable (local fake now, Supabase test numbers at C5). Real Google and phone checks wait for deploy.
+
+**Found, not fixed (docs/backlog.md)**
+- Profile says "Signed in with Google" for a phone account (fixed text; needs a wording decision).
+- Home looks blank after sign-out if it was scrolled down (kept scroll offset; cosmetic; a swipe down fixes it).
+- Half-height bottom-sheet login (polish); double `GET /cart` after login.
+
+**Open / pending for Saif**
+1. Next module in the agreed order: C8 (backend tests and docs). C5 (live Supabase phone check, and whether it needs a paid SMS provider) and C6 (native Google) wait for deploy.
+2. Wording for the Profile sign-in line; whether to fix the blank-Home scroll now.
+3. Still open from Session 35: prompt v7 / eval days, `_archive/` clean-up, README, demo video script, deploy and APK last.
+4. Backend, Metro and adb forwards are stopped (`adb reverse --list` empty).
+
+**Mistakes noted:** three stray `git status` appends (blocked by the hook); PowerShell redirect corrupted a PNG (pull the file with adb instead); a screenshot read outside the working folder was refused (copied into the scratchpad).
+
+**Session closed:** Saif typed `end` at the close of 2026-12-03 (Session 36). All three end files are written; nothing is running (backend, Metro, adb forwards stopped).

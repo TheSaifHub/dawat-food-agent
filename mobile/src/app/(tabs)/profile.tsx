@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
@@ -24,10 +25,11 @@ import {
   type Prefs,
 } from '@/lib/account';
 import { colors } from '@/theme/tokens';
+import { forAccount } from '@/components/LoginRequired';
 
 type Answer = { status?: string; message?: string };
 
-export default function Profile() {
+function Profile() {
   const { state, signOut, request } = useSession();
   const [busy, setBusy] = useState(false);
   const prefs = useUserLoad<Prefs>('/me/preferences', ['ok']);
@@ -127,6 +129,7 @@ export default function Profile() {
         onPress={async () => {
           setBusy(true);
           await signOut();
+          router.navigate('/'); // a signed-out visitor is a guest: back to Home, not to a log-in wall
         }}
       />
     </Screen>
@@ -201,3 +204,5 @@ function PrefRow({ prefKey, saved, change }: { prefKey: PrefKey; saved: Pref | u
     </Card>
   );
 }
+
+export default forAccount(Profile, 'profile', 'Log in to see your profile, your saved preferences and your name.');

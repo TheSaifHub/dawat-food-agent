@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/lib/session';
+import { PendingProvider } from '@/lib/pending';
 
 // No @types/node in this project: the two Node modules are loaded with require, and the globals are declared.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -19,6 +20,9 @@ jest.mock('expo-secure-store', () => ({
     mockStore.delete(k);
   }),
 }));
+
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ router: { canGoBack: () => true, back: () => mockBack(), replace: jest.fn(), push: jest.fn() } }));
 
 const KEY = 'dawat.access_token';
 const ME = { user_id: 'u1', display_name: 'Local Tester', is_demo: false, name_confirmed: false, account_name: 'Google Person' };
@@ -41,7 +45,9 @@ beforeEach(() => {
 
 const wrap = (ui: React.ReactElement) => (
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-    <SessionProvider>{ui}</SessionProvider>
+    <SessionProvider>
+      <PendingProvider>{ui}</PendingProvider>
+    </SessionProvider>
   </SafeAreaProvider>
 );
 
@@ -64,7 +70,7 @@ afterEach(() => {
 // load; the tests that failed were always the first in their file to load a screen).
 beforeAll(() => {
   require('@/app/welcome'); // eslint-disable-line @typescript-eslint/no-require-imports
-  require('@/app/confirm-name'); // eslint-disable-line @typescript-eslint/no-require-imports
+  require('@/components/ConfirmNameForm'); // eslint-disable-line @typescript-eslint/no-require-imports
 }, 180_000);
 
 describe('Welcome and the dev-login gate', () => {
@@ -122,6 +128,7 @@ describe('Welcome and the dev-login gate', () => {
     await fireEvent.press(screen.getByText('New fake user (dev only)'));
     await waitFor(() => expect(mockStore.get(KEY)).toBe('grant-1'));
     expect(calls.find((c) => c.path === '/dev/auth/google')).toEqual({ path: '/dev/auth/google', method: 'POST', body: { new_user: true } });
+    await waitFor(() => expect(mockBack).toHaveBeenCalled()); // the log-in sheet closes itself once signed in
 
     calls.length = 0;
     await fireEvent.press(screen.getByText('Local sign-in (dev only)'));
@@ -142,8 +149,8 @@ describe('Confirm your name screen', () => {
   async function open(me = ME) {
     mockStore.set(KEY, 'stored-value');
     answers['/me'] = { status: 200, body: me };
-    const ConfirmName = require('@/app/confirm-name').default;
-    // As in the app, the screen is only shown once the profile is loaded (see Gate in src/app/_layout.tsx).
+    const ConfirmName = require('@/components/ConfirmNameForm').ConfirmNameForm;
+    // As in the app, the form is only shown once the profile is loaded (see Gate in src/app/_layout.tsx).
     const { useSession } = require('@/lib/session');
     function Ready() {
       return useSession().state.status === 'signedIn' ? <ConfirmName /> : null;

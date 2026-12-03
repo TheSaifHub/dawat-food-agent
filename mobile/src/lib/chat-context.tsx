@@ -11,8 +11,9 @@
 //    already running can still finish, so the cart is read again now and twice more shortly after.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CART_TOOLS, MAX_MESSAGE_CHARS, sendChat, type Card, type ChatHandlers, type PlanOption, type Reply, type Step } from './chat';
+import { CART_TOOLS, MAX_MESSAGE_CHARS, sendChat, type Card, type ChatFailure, type ChatHandlers, type PlanOption, type Reply, type Step } from './chat';
 import { useCart } from './cart';
+import { MESSAGES } from './api';
 import { useSession } from './session';
 
 export type ChatMessage =
@@ -161,6 +162,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const failure = await withToken(
         (token) => sendChat(text, conversation.current, token, handlers, ctl.signal),
         (f) => f?.kind === 'sign_in',
+        // The sign-in could not be renewed because we are offline: say so (a 'sign_in' failure would show nothing at all).
+        (): ChatFailure => ({ kind: 'failed', message: MESSAGES.network }),
       );
       if (!alive()) return; // stopped, or the user changed: whoever did that already tidied up
       endTurn();

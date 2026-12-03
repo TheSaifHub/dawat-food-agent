@@ -7,7 +7,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { PhoneLogin } from './PhoneLogin';
 import { api } from '@/lib/api';
+import { devPhoneAuth } from '@/lib/devPhoneAuth';
 import { useSession } from '@/lib/session';
 import { colors } from '@/theme/tokens';
 
@@ -70,6 +72,7 @@ export function DevLoginPanel() {
         disabled={busy !== null}
         accessibilityLabel="Sign in as a seeded demo user with a saved address. Dev only."
       />
+      <PhoneLogin provider={devPhoneAuth} />
       {error ? (
         <AppText variant="caption" color={colors.ink} accessibilityLiveRegion="polite">
           {error}

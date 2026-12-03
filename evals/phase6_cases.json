@@ -1451,11 +1451,7 @@
       "tools": [
        "view_cart"
       ],
-      "reply_has_all": [
-       "Bawarchi",
-       "Annapurna",
-       "total"
-      ],
+      "no_numbers": true,
       "orders": 0
      }
     }

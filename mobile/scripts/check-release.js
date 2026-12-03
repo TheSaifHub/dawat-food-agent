@@ -6,7 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only)', 'New fake user', 'DevLoginPanel'];
+const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only)', 'New fake user', 'DevLoginPanel',
+  // D-088: until a real phone provider is verified at deploy (C5), a release build must not offer the phone option at all.
+  'Continue with mobile number', 'phone/verify'];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
 
 const r = spawnSync('npx', ['expo', 'export', '--platform', 'android', '--output-dir', out], {

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession, type Session } from '@/lib/session';
+import { PendingProvider } from '@/lib/pending';
 import { ORDERS_LIMIT, PREF_KEYS, PREF_OPTIONS, orderGroups, orderHref, orderRows, placedLabel, prefBody, prefPath, statusLabel, type History } from '@/lib/account';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -18,6 +19,7 @@ jest.mock('expo-secure-store', () => ({
 const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  router: mockRouter,
   useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]), // eslint-disable-line @typescript-eslint/no-require-imports
 }));
 
@@ -95,8 +97,10 @@ beforeEach(() => {
 const wrap = (ui: React.ReactElement) => (
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
     <SessionProvider>
-      <Probe />
-      {ui}
+      <PendingProvider>
+        <Probe />
+        {ui}
+      </PendingProvider>
     </SessionProvider>
   </SafeAreaProvider>
 );
@@ -556,6 +560,7 @@ describe('the Profile tab', () => {
     await render(wrap(<S />));
     fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(session.state.status).toBe('signedOut'));
+    await waitFor(() => expect(mockRouter.navigate).toHaveBeenCalledWith('/')); // a signed-out visitor is a guest: Home, not a log-in wall
   });
 });
 

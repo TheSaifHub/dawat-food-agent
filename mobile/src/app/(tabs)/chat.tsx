@@ -12,8 +12,9 @@ import { useCart } from '@/lib/cart';
 import { MAX_MESSAGE_CHARS } from '@/lib/chat';
 import { CHAT_PROMPTS } from '@/lib/prompts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
+import { forAccount } from '@/components/LoginRequired';
 
-export default function ChatScreen() {
+function ChatScreen() {
   const { messages, sending, slow, liveSteps, send, stop, actionableId } = useChat();
   const { refresh } = useCart();
   const router = useRouter();
@@ -145,3 +146,5 @@ export default function ChatScreen() {
     </Screen>
   );
 }
+
+export default forAccount(ChatScreen, 'chat', 'Log in to chat with Dawat AI. Nothing is ordered until you say yes.');

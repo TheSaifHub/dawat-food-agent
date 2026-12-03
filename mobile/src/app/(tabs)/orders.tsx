@@ -12,9 +12,10 @@ import { Card, rupees } from '@/components/BillParts';
 import { ORDERS_LIMIT, orderGroups, orderHref, placedLabel, statusLabel, type History, type OrderRow } from '@/lib/account';
 import { useUserLoad } from '@/lib/userload';
 import { MIN_TARGET, colors } from '@/theme/tokens';
+import { forAccount } from '@/components/LoginRequired';
 
 /** The signed-in user's orders, newest first, as the server recorded them. Totals and statuses are the server's. */
-export default function Orders() {
+function Orders() {
   const router = useRouter();
   const load = useUserLoad<History>(`/orders?limit=${ORDERS_LIMIT}`);
   const groups = load.status === 'ok' ? orderGroups(load.data) : [];
@@ -102,3 +103,5 @@ function OrderCard({ order, onOpen }: { order: OrderRow; onOpen: () => void }) {
     </Pressable>
   );
 }
+
+export default forAccount(Orders, 'orders', 'Log in to see your orders and track them.');
