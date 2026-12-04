@@ -23,6 +23,12 @@ export type Me = {
   is_demo: boolean;
   name_confirmed: boolean;
   account_name: string | null;
+  /** How this account signed in, from the server's verified token: absent or null means unknown, so say nothing. */
+  sign_in?: 'google' | 'phone' | 'email' | null;
+  /** '+91 ••••• 00001' for a phone sign-in. The full number is never sent to or shown by the app. */
+  phone_masked?: string | null;
+  /** 'a•••@gmail.com' for an email sign-in. The full address is never sent to or shown by the app. */
+  email_masked?: string | null;
 };
 
 export type SessionState =

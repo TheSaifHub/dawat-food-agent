@@ -1474,3 +1474,40 @@ Start: 2026-12-03 (the clock was not read at `start`; the early part of the sess
 **Mistakes noted:** three stray `git status` appends (blocked by the hook); PowerShell redirect corrupted a PNG (pull the file with adb instead); a screenshot read outside the working folder was refused (copied into the scratchpad).
 
 **Session closed:** Saif typed `end` at the close of 2026-12-03 (Session 36). All three end files are written; nothing is running (backend, Metro, adb forwards stopped).
+
+
+---
+## Session 37 (2026-12-04)
+Start: 2026-12-04 (clock not read at `start`). End: not yet.
+
+### Correction to Session 36 entry (verified from files, 2026-12-04; the old entry is left unchanged as history)
+- **Prompt v7 was applied in Session 36.** `backend/app/agent/prompts/__init__.py` has `CURRENT = "v7"` and `system_v7.md` exists. DECISIONS.md **D-089** records it: v7 differs from v6 in exactly three lines (24, 33, 43), the chat text is one short line and never repeats the card; `plan.py` keeps `SHOW_PLANS_NOTE` and `agent/loop.py` swaps in `CARD_PLANS_NOTE` on the chat path only (MCP unchanged); prompt plus tools = 4,343 tokens against the 4,350 cap; 12 of 12 planted bugs caught; one eval check changed (`evals/CASE_CHANGES.md`, 2026-12-03). **Honest limit in D-089:** v7 has not run against a real model yet. Saif's rule: if live evals show v7 still repeats card contents, the fix moves into code, not more prompt wording.
+- **Wrong in the Session 36 entry:** (1) it says "D-088 to D-091" are the guest work; D-089 is prompt v7, and guests are D-088, D-090 (area) and D-091 (log-in sheet). The v7 work is not mentioned at all. (2) Its "Open" item 3 lists "prompt v7 / eval days" as still open and my Session 37 `start` summary repeated that; the v7 decision is done, only the live eval run is open.
+- **Also stale:** `docs/backlog.md` lines 143-149 still call v7 "a BLOCKER to decide" and say the prompt is unchanged. Not edited yet (needs Saif's go; it is a history-style doc).
+- **M8 is NOT signed off.** No sign-off appears in memory.md, DECISIONS.md or the backlog. `docs/backlog.md` line 133 still lists M8.5 (on-phone checks) and M8.8 (close-out) as open. D-089 says the v6 repetition was "seen on the Samsung in M8.5", so some M8.5 phone checking happened in Session 36, but nothing records it as finished, and the backlog was not updated. M8.6 and M8.7 are done (Sessions 34 and 35).
+- **Numbers:** the Session 36 entry records the backend suite as 2,528. "2,523 after v7" appears nowhere in the files. It fits D-093 (5 new backend tests: 2,523 + 5 = 2,528), but that is an inference, not a recorded fact.
+- **Checked and consistent:** D-090 to D-093 match the entry (refresh tokens, phone demo login, planted-bug counts 16/16, 20 of 23 with 3 equivalent, 9/9; mobile 758 passed in 36 suites matches D-093). The two C4 findings (Profile "Signed in with Google", blank Home after sign-out) are in `docs/backlog.md` lines 174-175 as the entry says.
+
+- **Update (Saif, 2026-12-04): M8 WAS completed and signed off on 2026-12-03** (Session 36 morning), only not recorded. Checked read-only in the local `dawat_dev` database: orders **DW1037** (Hi-Tech Bawarchi, Rs 387) and **DW1038** (Kritunga, Rs 387) exist, are paid, share one checkout and one payment attempt of Rs 774, created 2026-12-03 04:20 UTC after 2 chat messages. That is the M8.5 multi-restaurant phone check. M8.8 close-out (Saif's report, not re-run): cart-bar phone check passed, backend 2,511 passed, mobile 605 passed. This corrects the line above that said M8 is not signed off. Recorded in DECISIONS.md ("M8 sign-off") and `docs/backlog.md` (M8 status, v7 status, evals blocker marked resolved).
+
+### Session 37 work so far
+- **Step 1 (done):** verification and correction (above). **M8 sign-off** recorded after the DB check (DW1037 and DW1038, Rs 774, one payment), backlog v7 lines and M8.5/M8.8 updated.
+- **Step 2 (done, D-094):** Profile shows "Signed in with mobile number" + "+91 ••••• 00001" for phone accounts, "Signed in with Google" for Google, nothing when unknown; Home scrolls to the top on sign-out. Backend: `GET /me` gained `sign_in` and `phone_masked` from the verified token only (identity code, full rigour: 17 of 17 planted bugs caught). Mobile: 15 of 15 caught. Mobile suite 779 passed, tsc clean, lint 0 errors; related backend 177 passed. Not yet checked on a phone. Next in Saif's order: step 3, C8 (backend tests and docs for phone login), then step 4, eval prep.
+
+- **Step 3 (done, D-095, C8):** `test_phone_login.py` (61 tests) plus docs (API contract, `GOOGLE_AUTH_SETUP.md` Part C, deploy checklist); 18 of 18 planted bugs caught. Whether a free account is enough for Supabase phone test numbers is NOT verified (Saif's cost decision).
+- **Step 4 (done, D-096, no quota used):** daily cap 350, `--primary-only`, `answered_by` / `fallback_answered` / `provider_failed`, a separate "NOT IN THE HEADLINE" report section; proven with four new stub cases and a fake-provider live-path test; 32 of 32 planted bugs caught. Full backend suite: see the entry below once it has run.
+
+- **Full backend suite (Session 37, after steps 1-4):** 2,626 passed, 1 deselected, 0 failed (7 min 11 s). Two `node.exe` processes were still running (probably the Playwright MCP helper); nothing else heavy. Evals tests (separate folder) 87 passed. Mobile suite 779 passed (run after step 2). Not yet seen on a phone: the Profile line and Home scroll fix.
+
+## Session 38 (2026-12-04) - R1 real email-code login (in progress; stopped after R1 as Saif asked)
+- Eval smoke run did NOT happen (waits until after auth work). Daily work stays local (D-059).
+- R1 built: `emailAuth.ts` (Supabase /auth/v1/otp + /verify), `EmailLogin.tsx`, local fake (`devEmailAuth.ts`, backend `/dev/auth/email/*`), `/me` `email_masked` + `sign_in: "email"`, Welcome wiring, release scan now forbids the fake and requires the real login. D-097. Setup steps: `docs/EMAIL_LOGIN_SETUP.md`.
+- Results: mobile jest 929 passed (42 suites), tsc clean, lint 0 errors (9 warnings), backend 2,748 passed, evals 87 passed. Planted bugs: all caught except documented equivalents (C13, D14, D20). Release leaks L1-L4 caught.
+- NOT tested against real Supabase/email. Pending for Saif: dashboard steps (Email provider, both templates with {{ .Token }}, Gmail SMTP, he types the app password), one real test with `dev_server.py start --supabase`.
+- Next after his go-ahead: R2 delete account, R3 privacy screen, R4 Google plan only. Open: keep the non-working Google button in release?
+- **Done by Saif outside the code (as he reported; not checked by me):** Gmail app password created for saif.dawat.app@gmail.com (private); Supabase resumed and Healthy, usage this cycle (30 Nov - 30 Dec) far below limits; free Expo account created (no website project, `eas init` later); Supabase Email provider, Gmail SMTP and OTP templates set up (to be confirmed by the first real test); `mobile/.env` holds the Supabase URL and publishable key, and the dev login comes only from the `dev:local` script.
+- **Decision (Saif):** hide "Continue with Google" in release builds until R4 is really built (not implemented yet).
+- **Log check:** the exit code 1 came from my final `tail -3` on several files (invalid option), not from a test. Real results: tsc exit 0; lint exit 0 (0 errors, 9 warnings); jest 929 passed / 42 suites; backend 2,748 passed, 1 deselected; evals 87 passed.
+- **Open for next session, in order:** (1) hide the Google button in release + release-scan check; (2) REAL email login test on the Samsung (Supabase mode, Metro without dev login, Saif's real email); (3) R2 delete account, R3 privacy notice, R4 Google plan; (4) eval smoke run + pass 1 (not done yet).
+
+**Session 38 end:** ended 2026-12-04 22:50 (start time not recorded in this log). Summary, decisions and open items are in the entry above. Pending action for Saif: the real email login test on the Samsung (Supabase mode, Metro without dev login, his real email), then confirm the dashboard setup worked.

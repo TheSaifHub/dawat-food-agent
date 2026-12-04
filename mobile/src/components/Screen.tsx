@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoBanner } from './DemoBanner';
 import { AppText } from './AppText';
@@ -14,11 +14,17 @@ type Props = {
   /** Pinned under the content, outside the scrolling (for the cart bar). `clearBottom` keeps it above the gesture bar on screens without a tab bar. */
   footer?: ReactNode;
   clearBottom?: boolean;
+  /** Scroll back to the top each time this number changes (it starts at 0 and 0 does nothing). */
+  scrollTopSignal?: number;
 };
 
 /** Every screen sits in this: safe areas, the demo banner, a "Local data" badge in dev. */
-export function Screen({ children, scroll = true, onRefresh, footer, clearBottom = false }: Props) {
+export function Screen({ children, scroll = true, onRefresh, footer, clearBottom = false, scrollTopSignal = 0 }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (scrollTopSignal > 0) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollTopSignal]);
   const pull = usePullRefresh(onRefresh ?? (() => {}));
   // Screens without the tab bar (menu, review, payment) have nothing under them, so keep clear of the gesture / button bar.
   const content = [styles.content, { paddingBottom: Math.max(32, insets.bottom + 16) }];
@@ -34,6 +40,7 @@ export function Screen({ children, scroll = true, onRefresh, footer, clearBottom
       ) : null}
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           testID="screen-scroll"
           contentContainerStyle={content}
           refreshControl={onRefresh ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} colors={[colors.navy]} tintColor={colors.navy} /> : undefined}

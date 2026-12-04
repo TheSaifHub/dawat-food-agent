@@ -302,6 +302,196 @@
      }
     }
    ]
+  },
+  {
+   "id": "stub-fallback-answered-passes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "args": {
+       "search_dishes": {
+        "area": "Madhapur",
+        "max_price": 300
+       }
+      }
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ],
+        "model": "stub-fallback"
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+        "model": "stub-fallback"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-fallback-answered-fails-a-check",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "args": {
+       "search_dishes": {
+        "area": "Madhapur",
+        "max_price": 300
+       }
+      }
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ],
+        "model": "stub-fallback"
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹199.",
+        "model": "stub-fallback"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-provider-fails-on-the-second-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "args": {
+       "search_dishes": {
+        "area": "Madhapur",
+        "max_price": 300
+       }
+      }
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240."
+       }
+      ]
+     }
+    },
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "status": "busy",
+      "no_tools": [
+       "search_dishes"
+      ]
+     },
+     "stub": {
+      "provider": "429"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-fallback-then-provider-fails",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "args": {
+       "search_dishes": {
+        "area": "Madhapur",
+        "max_price": 300
+       }
+      }
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ],
+        "model": "stub-fallback"
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+        "model": "stub-fallback"
+       }
+      ]
+     }
+    },
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "status": "busy",
+      "no_tools": [
+       "search_dishes"
+      ]
+     },
+     "stub": {
+      "provider": "429"
+     }
+    }
+   ]
   }
  ]
 }

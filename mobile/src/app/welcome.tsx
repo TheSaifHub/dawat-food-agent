@@ -7,9 +7,15 @@ import { Wordmark } from '@/components/Wordmark';
 import { AppText } from '@/components/AppText';
 import { Tile } from '@/components/Tile';
 import { Button } from '@/components/Button';
+import { EmailLogin } from '@/components/EmailLogin';
+import { EMAIL_LOGIN_CONFIGURED } from '@/lib/config';
+import { createSupabaseEmailAuth } from '@/lib/emailAuth';
 import { usePending } from '@/lib/pending';
 import { useSession } from '@/lib/session';
 import { colors } from '@/theme/tokens';
+
+// The real email-code login (Supabase Auth): one provider, made once. It is only shown where the public Supabase values exist.
+const realEmailAuth = createSupabaseEmailAuth();
 
 export default function Welcome() {
   const { state } = useSession();
@@ -64,6 +70,7 @@ export default function Welcome() {
         <DevLogin />
       ) : (
         <View style={{ gap: 8 }}>
+          {EMAIL_LOGIN_CONFIGURED ? <EmailLogin provider={realEmailAuth} /> : null}
           <Button
             label="Continue with Google"
             onPress={() => setMessage("Google sign-in isn't set up yet. It arrives with the deployed app.")}

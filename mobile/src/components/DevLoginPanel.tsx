@@ -7,8 +7,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { EmailLogin } from './EmailLogin';
 import { PhoneLogin } from './PhoneLogin';
 import { api } from '@/lib/api';
+import { devEmailAuth } from '@/lib/devEmailAuth';
 import { devPhoneAuth } from '@/lib/devPhoneAuth';
 import { useSession } from '@/lib/session';
 import { colors } from '@/theme/tokens';
@@ -71,6 +73,10 @@ export function DevLoginPanel() {
         loading={busy === 'seed'}
         disabled={busy !== null}
         accessibilityLabel="Sign in as a seeded demo user with a saved address. Dev only."
+      />
+      <EmailLogin
+        provider={devEmailAuth}
+        demo={{ badge: 'Local demo', note: 'Local demo: no email is sent. Any address works, and the code is 123456.' }}
       />
       <PhoneLogin provider={devPhoneAuth} />
       {error ? (

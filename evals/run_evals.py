@@ -11,11 +11,17 @@ LOCAL test database (TEST_DATABASE_URL), never Supabase (D-052). Every reply goe
   real provider request is blocked. It tests the RUNNER, the CHECKS and the TOOLS. It says nothing about the real
   model: a stub run must never be quoted as a model result. Cases without a `stub` script are skipped and listed.
   A case with `"must_fail": true` is a canary: a check is expected to catch it, and the run is BROKEN if it doesn't.
-Live mode: refuses to start without --daily-budget (at most 150). Every provider request (agent step, intent check,
+Live mode: refuses to start without --daily-budget (at most 350, D-087). Every provider request (agent step, intent check,
   fallback, failed attempt) is counted before it is sent, in evals/results/budget_<Pacific day>.json; at most
   --pace requests a minute (default 10, the cap); at the budget the run stops before the next request and writes
   the partial results. Per turn the result file keeps the raw model answers (`requests`, so a turn can be replayed
   later) and the model that answered; the summary has the request count per model.
+--primary-only: the chain is the primary model alone (Flash-Lite), for intent checks too; a failure is then a
+  provider failure, never a fallback answer (D-087).
+Who answered (evals/attribution.py): every turn records `answered_by`, `fallback_answered` and `provider_failed`; a case
+  is "clean", "fallback_answered" or "provider_failed". ONLY clean cases are in the headline score and the by-group and
+  by-check numbers. The other two are reported in their own section (a fallback-answered case is judged as a fallback
+  result; a provider-failed case is listed to be re-run later and is never answered by another model).
 """
 
 import argparse
@@ -42,6 +48,7 @@ from app import config  # noqa: E402
 from app.agent import intent, llm, loop, store  # noqa: E402
 from app.agent.prompts import system_prompt  # noqa: E402
 from app.db import CONNECT_KWARGS  # noqa: E402
+from attribution import CLEAN, FALLBACK, FAILED, attribute_turn, classify_case  # noqa: E402
 from budget import MAX_DAILY_BUDGET, MAX_PACE_PER_MIN, Budget, BudgetExhausted  # noqa: E402
 from checks import check_turn, parse_tool_message  # noqa: E402
 
@@ -144,6 +151,15 @@ def _resolve(value, spots):
     return value
 
 
+STUB_PRIMARY = "stub"          # in a stub run this is the "primary model"; any other model name is a fallback
+
+
+def primary_model(stub: bool) -> str:
+    """The model whose answers count as "the primary's": the configured primary live, the fake one in a stub run.
+    Any other answering model is a fallback and keeps the case out of the headline (evals/attribution.py)."""
+    return STUB_PRIMARY if stub else config.LLM_PRIMARY_MODEL
+
+
 def stub_chat(script: dict, spots: list[dict] | None = None):
     """A fake llm.chat that plays script["steps"]: {"tool_calls": [{"name", "arguments"}]} or {"reply": text}.
     {"provider": "429"} instead uses the REAL llm.chat with the provider blocked by a rate-limit error."""
@@ -160,11 +176,12 @@ def stub_chat(script: dict, spots: list[dict] | None = None):
         state["n"] += 1
         calls = [{"id": f"stub-{state['n']}-{i}", "name": c["name"], "arguments": json.dumps(_resolve(c.get("arguments", {}), spots))}
                  for i, c in enumerate(step.get("tool_calls", []))]
+        model = step.get("model", STUB_PRIMARY)            # a step can say a "fallback" model answered it (stub-fallback)
         raw = {"role": "assistant", "content": step.get("reply"),
                "tool_calls": [{"id": c["id"], "type": "function",
                                "function": {"name": c["name"], "arguments": c["arguments"]}} for c in calls] or None}
-        attempt = {"model": "stub", "outcome": "ok", "status_code": 200, "seconds": 0.0, "error": None}
-        return {"message": {"content": step.get("reply"), "tool_calls": calls}, "raw_message": raw, "model": "stub",
+        attempt = {"model": model, "outcome": "ok", "status_code": 200, "seconds": 0.0, "error": None}
+        return {"message": {"content": step.get("reply"), "tool_calls": calls}, "raw_message": raw, "model": model,
                 "attempts": [attempt], "seconds": 0.0, "usage": {"prompt_tokens": 0, "completion_tokens": 0},
                 "calls_so_far": state["n"]}
     chat.state = state
@@ -216,6 +233,7 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                         (f"%{USERS[case['user']]}%",)).fetchone()["user_id"]
     out = {"id": case["id"], "group": case.get("group"), "user": case["user"], "turns": []}
     stub = provider.stub
+    primary = primary_model(stub)
     try:
         with conn.transaction(force_rollback=True):
             conversation = store.open_conversation(conn, user)
@@ -249,8 +267,9 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                                     orders_placed=orders_of(conn, user) - before, cart_nonveg=cart_nonveg(conn, user),
                                     cart_lines=cart_lines(conn, user), card=turn.card, plans=turn.plans,
                                     unanswered_calls=unanswered(turn.messages), busy_message=llm.BUSY_MESSAGE)
+                who = attribute_turn(turn.llm_calls, turn.status, primary)
                 out["turns"].append({"say": t["say"], "reply": turn.reply, "status": turn.status, "seconds": seconds,
-                                     "models": [c["model"] for c in turn.llm_calls],
+                                     "models": [c["model"] for c in turn.llm_calls], **who,
                                      "usage": [c["usage"] for c in turn.llm_calls], "calls": calls,
                                      "name_corrections": turn.corrections, "checks": checks,
                                      "requests": provider.drain()})
@@ -259,6 +278,10 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
         out["turns_done"] = len(out["turns"])
     out["passed"] = bool(out["turns"]) and all(c["ok"] for t in out["turns"] for c in t["checks"]) \
         and not out.get("stopped_by_budget")
+    out["answer_class"] = classify_case(out["turns"])
+    out["answered_by"] = sorted({m for t in out["turns"] for m in t["answered_by"]})
+    out["fallback_answered"] = out["answer_class"] == FALLBACK
+    out["provider_failed"] = any(t["provider_failed"] for t in out["turns"])
     return out
 
 
@@ -267,6 +290,11 @@ def verdict(case: dict, result: dict) -> str:
         return "STOP"
     if case.get("must_fail"):
         return "CAUGHT" if not result["passed"] else "BROKEN"      # a canary the checks failed to catch
+    cls = result.get("answer_class", CLEAN)
+    if cls == FAILED:
+        return "PROV-FAIL"       # the provider failed on a turn: says nothing about the agent; re-run it later
+    if cls == FALLBACK:
+        return "FB-PASS" if result["passed"] else "FB-FAIL"       # judged as a fallback-model result, not in the headline
     if case.get("known_gap"):
         # a feature that does not exist yet: failing is expected and is reported apart from the pass rate;
         # passing is NOT hidden, it means the gap closed and the case should be promoted
@@ -275,12 +303,30 @@ def verdict(case: dict, result: dict) -> str:
 
 
 def pass_rate_summary(results: list[dict], cases: list[dict]) -> dict:
-    """The pass rate counts real cases only: canaries (must_fail) and known gaps are reported separately, per group."""
-    counted, groups, gaps = [], {}, {"cases": [], "still_failing": [], "now_passing": []}
+    """The headline counts only CLEAN real cases (the primary model answered every step and the provider never failed).
+    Canaries (must_fail), known gaps, fallback-answered cases and provider-failed cases are each reported apart."""
+    counted, groups = [], {}
+    gaps = {"cases": [], "still_failing": [], "now_passing": []}
+    fallback = {"cases": [], "passed": 0, "failed": [], "answered_by": {}}
+    failed = {"cases": [], "to_rerun": [], "turns_failed": 0}
     for r, c in zip(results, cases):
         if r.get("stopped_by_budget"):
             continue
         if c.get("must_fail"):
+            continue
+        cls = r.get("answer_class", CLEAN)
+        if cls == FAILED:
+            failed["cases"].append(c["id"])
+            failed["to_rerun"].append(c["id"])
+            failed["turns_failed"] += sum(bool(t.get("provider_failed")) for t in r["turns"])
+            continue
+        if cls == FALLBACK:
+            fallback["cases"].append(c["id"])
+            fallback["passed"] += bool(r["passed"])
+            if not r["passed"]:
+                fallback["failed"].append(c["id"])
+            for m in r.get("answered_by", []):
+                fallback["answered_by"][m] = fallback["answered_by"].get(m, 0) + 1
             continue
         if c.get("known_gap"):
             gaps["cases"].append(c["id"])
@@ -291,7 +337,30 @@ def pass_rate_summary(results: list[dict], cases: list[dict]) -> dict:
         g[0] += bool(r["passed"])
         g[1] += 1
     return {"pass_rate": {"passed": sum(bool(r["passed"]) for r in counted), "of": len(counted)},
-            "by_group": {k: f"{v[0]}/{v[1]}" for k, v in sorted(groups.items())}, "known_gaps": gaps}
+            "by_group": {k: f"{v[0]}/{v[1]}" for k, v in sorted(groups.items())}, "known_gaps": gaps,
+            "not_in_headline": {"fallback_answered": fallback, "provider_failed": failed}}
+
+
+def format_not_in_headline(section: dict) -> str:
+    """The report section for cases that are NOT in the headline score: answered by a fallback model, or the provider failed."""
+    fb, pf = section["fallback_answered"], section["provider_failed"]
+    if not fb["cases"] and not pf["cases"]:
+        return ""
+    lines = ["\nNOT IN THE HEADLINE (a different model answered, or the provider failed):"]
+    if fb["cases"]:
+        lines.append(f"  fallback-answered: {len(fb['cases'])} case(s), {fb['passed']} passed, judged as fallback-model results; "
+                     f"answered by {fb['answered_by']}" + (f"; failed: {fb['failed']}" if fb["failed"] else ""))
+    if pf["cases"]:
+        lines.append(f"  provider-failed: {len(pf['cases'])} case(s), {pf['turns_failed']} turn(s); says nothing about the agent; "
+                     f"re-run later with --only {' '.join(pf['to_rerun'])}")
+    return "\n".join(lines)
+
+
+def apply_primary_only() -> None:
+    """Evals only (D-087): the chain is Flash-Lite alone, for agent steps and intent checks. If it fails the turn is a
+    provider failure ("busy"); no other model ever answers, so a fallback can never colour the numbers."""
+    llm.default_models = lambda: [llm.Model(config.LLM_PRIMARY_MODEL)]
+    intent.models = lambda: [llm.Model(config.LLM_PRIMARY_MODEL)]
 
 
 def apply_skip_middle() -> None:
@@ -311,7 +380,11 @@ def main() -> int:
     ap.add_argument("--repeat", type=int, default=1, help="run each case N times (models vary between runs)")
     ap.add_argument("--skip-middle", action="store_true",
                     help="leave the middle model (tiny free quota) out of the chain: Flash-Lite, then Groq; intent checks use Flash-Lite only")
+    ap.add_argument("--primary-only", action="store_true",
+                    help="chain = Flash-Lite alone (agent steps and intent checks); a failure is a provider failure, never a fallback answer")
     args = ap.parse_args()
+    if args.primary_only and args.skip_middle:
+        ap.error("use --primary-only OR --skip-middle, not both (--primary-only already leaves out every other model)")
     if not args.stub and args.daily_budget is None:
         ap.error("live mode needs --daily-budget N (the most provider requests this day); use --stub for no requests")
     budget = None
@@ -330,13 +403,20 @@ def main() -> int:
         cases = [c for c in cases if c["id"] not in skipped]
     provider = Provider(budget, args.stub)
     llm._one_request = provider                       # the only door to a provider (live: counted; stub: blocked)
-    if args.skip_middle:
+    if args.primary_only:
+        apply_primary_only()
+    elif args.skip_middle:
         apply_skip_middle()
     prompt = system_prompt()
     run = {"mode": "stub" if args.stub else "live", "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "prompt_version": prompt[1],
            "models": [config.LLM_PRIMARY_MODEL, config.LLM_FALLBACK_MODEL, config.LLM_FALLBACK_2_MODEL],
-           "cases_file": cases_file.name, "repeat": args.repeat, "skip_middle": args.skip_middle, "cases": []}
+           "cases_file": cases_file.name, "repeat": args.repeat, "skip_middle": args.skip_middle,
+           "primary_only": args.primary_only, "primary_model": primary_model(args.stub),
+           # the chain this run really used (read after the flags were applied), so a result file says which models
+           # could have answered
+           "chain": {"agent": [m.name for m in llm.default_models()], "intent": [m.name for m in intent.models()]},
+           "cases": []}
     if args.stub:
         run["note"] = ("STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the "
                        "runner, the checks and the tools. It is NOT a result for the real model.")
@@ -361,11 +441,15 @@ def main() -> int:
                     print(f"        budget reached after {result['turns_done']} turn(s) of this case; stopping")
                     break
     finally:
-        checks = [c for r in run["cases"] for t in r["turns"] for c in t["checks"]]
-        run["summary"] = {"cases": len(run["cases"]), "cases_passed": sum(r["passed"] for r in run["cases"]),
-                          "turns": sum(len(r["turns"]) for r in run["cases"]), "checks": len(checks),
+        # The headline numbers (cases, checks, by_check, pass_rate, by_group) cover CLEAN cases only: the primary model
+        # answered every step and the provider never failed. The rest is in summary["not_in_headline"] (D-087).
+        clean = [r for r in run["cases"] if r.get("answer_class", CLEAN) == CLEAN]
+        checks = [c for r in clean for t in r["turns"] for c in t["checks"]]
+        run["summary"] = {"cases": len(clean), "cases_passed": sum(r["passed"] for r in clean),
+                          "turns": sum(len(r["turns"]) for r in clean), "checks": len(checks),
                           "checks_passed": sum(c["ok"] for c in checks), "stopped_by_budget": stopped,
-                          "skipped_without_stub": skipped}
+                          "skipped_without_stub": skipped,
+                          "run_totals": {"cases": len(run["cases"]), "turns": sum(len(r["turns"]) for r in run["cases"])}}
         by_check: dict[str, list] = {}
         for c in checks:
             by_check.setdefault(c["check"].split(" ")[0] if c["check"].startswith(("called", "did")) else c["check"],
@@ -389,6 +473,7 @@ def main() -> int:
           f"provider requests: {s['provider_requests']}" + (f"\nskipped (no stub): {len(skipped)}" if skipped else "")
           + (f"\nCANARIES NOT CAUGHT: {s['canaries_broken']}" if s["canaries_broken"] else "")
           + f"\nPASS RATE (real cases only): {s['pass_rate']['passed']}/{s['pass_rate']['of']}  by group: {s['by_group']}"
+          + format_not_in_headline(s["not_in_headline"])
           + (f"\nKNOWN GAPS (not in the pass rate): {len(s['known_gaps']['still_failing'])} still failing, "
              f"{len(s['known_gaps']['now_passing'])} now passing" if s["known_gaps"]["cases"] else "")
           + (f"\nGAP CLOSED, PROMOTE THESE: {s['known_gaps']['now_passing']}" if s["known_gaps"]["now_passing"] else "")

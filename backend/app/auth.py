@@ -13,6 +13,7 @@ so no signing secret is stored anywhere.
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.request
@@ -48,6 +49,67 @@ class AuthUnavailable(Exception):
 class AuthUser:
     user_id: uuid.UUID
     display_name: str | None      # from the token's user_metadata (Google's account name), if there is one
+    phone: str | None = None      # the verified phone claim, normalised to +digits; None if absent or malformed
+    provider: str | None = None   # app_metadata.provider ("google", "phone", "email", ...) from the verified token, if any
+    email: str | None = None      # the verified email claim, lower-cased; None if absent or malformed
+
+
+_PHONE_CLAIM = re.compile(r"\+?[0-9]{8,15}")
+_EMAIL_CLAIM = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+
+def _email_claim(value: Any) -> str | None:
+    """The token's `email` claim, lower-cased, or None for anything that is not an address (Supabase sends "" for a phone user)."""
+    if not isinstance(value, str):
+        return None
+    v = value.strip().lower()
+    return v if len(v) <= 254 and _EMAIL_CLAIM.fullmatch(v) else None
+
+
+def mask_email(email: str | None) -> str | None:
+    """'a•••@gmail.com': the first letter and the domain, nothing else; None when there is no address. The full address
+    is never sent to the app."""
+    if not email:
+        return None
+    local, at, domain = email.rpartition("@")
+    return f"{local[:1]}•••@{domain}" if (local and at and domain) else None
+
+
+def _phone_claim(value: Any) -> str | None:
+    """The token's `phone` claim as +digits (Supabase sends digits without the plus), or None for anything else."""
+    if not isinstance(value, str) or not _PHONE_CLAIM.fullmatch(value.strip()):
+        return None
+    v = value.strip()
+    return v if v.startswith("+") else "+" + v
+
+
+def _provider_claim(app_metadata: Any) -> str | None:
+    p = app_metadata.get("provider") if isinstance(app_metadata, dict) else None
+    return p.strip().lower()[:20] if isinstance(p, str) and p.strip() else None
+
+
+def mask_phone(phone: str | None) -> str | None:
+    """'+91 ••••• 00001' for an Indian mobile number (country code, five dots, last five digits); '••••• 1234' (last
+    four) for any other number; None when there is no number. The full number is never sent to the app."""
+    if not phone:
+        return None
+    m = re.fullmatch(r"\+91([0-9]{10})", phone)
+    if m:
+        return "+91 ••••• " + m.group(1)[-5:]
+    return "••••• " + phone[-4:]
+
+
+def sign_in_method(user: "AuthUser") -> str | None:
+    """How this verified token signed in: 'phone' if it carries a phone number, 'google' or 'email' if the provider says
+    so (an email sign-in also needs the address), else None (the app then shows no 'Signed in with' line rather than a
+    wrong one). Google tokens carry an email too; the provider decides, never the mere presence of an address."""
+    if user.phone:
+        return "phone"
+    if user.provider == "google":
+        return "google"
+    if user.provider == "email" and user.email:
+        return "email"
+    return None
 
 
 class JwksKeys:
@@ -107,7 +169,7 @@ class TokenVerifier:
         # Supabase puts "authenticated" in role for signed-in users; anon/service tokens are not users.
         if claims.get("role") != "authenticated":
             raise AuthError("not a user token")
-        # Google is the only sign-in (D-064). The anonymous sign-ins D-048 accepted for the demo accounts are refused
+        # Sign-in is Google or an emailed code (D-064, D-097). The anonymous sign-ins D-048 accepted for the demo accounts are refused
         # again, so turning them off in Supabase isn't the only thing standing between a guest and the site.
         if claims.get("is_anonymous") not in (None, False):
             raise AuthError("anonymous sign-ins are not accepted")
@@ -118,7 +180,8 @@ class TokenVerifier:
         meta = claims.get("user_metadata") if isinstance(claims.get("user_metadata"), dict) else {}
         name = meta.get("display_name") or meta.get("full_name")
         display_name = (name.strip()[:60] or None) if isinstance(name, str) else None
-        return AuthUser(user_id=user_id, display_name=display_name)
+        return AuthUser(user_id=user_id, display_name=display_name, phone=_phone_claim(claims.get("phone")),
+                        provider=_provider_claim(claims.get("app_metadata")), email=_email_claim(claims.get("email")))
 
 
 _verifier: TokenVerifier | None = None

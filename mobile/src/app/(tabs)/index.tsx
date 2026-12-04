@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,6 +28,15 @@ export default function Home() {
   const { area, ready, setArea } = useArea();
   const [picking, setPicking] = useState(false);
   const [pull, setPull] = useState(0);
+  // Sign-out leaves this tab mounted, and the shorter guest page would stay scrolled past its end (a blank screen).
+  // So when the user goes from signed in to not signed in, scroll back to the top.
+  const [toTop, setToTop] = useState(0);
+  const wasSignedIn = useRef(state.status === 'signedIn');
+  useEffect(() => {
+    const now = state.status === 'signedIn';
+    if (wasSignedIn.current && !now) setToTop((n) => n + 1);
+    wasSignedIn.current = now;
+  }, [state.status]);
   const { refresh: refreshCart } = useCart();
   const open = (params: Record<string, string> = {}) => router.push({ pathname: '/restaurants', params });
 
@@ -38,6 +47,7 @@ export default function Home() {
         return refreshCart();
       }}
       footer={<CartBar />}
+      scrollTopSignal={toTop}
     >
       <Wordmark />
       <AppText variant="display" weight={800} accessibilityRole="header">

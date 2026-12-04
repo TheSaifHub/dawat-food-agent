@@ -102,7 +102,8 @@ def test_token_for_a_deleted_account_is_401_and_creates_nothing(db, verifier, ma
 def test_me_has_no_anonymous_or_demo_fields_any_more(db, demo_users, verifier, make_token):
     use(verifier, db)
     body = client.get("/me", headers=bearer(make_token(demo_users[0]))).json()
-    assert set(body) == {"user_id", "display_name", "is_demo", "name_confirmed", "account_name"}
+    # sign_in / phone_masked (Session 37) and email_masked (Session 38) are the Profile line; see test_sign_in_label.py and test_email_login.py. Nothing else may appear.
+    assert set(body) == {"user_id", "display_name", "is_demo", "name_confirmed", "account_name", "sign_in", "phone_masked", "email_masked"}
 
 
 def test_addresses_are_only_ever_your_own(db, demo_users, verifier, make_token):

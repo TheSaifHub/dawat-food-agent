@@ -19,6 +19,7 @@ import {
   PREF_TITLES,
   prefBody,
   prefPath,
+  signInLine,
   type Addresses,
   type Pref,
   type PrefKey,
@@ -35,6 +36,7 @@ function Profile() {
   const prefs = useUserLoad<Prefs>('/me/preferences', ['ok']);
   const addresses = useUserLoad<Addresses>('/me/addresses');
   const name = state.status === 'signedIn' ? state.me.display_name : '';
+  const how = state.status === 'signedIn' ? signInLine(state.me) : null;
 
   // Settings saves are explicit (the user pressed a choice), so they go straight to the settings route. The body is
   // {value} only: no source, no user id. The server decides the rest; the list is re-read from the server afterwards.
@@ -67,9 +69,16 @@ function Profile() {
               <AppText variant="title" weight={700}>
                 {name}
               </AppText>
-              <AppText variant="caption" color={colors.muted}>
-                Signed in with Google
-              </AppText>
+              {how ? (
+                <AppText variant="caption" color={colors.muted}>
+                  {how.text}
+                </AppText>
+              ) : null}
+              {how?.masked ? (
+                <AppText variant="caption" color={colors.muted} accessibilityLabel={how.spoken ?? undefined}>
+                  {how.masked}
+                </AppText>
+              ) : null}
             </View>
           </View>
         </Card>

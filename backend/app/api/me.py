@@ -16,6 +16,9 @@ class MeResponse(BaseModel):
     is_demo: bool
     name_confirmed: bool
     account_name: str | None      # the name Google gave us (from the verified token), for "Keep it, or change it?"
+    sign_in: str | None = None    # "phone", "google" or "email" (from the verified token), None when the token doesn't say
+    phone_masked: str | None = None   # "+91 ••••• 00001" when sign_in is "phone"; never the full number
+    email_masked: str | None = None   # "a•••@gmail.com" when sign_in is "email"; never the full address
 
 
 class NameBody(BaseModel):
@@ -27,7 +30,8 @@ class NameBody(BaseModel):
 @router.get("/me", response_model=MeResponse)
 def me(user: CurrentUser) -> dict:
     return {"user_id": str(user.user_id), "display_name": user.display_name, "is_demo": user.is_demo,
-            "name_confirmed": user.name_confirmed, "account_name": user.account_name}
+            "name_confirmed": user.name_confirmed, "account_name": user.account_name,
+            "sign_in": user.sign_in, "phone_masked": user.phone_masked, "email_masked": user.email_masked}
 
 
 @router.post("/me/name")

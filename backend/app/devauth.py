@@ -113,7 +113,8 @@ def verifier() -> TokenVerifier:
     return TokenVerifier(ISSUER, _key_for_kid)
 
 
-def issue_token(user_id: uuid.UUID, *, display_name: str | None = None, email: str | None = None) -> dict:
+def issue_token(user_id: uuid.UUID, *, display_name: str | None = None, email: str | None = None,
+                phone: str | None = None, provider: str | None = None) -> dict:
     """A Supabase-shaped access token for a user that exists in the local auth.users."""
     if not enabled():
         raise DevLoginRefused("The dev login isn't enabled.")
@@ -123,5 +124,9 @@ def issue_token(user_id: uuid.UUID, *, display_name: str | None = None, email: s
               "user_metadata": {"full_name": display_name} if display_name else {}}
     if email:
         claims["email"] = email
+    if phone:                                    # Supabase puts the number in `phone` as digits without the plus
+        claims["phone"] = phone.lstrip("+")
+    if provider:
+        claims["app_metadata"] = {"provider": provider}
     token = jwt.encode(claims, _private_key(), algorithm="ES256", headers={"kid": key_id()})
     return {"access_token": token, "expires_at": claims["exp"], "user_id": str(user_id)}

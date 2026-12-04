@@ -25,8 +25,8 @@ jest.mock('expo-router', () => ({
 
 jest.setTimeout(30_000);
 
-const USERS: Record<string, { user_id: string; display_name: string; is_demo: boolean; name_confirmed: boolean; account_name: string }> = {
-  tokA: { user_id: 'uA', display_name: 'Asha Rao', is_demo: false, name_confirmed: true, account_name: 'Asha Rao' },
+const USERS: Record<string, { user_id: string; display_name: string; is_demo: boolean; name_confirmed: boolean; account_name: string; sign_in?: string }> = {
+  tokA: { user_id: 'uA', display_name: 'Asha Rao', is_demo: false, name_confirmed: true, account_name: 'Asha Rao', sign_in: 'google' },
   tokB: { user_id: 'uB', display_name: 'Bilal Khan', is_demo: false, name_confirmed: true, account_name: 'Bilal Khan' },
 };
 

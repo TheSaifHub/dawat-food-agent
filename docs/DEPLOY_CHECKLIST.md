@@ -41,7 +41,9 @@ order. Never paste a key into chat: type it straight into the dashboard.
 4. [ ] Deploy by hand (auto-deploy is off). Open `https://<your-service>.onrender.com/health`: it must answer `{"status":"ok",...}`. The free plan sleeps when idle, so the first call can take about a minute ("Waking up Dawat AI…").
 
 ## 4. Production safety check (Claude does it; you read the result)
-- [ ] `/dev/auth/*` routes answer 404 on the deployed URL (the dev login cannot be switched on there).
+- [ ] `/dev/auth/*` routes answer 404 on the deployed URL (the dev login cannot be switched on there), including `/dev/auth/phone/demo`, `/dev/auth/phone/start`, `/dev/auth/phone/verify`, `/dev/auth/email/start` and `/dev/auth/email/verify`.
+- [ ] Email-code login (R1, `docs/EMAIL_LOGIN_SETUP.md`): Email provider on with sign-ups allowed; custom SMTP (Gmail) saved; **both** the Magic Link and the Confirm sign up templates contain `{{ .Token }}` and no `{{ .ConfirmationURL }}`; a real code arrives for a new address and signs in; `npm run check:release` passes (no dev login in the bundle, the real email login present).
+- [ ] Phone sign-in: either Supabase test numbers work on the free plan (`docs/GOOGLE_AUTH_SETUP.md` Part C) and are set to expire, or the release build has no phone option. Never both a phone button and no working provider.
 - [ ] A request without a token to a private route is 401; an anonymous Supabase token is 401.
 - [ ] `/chat` with a real Google sign-in: one message works; message 13 of the day for one user returns `user_daily_limit` with the "resting" text.
 - [ ] No secret appears in the Render logs (Claude greps the log text you paste).

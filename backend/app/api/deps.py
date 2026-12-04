@@ -15,7 +15,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 
-from app.auth import AuthUser, optional_user, require_user
+from app.auth import AuthUser, mask_email, mask_phone, optional_user, require_user, sign_in_method
 from app.db import get_conn
 from app.tools.users import ensure_user
 
@@ -34,6 +34,9 @@ class Profile:
     is_demo: bool
     name_confirmed: bool = False       # the website's "Confirm your name" step is done (no backend rule reads it)
     account_name: str | None = None     # the name in the verified token (Google's), for that step
+    sign_in: str | None = None          # "phone" / "google" / None, read from the verified token only
+    phone_masked: str | None = None     # "+91 ••••• 00001" for a phone sign-in; the full number is never sent
+    email_masked: str | None = None     # "a•••@gmail.com" for an email sign-in only; the full address is never sent
 
 
 def current_user(user: Annotated[AuthUser, Depends(require_user)], conn: Conn) -> Profile:
@@ -42,8 +45,11 @@ def current_user(user: Annotated[AuthUser, Depends(require_user)], conn: Conn) -
     profile = ensure_user(conn, user.user_id, user.display_name)
     if profile is None:
         raise HTTPException(401, "This account no longer exists. Please sign in again.", headers={"WWW-Authenticate": "Bearer"})
+    method = sign_in_method(user)
     return Profile(user_id=user.user_id, display_name=profile["display_name"], is_demo=profile["is_demo"],
-                   name_confirmed=profile["name_confirmed"], account_name=user.display_name)
+                   name_confirmed=profile["name_confirmed"], account_name=user.display_name,
+                   sign_in=method, phone_masked=mask_phone(user.phone) if user.phone else None,
+                   email_masked=mask_email(user.email) if method == "email" else None)
 
 
 CurrentUser = Annotated[Profile, Depends(current_user)]

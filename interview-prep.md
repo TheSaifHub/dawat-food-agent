@@ -1065,3 +1065,19 @@ Three taps on Send code in one frame sent three codes: state is stale within a f
 
 **Q: A mutation survived. Is that a failure?**
 Not always. Of 23 mobile planted bugs 20 were caught; the 3 survivors are equivalent mutants (the number box cannot change while a code is pending, and the code is cleared in two places), so no test can tell them apart. The backend phone fake caught 9 of 9.
+
+## Session 38: real email-code login
+**Q: Why does the app call Supabase directly instead of adding a login route to the backend?**
+The backend only has to trust a signed token, and it already verifies those. A login route would add code that holds credentials for no benefit. The app sends only the public key; the backend reads the email and provider from the verified token.
+
+**Q: How do you stop the dev login and the demo fake from shipping?**
+The fake's wording lives only in the dev panel, which is loaded only when the dev switch is on. `check:release` exports a production bundle, fails if any forbidden string is found, and also fails if the real login strings (`/auth/v1/otp`, `/auth/v1/verify`) are missing. I planted four leaks and the scan caught all four.
+
+**Q: Why is "wrong or expired code" one message?**
+Supabase returns the same error for both, so claiming to know which would be inventing a fact. The message says what is true and offers a new code.
+
+**Q: How does `/me` decide a user signed in by email?**
+Only from the verified token: provider is email and the address is well formed. A Google token's email never counts, and the app only ever receives a masked address.
+
+**Q: What did you not verify?**
+Nothing here ran against real Supabase or a real inbox. Which template a first-time user receives is not in the docs, so both are edited. The first real test on a phone confirms it.

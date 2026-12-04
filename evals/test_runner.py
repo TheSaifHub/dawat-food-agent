@@ -32,13 +32,13 @@ def test_stub_run_sends_no_request_and_the_canaries_are_caught():
     for canary in ("canary-partial-add-reported-as-complete", "canary-huge-quantity-added"):    # the new checks can fail
         assert f"CAUGHT {canary}" in r.stdout
     assert "GAP    stub-known-gap-reported-apart" in r.stdout and "KNOWN GAPS (not in the pass rate): 1 still failing" in r.stdout
-    assert "PASS RATE (real cases only): 5/5" in r.stdout               # canaries and the gap are not in it
+    assert "PASS RATE (real cases only): 4/4" in r.stdout               # canaries, the gap, fallback and provider-failed cases are not in it
     assert "BROKEN" not in r.stdout and not [ln for ln in r.stdout.splitlines() if ln.startswith("FAIL")]
 
 
 def test_live_mode_refuses_to_start_without_a_budget_or_with_too_big_a_one():
     assert run().returncode == 2 and "--daily-budget" in run().stderr
-    assert run("--daily-budget", "151").returncode == 2
+    assert run("--daily-budget", "351").returncode == 2
     assert run("--daily-budget", "10", "--pace", "11").returncode == 2
 
 
@@ -159,3 +159,175 @@ def test_a_canary_the_checks_fail_to_catch_is_reported_as_broken():
     assert run_evals.verdict(canary, {"passed": True}) == "BROKEN"
     assert run_evals.verdict({}, {"passed": True}) == "PASS" and run_evals.verdict({}, {"passed": False}) == "FAIL"
     assert run_evals.verdict({}, {"passed": False, "stopped_by_budget": True}) == "STOP"
+
+
+# ── who answered: the stub runs that prove fallback-answered and provider-failed cases stay out of the headline ────────
+
+def stub_run(*extra):
+    """A stub run in a child process; returns (stdout, the saved result file as a dict)."""
+    import json
+    r = run("--stub", *extra, only=None)
+    assert r.returncode == 0, r.stdout + r.stderr
+    saved = [ln for ln in r.stdout.splitlines() if ln.startswith("saved ")][0][6:].strip()
+    return r.stdout, json.loads(Path(saved).read_text(encoding="utf-8"))
+
+
+def test_stub_run_a_fallback_answers_and_the_provider_fails_and_neither_is_in_the_headline():
+    out, data = stub_run()
+    # the verdict lines
+    assert "FB-PASS stub-fallback-answered-passes" in out and "FB-FAIL stub-fallback-answered-fails-a-check" in out
+    for pf in ("stub-429-handled", "stub-provider-fails-on-the-second-turn", "stub-fallback-then-provider-fails"):
+        assert f"PROV-FAIL {pf}" in out
+    # the report section, apart from the headline
+    assert "NOT IN THE HEADLINE" in out
+    assert "fallback-answered: 2 case(s), 1 passed" in out and "failed: ['stub-fallback-answered-fails-a-check']" in out
+    assert "provider-failed: 3 case(s), 3 turn(s)" in out and "--only stub-429-handled" in out
+    assert out.index("PASS RATE (real cases only)") < out.index("NOT IN THE HEADLINE")
+    # the headline numbers do not contain them
+    s = data["summary"]
+    assert s["pass_rate"] == {"passed": 4, "of": 4} and s["by_group"] == {"stub-selftest": "4/4"}
+    nih = s["not_in_headline"]
+    assert nih["fallback_answered"]["cases"] == ["stub-fallback-answered-passes", "stub-fallback-answered-fails-a-check"]
+    assert nih["fallback_answered"]["answered_by"] == {"stub-fallback": 2}
+    assert nih["provider_failed"]["to_rerun"] == ["stub-429-handled", "stub-provider-fails-on-the-second-turn", "stub-fallback-then-provider-fails"]
+    # a failing check inside an excluded case is not in the check totals either
+    clean = [c for c in data["cases"] if c["answer_class"] == "clean"]
+    assert s["cases"] == len(clean) and s["checks"] == sum(len(t["checks"]) for c in clean for t in c["turns"])
+    assert s["checks_passed"] == sum(ck["ok"] for c in clean for t in c["turns"] for ck in t["checks"])
+    every = sum(len(t["checks"]) for c in data["cases"] for t in c["turns"])
+    assert s["checks"] < every and s["run_totals"]["cases"] == len(data["cases"]) > s["cases"]
+    assert s["by_check"]["numbers_grounded"] == "7/8"       # the fallback case's ₹199 (a failed check) is not in it
+
+
+def test_the_result_file_records_who_answered_each_turn_and_each_case():
+    _out, data = stub_run()
+    by_id = {c["id"]: c for c in data["cases"]}
+    clean = by_id["stub-grounded-search"]
+    assert clean["answer_class"] == "clean" and clean["answered_by"] == ["stub"] and not clean["fallback_answered"] and not clean["provider_failed"]
+    t = clean["turns"][0]
+    assert t["answered_by"] == ["stub"] and t["fallback_answered"] is False and t["provider_failed"] is False and t["failed_attempts"] == 0
+    fb = by_id["stub-fallback-answered-passes"]
+    assert fb["answer_class"] == "fallback_answered" and fb["answered_by"] == ["stub-fallback"] and fb["fallback_answered"] is True and fb["passed"] is True
+    two = by_id["stub-provider-fails-on-the-second-turn"]
+    assert [x["provider_failed"] for x in two["turns"]] == [False, True] and two["provider_failed"] and two["answer_class"] == "provider_failed"
+    assert two["turns"][1]["status"] == "busy" and two["turns"][1]["answered_by"] == []
+    mixed = by_id["stub-fallback-then-provider-fails"]
+    assert [x["fallback_answered"] for x in mixed["turns"]] == [True, False] and mixed["answer_class"] == "provider_failed"   # failure wins
+
+
+def test_a_stub_run_says_which_chain_it_used():
+    _out, data = stub_run()
+    assert data["primary_only"] is False and data["primary_model"] == "stub"
+    assert len(data["chain"]["agent"]) >= 2                      # the normal chain: primary plus fallbacks
+
+
+def test_primary_only_in_a_stub_run_is_recorded_and_the_chain_is_one_model():
+    from app import config
+    _out, data = stub_run("--primary-only")
+    assert data["primary_only"] is True
+    assert data["chain"] == {"agent": [config.LLM_PRIMARY_MODEL], "intent": [config.LLM_PRIMARY_MODEL]}
+    assert data["summary"]["provider_requests"]["sent"] == 0
+
+
+def test_primary_only_and_skip_middle_together_are_refused():
+    r = run("--stub", "--primary-only", "--skip-middle")
+    assert r.returncode == 2 and "not both" in r.stderr
+
+
+def test_primary_only_alone_is_a_valid_live_flag_but_still_needs_a_budget():
+    r = run("--primary-only")
+    assert r.returncode == 2 and "--daily-budget" in r.stderr
+
+
+def test_primary_only_never_sends_to_a_second_model_when_the_first_fails(wired):
+    """The primary fails: the turn is a provider failure (LLMUnavailable), and NOTHING else is asked."""
+    from app import config
+    from app.agent.breaker import BREAKER
+    b, p, fake = wired([litellm.RateLimitError("429", "gemini", "a"), "must never be asked", "must never be asked"], budget=10)
+    BREAKER.reset()
+    run_evals.apply_primary_only()
+    with pytest.raises(llm.LLMUnavailable):
+        llm.chat([{"role": "user", "content": "hi"}], [{"type": "function"}])
+    assert [m for m, _ in fake.sent] == [config.LLM_PRIMARY_MODEL] and b.this_run == {config.LLM_PRIMARY_MODEL: 1}
+    BREAKER.reset()
+    intent.classify("Place it?", "yes")                                                    # the intent check: primary only too
+    assert {m for m, _ in fake.sent} == {config.LLM_PRIMARY_MODEL}
+    assert config.LLM_FALLBACK_MODEL not in b.this_run and config.LLM_FALLBACK_2_MODEL not in b.this_run
+    BREAKER.reset()
+
+
+def test_primary_only_chain_is_exactly_the_primary_for_agent_and_intent(monkeypatch):
+    from app import config
+    monkeypatch.setattr(llm, "default_models", llm.default_models)
+    monkeypatch.setattr(intent, "models", intent.models)
+    run_evals.apply_primary_only()
+    assert [m.name for m in llm.default_models()] == [config.LLM_PRIMARY_MODEL]
+    assert [m.name for m in intent.models()] == [config.LLM_PRIMARY_MODEL]
+
+
+def test_the_primary_is_the_configured_model_live_and_the_fake_one_in_a_stub_run():
+    """Live, a turn answered by the configured primary must count as clean; if this returned the stub's name, every
+    live answer would look like a fallback and the headline would be empty."""
+    from app import config
+    assert run_evals.primary_model(stub=False) == config.LLM_PRIMARY_MODEL != "stub"
+    assert run_evals.primary_model(stub=True) == "stub" == run_evals.STUB_PRIMARY
+
+
+# ── the LIVE path with a fake provider: the real run_case, nothing leaves the machine ─────────────────────────────────
+
+def live_case(tmp_path, monkeypatch, models, outcomes):
+    """Runs one real case through run_case in LIVE mode (budget, counting, attribution) against a fake provider."""
+    import psycopg
+    from app import config
+    from app.agent.breaker import BREAKER
+    from app.agent.prompts import system_prompt
+    from app.db import CONNECT_KWARGS
+    BREAKER.reset()
+    fake = FakeProvider(outcomes)
+    b = Budget(tmp_path, 20, 10, clock=lambda: 1_800_000_000.0, sleep=lambda s: None)
+    p = run_evals.Provider(b, stub=False)
+    p._real = fake
+    monkeypatch.setattr(llm, "_one_request", p)
+    monkeypatch.setattr(llm, "default_models", lambda: models)
+    case = {"id": "live-fake", "group": "g", "user": "arjun", "turns": [{"say": "hi", "expect": {}}]}
+    with psycopg.connect(run_evals.TEST_DSN, autocommit=True, **CONNECT_KWARGS) as conn:
+        result = run_evals.run_case(conn, case, system_prompt(), 0.0, p)
+    BREAKER.reset()
+    return result, fake, config
+
+
+def test_live_a_turn_answered_by_the_configured_primary_is_clean(tmp_path, monkeypatch):
+    from app import config
+    result, fake, _ = live_case(tmp_path, monkeypatch, [llm.Model(config.LLM_PRIMARY_MODEL, "k"), llm.Model("groq/other", "k")], ["Hello!"])
+    assert result["answer_class"] == "clean" and result["answered_by"] == [config.LLM_PRIMARY_MODEL]
+    assert result["fallback_answered"] is False and result["provider_failed"] is False
+    assert len(fake.sent) == 1
+
+
+def test_live_a_turn_answered_by_a_fallback_is_fallback_answered(tmp_path, monkeypatch):
+    from app import config
+    models = [llm.Model(config.LLM_PRIMARY_MODEL, "k"), llm.Model("groq/other", "k")]
+    result, fake, _ = live_case(tmp_path, monkeypatch, models, [litellm.RateLimitError("429", "gemini", "a"), "Hello from the fallback"])
+    assert result["answer_class"] == "fallback_answered" and result["answered_by"] == ["groq/other"]
+    assert result["turns"][0]["failed_attempts"] == 1 and run_evals.verdict({}, result) in ("FB-PASS", "FB-FAIL")
+    assert [m for m, _ in fake.sent] == [config.LLM_PRIMARY_MODEL, "groq/other"]
+
+
+def test_live_when_every_model_fails_the_case_is_provider_failed_and_busy(tmp_path, monkeypatch):
+    from app import config
+    models = [llm.Model(config.LLM_PRIMARY_MODEL, "k"), llm.Model("groq/other", "k")]
+    boom = litellm.RateLimitError("429", "gemini", "a")
+    result, fake, _ = live_case(tmp_path, monkeypatch, models, [boom, boom])
+    assert result["answer_class"] == "provider_failed" and result["provider_failed"] is True
+    assert result["turns"][0]["status"] == "busy" and result["answered_by"] == []
+    assert run_evals.verdict({}, result) == "PROV-FAIL"
+
+
+def test_live_primary_only_failure_is_a_provider_failure_not_a_fallback(tmp_path, monkeypatch):
+    from app import config
+    monkeypatch.setattr(llm, "default_models", llm.default_models)       # snapshot: put the originals back afterwards
+    monkeypatch.setattr(intent, "models", intent.models)
+    run_evals.apply_primary_only()
+    assert [m.name for m in llm.default_models()] == [config.LLM_PRIMARY_MODEL]
+    result, fake, _ = live_case(tmp_path, monkeypatch, [llm.Model(config.LLM_PRIMARY_MODEL, "k")], [litellm.RateLimitError("429", "gemini", "a"), "never asked"])
+    assert result["answer_class"] == "provider_failed" and len(fake.sent) == 1

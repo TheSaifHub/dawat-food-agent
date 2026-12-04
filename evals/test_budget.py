@@ -65,6 +65,24 @@ def test_the_pace_waits_instead_of_bursting(tmp_path):
     assert len([t for t in times if c.t - t < 60]) <= 10
 
 
+def test_the_daily_cap_is_350_a_day_and_not_a_request_more(tmp_path):
+    """D-087: 70% of Flash-Lite's 500 a day. Literals on purpose: raising the constant must fail this test."""
+    assert MAX_DAILY_BUDGET == 350
+    Budget(tmp_path, 350)                                          # the cap itself is allowed
+    Budget(tmp_path, 150)                                          # the old cap is still fine
+    for too_big in (351, 400, 500, 1000):
+        with pytest.raises(ValueError):
+            Budget(tmp_path, too_big)
+
+
+def test_the_pace_cap_stays_10_a_minute(tmp_path):
+    from budget import MAX_PACE_PER_MIN
+    assert MAX_PACE_PER_MIN == 10
+    Budget(tmp_path, 10, pace_per_min=10)
+    with pytest.raises(ValueError):
+        Budget(tmp_path, 10, pace_per_min=11)
+
+
 def test_limits_are_enforced(tmp_path):
     with pytest.raises(ValueError):
         Budget(tmp_path, MAX_DAILY_BUDGET + 1)

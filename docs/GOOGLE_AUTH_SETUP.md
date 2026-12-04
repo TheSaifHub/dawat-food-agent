@@ -98,3 +98,16 @@ The app is now a native mobile app (D-068). Part A above (the Google Cloud proje
 5. **Expo Go cannot do native Google sign-in.** Real sign-in needs a development build (a local Android Studio build or an EAS build). Daily work uses the local dev login and needs none of this.
 6. **Test once, lightly:** sign in with Google on an Android emulator or phone, see "Confirm your name", then Home. Report what you see.
 7. **iOS note:** running on a real iPhone beyond a short test, or TestFlight, needs a paid Apple Developer account. That is your decision (see `docs/MOBILE_PLAN.md`, distribution).
+
+
+---
+
+# Part C: mobile-number sign-in at deploy (C5; for after 30 Oct; yours to do; checked from Supabase's docs on 2026-12-04)
+
+Today the phone option is a **demo** that runs only in local mode (D-093): four fictional numbers and one fixed code, nothing is sent. The deployed app has no phone button unless this part works. **Budget rule: if it needs a paid plan or a card, stop; the phone option is simply not shipped** (D-088).
+
+1. **What Supabase says it needs.** Phone sign-in is switched on at Authentication > Sign In / Providers > Phone, and Supabase says you also need an SMS provider there (Twilio, MessageBird, Vonage or TextLocal are listed). **Test phone numbers** (a fixed code, no SMS sent) are set on the same Phone page under "Test Phone Numbers and OTPs", as `<number>=<code>` pairs written with the country code and no `+` or spaces (for example `919000000001=123456`), and the Dashboard makes you choose a "Test OTPs Valid Until" date. Supabase's page also says an SMS provider must be configured **even though nothing is sent to test numbers**.
+2. **The decision for you (cost):** whether a free provider account (for example a trial) is enough to switch the Phone provider on. **Claude has not verified this and will not create the account.** If the only route is a paid one, tell Claude and the phone option is left out of the release build.
+3. **If it works:** enter the four demo numbers with the code 123456 as test numbers, with a "valid until" date after the demo period. Supabase warns that anyone who knows a test number and its code can sign in as that user, so these must stay fictional numbers with no real data, and the date should be as short as practical.
+4. **Claude then:** adds a second provider to the app's phone sign-in (the screen does not change; D-093), sends the number as `+91XXXXXXXXXX`, and reads the token claims `phone` and `app_metadata.provider`. Supabase's own example phone token has `"phone": "<digits>"` and `"app_metadata": {"provider": "phone"}`, which is what `GET /me` reads (D-094). Supabase's error texts for a wrong or expired code are not known yet; check them at this step.
+5. **Test once, lightly:** the demo number with the code, see "Add your name", then Home; Profile shows "Signed in with mobile number" and the masked number. Report what you see.

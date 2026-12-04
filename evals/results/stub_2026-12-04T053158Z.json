@@ -1,0 +1,70 @@
+{
+ "mode": "stub",
+ "run_at": "2026-12-04T05:31:58+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": false,
+ "primary_model": "stub",
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash",
+   "groq/openai/gpt-oss-120b"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash"
+  ]
+ },
+ "cases": [],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 0,
+  "cases_passed": 0,
+  "turns": 0,
+  "checks": 0,
+  "checks_passed": 0,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 0,
+   "turns": 0
+  },
+  "by_check": {},
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 0,
+   "of": 0
+  },
+  "by_group": {},
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 0
+  }
+ }
+}

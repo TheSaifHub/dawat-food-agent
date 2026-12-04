@@ -9,7 +9,8 @@ attempt that later fails (a failed request still uses quota).
   · Hard stop: when the count has reached the daily budget the next request raises BudgetExhausted. It derives from
     BaseException on purpose: llm.chat and the intent check catch `Exception` and would otherwise treat it as one
     more provider failure and carry on to the next model.
-  · The budget may not exceed MAX_DAILY_BUDGET (150: under a third of Flash-Lite's 500 a day).
+  · The budget may not exceed MAX_DAILY_BUDGET (350: 70% of Flash-Lite's 500 requests a day, Saif's D-087 decision; it
+    was 150 before the three-day eval plan; the pace cap stays 10 a minute).
 """
 
 import json
@@ -19,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-MAX_DAILY_BUDGET = 150
+MAX_DAILY_BUDGET = 350
 MAX_PACE_PER_MIN = 10
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")
 

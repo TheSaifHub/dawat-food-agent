@@ -2,6 +2,8 @@
 // GET /me/addresses). Nothing here adds up a price, ranks an order by anything but the time the server gave, or invents
 // a status. The app never sends a user id, a price or a "source": the backend reads the user from the sign-in token.
 
+import type { Me } from './session';
+
 export const ORDERS_LIMIT = 20; // the backend's maximum for GET /orders?limit=
 
 export type HistoryItem = { item_id: string; name: string; price_paid: number; qty: number; line_total: number; is_veg: boolean };
@@ -127,3 +129,23 @@ export type Addresses = { status: 'ok' | 'empty'; addresses: Address[] };
 export const prefBody = (value: string | number): { value: string | number } => ({ value });
 
 export const prefPath = (key: PrefKey): string => `/me/preferences/${key}`;
+
+/** The "Signed in with" line, from what the server read in the verified token. Unknown says nothing (never a wrong guess). */
+export function signInLine(me: Me): { text: string; masked: string | null; spoken: string | null } | null {
+  if (me.sign_in === 'phone') {
+    const masked = me.phone_masked || null;
+    return { text: 'Signed in with mobile number', masked, spoken: masked ? `Mobile number ending ${masked.slice(-5)}` : null };
+  }
+  if (me.sign_in === 'email') {
+    const masked = me.email_masked || null;
+    return { text: 'Signed in with email', masked, spoken: masked ? spokenEmail(masked) : null };
+  }
+  if (me.sign_in === 'google') return { text: 'Signed in with Google', masked: null, spoken: null };
+  return null;
+}
+
+/** "a•••@gmail.com" read aloud as "Email address starting with a, at gmail.com" (a screen reader would read the bullets). */
+export function spokenEmail(masked: string): string {
+  const at = masked.lastIndexOf('@');
+  return at < 1 ? 'Email address hidden' : `Email address starting with ${masked[0]}, at ${masked.slice(at + 1)}`;
+}
