@@ -10,6 +10,7 @@
 //  - Leaving the screen stops the stream. The backend stops the turn at its next step boundary (D-075), but a step
 //    already running can still finish, so the cart is read again now and twice more shortly after.
 
+import { AppState } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CART_TOOLS, MAX_MESSAGE_CHARS, sendChat, type Card, type ChatFailure, type ChatHandlers, type PlanOption, type Reply, type Step } from './chat';
 import { useCart } from './cart';
@@ -29,7 +30,7 @@ export type ChatMessage =
       payment: Reply['payment'] | null;
       steps: Step[];
     }
-  | { id: string; role: 'notice'; text: string; tone: 'info' | 'error' };
+  | { id: string; role: 'notice'; text: string; tone: 'info' | 'error'; cartLink?: boolean };
 
 type NewMessage = ChatMessage extends infer M ? (M extends { id: string } ? Omit<M, 'id'> : never) : never;
 
@@ -45,6 +46,10 @@ type ChatCtx = {
   stop: () => void;
   /** The id of the reply whose card or plan options can be answered right now, else null. */
   actionableId: string | null;
+  /** Dawat AI messages this user has left today, as the server last said (null: not known yet). Show it only when low. */
+  left: number | null;
+  /** True while the server has said sending is refused until a known time (a limit). The box stays off until then. */
+  blocked: boolean;
 };
 
 const Ctx = createContext<ChatCtx | null>(null);
@@ -67,6 +72,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [sending, setSending] = useState(false);
   const [slow, setSlow] = useState(false);
   const [liveSteps, setLiveSteps] = useState<Step[]>([]);
+  const [left, setLeft] = useState<number | null>(null);
+  // A limit pause: the device clock is used only to measure the server's "wait N seconds", never to decide the limit.
+  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const blockedRef = useRef(false);
 
   const owner = useRef<string | null>(null);
   const conversation = useRef<string | null>(null);
@@ -103,6 +113,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     clearTimers();
     conversation.current = null;
     setMessages([]);
+    setLeft(null);
+    setBlockedUntil(null);
     endTurn();
   }, [userId, endTurn, clearTimers]);
 
@@ -115,10 +127,35 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [clearTimers],
   );
 
+  // The pause ends by itself: at the time (a timer) and whenever the app comes back to the front (timers can sleep).
+  useEffect(() => {
+    if (blockedUntil === null) {
+      blockedRef.current = false;
+      setBlocked(false); // eslint-disable-line react-hooks/set-state-in-effect -- mirrors the pause into state
+      return;
+    }
+    const check = () => {
+      const over = Date.now() >= blockedUntil;
+      blockedRef.current = !over;
+      setBlocked(!over);
+      if (over) {
+        setBlockedUntil(null);
+        setLeft(null); // a new day: the old count no longer applies
+      }
+    };
+    check();
+    const t = setTimeout(check, Math.max(0, blockedUntil - Date.now()) + 50);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [blockedUntil]);
+
   const send = useCallback(
     async (raw: string) => {
       const text = raw.trim();
-      if (!text || text.length > MAX_MESSAGE_CHARS || running.current || !userId) return;
+      if (!text || text.length > MAX_MESSAGE_CHARS || running.current || !userId || blockedRef.current) return;
       running.current = true;
       const mine = ++turn.current;
       const me = userId;
@@ -135,6 +172,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const handlers: ChatHandlers = {
         onStart: (id) => {
           if (alive()) conversation.current = id;
+        },
+        onQuota: (n, wait) => {
+          if (!alive()) return;
+          setLeft(n);
+          if (n === 0 && wait !== undefined) setBlockedUntil(Date.now() + wait * 1000); // the last message was used: pause now
         },
         onStep: (s) => {
           if (!alive()) return;
@@ -169,7 +211,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       endTurn();
       if (failure && !replied) {
         if (failure.kind === 'missing_conversation') conversation.current = null;
-        if (failure.kind !== 'sign_in') push({ role: 'notice', text: failure.message, tone: failure.kind === 'limit' ? 'info' : 'error' });
+        if (failure.kind === 'limit' && failure.remaining !== undefined) setLeft(failure.remaining);
+        if (failure.kind === 'limit' && failure.waitSeconds !== undefined) setBlockedUntil(Date.now() + failure.waitSeconds * 1000);
+        if (failure.kind !== 'sign_in') push({ role: 'notice', text: failure.message, tone: failure.kind === 'limit' ? 'info' : 'error', ...(failure.kind === 'limit' ? { cartLink: true } : {}) });
       }
       void refresh(); // the contract: read the cart again after the turn
     },
@@ -190,6 +234,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const last = messages[messages.length - 1];
   const actionableId = !sending && last?.role === 'assistant' ? last.id : null;
 
-  const value = useMemo(() => ({ messages, sending, slow, liveSteps, send, stop, actionableId }), [messages, sending, slow, liveSteps, send, stop, actionableId]);
+  const value = useMemo(() => ({ messages, sending, slow, liveSteps, send, stop, actionableId, left, blocked }), [messages, sending, slow, liveSteps, send, stop, actionableId, left, blocked]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

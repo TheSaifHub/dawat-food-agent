@@ -1,7 +1,8 @@
 // Talking to Dawat AI. Ported from frontend_old/src/lib/chat.ts for native, using the spike's finding (D-073) that
 // expo/fetch streams POST /chat event by event in Expo Go.
 //
-//   start {conversation_id} -> step {...} per tool call, live -> reply {text, status, card, plans, payment} -> done
+//   start {conversation_id, remaining, allowed} -> step {...} per tool call, live -> reply {text, status, card, plans, payment,
+//   remaining, allowed} -> done
 //   error {message} only if the backend crashed. Before the stream: 401, 404 (conversation), 422, 429 (limits).
 //
 // The body is the message and the conversation id, nothing else: never a price, a user id, a "source" or a card/quote
@@ -72,10 +73,15 @@ export type Reply = {
   card_text?: string | null;
   plans: PlanOption[] | null;
   payment?: { cart_id: string; quote_id: string; grand_total: number } | null;
+  /** How many of today's Dawat AI messages this user has left (the server's number, never counted in the app). */
+  remaining?: number;
+  allowed?: number;
 };
 
 export type ChatHandlers = {
   onStart: (conversationId: string) => void;
+  /** The server's count of messages left today (from the start and reply events). */
+  onQuota?: (remaining: number, waitSeconds?: number) => void;
   onStep: (step: Step) => void;
   onReply: (reply: Reply) => void;
   /** Called once if nothing has come back after 4 s: "Waking up Dawat AI...". */
@@ -83,7 +89,42 @@ export type ChatHandlers = {
 };
 
 /** How a turn ended when it did not end with a reply. Only "sign_in" means the backend rejected the sign-in (a real 401). */
-export type ChatFailure = { kind: 'limit' | 'missing_conversation' | 'sign_in' | 'aborted' | 'failed'; message: string };
+export type ChatFailure = {
+  kind: 'limit' | 'missing_conversation' | 'sign_in' | 'aborted' | 'failed';
+  message: string;
+  /** Set on a refused message when the server says how many are left (0 when the user's own daily limit was hit). */
+  remaining?: number;
+  /** Set on a refused message when the server says how long until sending works again (`resets_in_s` or `retry_in_s`). */
+  waitSeconds?: number;
+};
+
+/** The longest pause the app will honour (a bit over a day: the daily reset is never further away). Anything else is ignored. */
+export const MAX_WAIT_S = 26 * 3600;
+/** The server's wait in seconds, if it is a whole number from 1 to MAX_WAIT_S; else null (then nothing is blocked). */
+export function waitSecondsFrom(body: unknown): number | null {
+  const b = body as { resets_in_s?: unknown; retry_in_s?: unknown } | null;
+  const v = typeof b?.resets_in_s === 'number' ? b.resets_in_s : b?.retry_in_s;
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_WAIT_S ? v : null;
+}
+
+/** Cuts a limit notice around the words "Cart tab" so they can be a link. Null when the words are not there. */
+export function splitCartLink(text: string): { before: string; after: string } | null {
+  const i = text.indexOf('Cart tab');
+  return i < 0 ? null : { before: text.slice(0, i), after: text.slice(i + 'Cart tab'.length) };
+}
+
+/** The server's `remaining`, if it is a whole number from 0 up; anything else is ignored (never guessed). */
+export function quotaLeft(v: unknown): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;
+}
+
+/** "N Dawat AI messages left today", shown ONLY when 3 or fewer are left (Saif, 2026-12-05). Else null: show nothing. */
+export const LOW_COUNTER_AT = 3;
+export function leftLine(left: number | null): string | null {
+  if (left === null || !Number.isInteger(left) || left < 0 || left > LOW_COUNTER_AT) return null;
+  if (left === 0) return 'No Dawat AI messages left today';
+  return `${left} Dawat AI ${left === 1 ? 'message' : 'messages'} left today`;
+}
 
 export const MAX_MESSAGE_CHARS = 2000;
 const TURN_TIMEOUT_MS = 120_000; // a cold start (~50 s) plus a slow model; the backend gives up sooner itself
@@ -149,7 +190,15 @@ export async function sendChat(
       if (res.status === 401) return { kind: 'sign_in', message: MESSAGES.signIn };
       if (res.status === 404) return { kind: 'missing_conversation', message: 'That conversation has ended. Please send your message again.' };
       if (res.status === 429) {
-        return { kind: 'limit', message: typeof body?.message === 'string' && body.message ? body.message : "You've reached the demo limit for now. Please try again later." };
+        // The server says which limit it was and when it ends, in its own words; show them exactly as sent.
+        const left = quotaLeft((body as { remaining?: unknown } | null)?.remaining);
+        const wait = waitSecondsFrom(body);
+        return {
+          kind: 'limit',
+          message: typeof body?.message === 'string' && body.message ? body.message : "You've reached the demo limit for now. Please try again later.",
+          ...(left === null ? {} : { remaining: left }),
+          ...(wait === null ? {} : { waitSeconds: wait }),
+        };
       }
       return { kind: 'failed', message: res.status === 422 ? "That message can't be sent. Please shorten it and try again." : MESSAGES.server };
     }
@@ -169,11 +218,17 @@ export async function sendChat(
         } catch {
           continue;
         }
-        if (ev.event === 'start') handlers.onStart((parsed as { conversation_id: string }).conversation_id);
+        if (ev.event === 'start') {
+          handlers.onStart((parsed as { conversation_id: string }).conversation_id);
+          const q = quotaLeft((parsed as { remaining?: unknown } | null)?.remaining);
+          if (q !== null) handlers.onQuota?.(q, q === 0 ? (waitSecondsFrom(parsed) ?? undefined) : undefined);
+        }
         else if (ev.event === 'step') handlers.onStep(parsed as Step);
         else if (ev.event === 'reply') {
           replied = true;
           handlers.onReply(parsed as Reply);
+          const q = quotaLeft((parsed as { remaining?: unknown } | null)?.remaining);
+          if (q !== null) handlers.onQuota?.(q, q === 0 ? (waitSecondsFrom(parsed) ?? undefined) : undefined);
         } else if (ev.event === 'error') {
           const m = (parsed as { message?: unknown } | null)?.message;
           failure = { kind: 'failed', message: typeof m === 'string' && m ? m : MESSAGES.server };

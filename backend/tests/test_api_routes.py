@@ -65,11 +65,11 @@ def call(method, path, token=None, headers=None, **kw):
 def test_the_public_routes_are_exactly_the_browsing_ones():
     ops = set(operations())
     assert PUBLIC <= ops
-    assert len(ops - PUBLIC) == 19                    # the private routes: /demo/start is gone (D-064), /me/name is new
+    assert len(ops - PUBLIC) == 20                    # the private routes: /demo/start is gone (D-064), /me/name and /me/delete (D-099) are new
     assert {p for _, p in ops - PUBLIC} == {"/me", "/cart", "/cart/items", "/cart/items/{item_id}", "/cart/delivery",
                                            "/cart/confirm", "/cart/plan", "/orders", "/orders/{order_id}",
                                            "/me/preferences", "/me/preferences/{key}", "/chat",
-                                           "/me/addresses", "/me/name", "/payments/start", "/payments/verify", "/payments/simulate"}
+                                           "/me/addresses", "/me/name", "/me/delete", "/payments/start", "/payments/verify", "/payments/simulate"}
 
 
 @pytest.mark.parametrize("method, path", sorted(set(operations()) - PUBLIC))

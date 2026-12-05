@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Button } from './Button';
@@ -8,7 +8,7 @@ import { FoodImage, IllustrativeNote } from './FoodImage';
 import { foodVisual } from '@/lib/photos';
 import { BillRow, rupees } from './BillParts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
-import { stepLine, stepOutcome, type Card, type CardLine, type PlanOption, type Step } from '@/lib/chat';
+import { splitCartLink, stepLine, stepOutcome, type Card, type CardLine, type PlanOption, type Step } from '@/lib/chat';
 import { billGroups, type BillGroup } from '@/lib/cardbills';
 import { haptic } from '@/lib/haptics';
 import { parseMarkdown, plainMarkdown } from '@/lib/markdown';
@@ -65,10 +65,22 @@ export function Bubble({ m }: { m: Extract<ChatMessage, { role: 'user' | 'assist
   );
 }
 
-export function Notice({ text, tone }: { text: string; tone: 'info' | 'error' }) {
+export function Notice({ text, tone, onCart }: { text: string; tone: 'info' | 'error'; onCart?: () => void }) {
+  // A limit notice names the Cart tab: those two words become a link to it (only when the screen gave us somewhere to go).
+  const parts = onCart ? splitCartLink(text) : null;
   return (
     <View style={{ alignSelf: 'stretch', backgroundColor: tone === 'error' ? colors.coralTint : colors.butter, borderRadius: radii.sm, padding: 10 }} accessibilityLiveRegion="polite">
-      <AppText weight={600}>{text}</AppText>
+      {parts ? (
+        <AppText weight={600}>
+          {parts.before}
+          <Text accessibilityRole="link" accessibilityLabel="Open the Cart tab" onPress={onCart} style={{ color: colors.navy, textDecorationLine: 'underline', fontWeight: '800' }}>
+            Cart tab
+          </Text>
+          {parts.after}
+        </AppText>
+      ) : (
+        <AppText weight={600}>{text}</AppText>
+      )}
     </View>
   );
 }

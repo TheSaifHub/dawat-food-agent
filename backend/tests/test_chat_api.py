@@ -97,7 +97,9 @@ def test_the_hourly_limit_stops_before_the_model(signed_in, db, users, monkeypat
                    (conv[0]["conversation_id"], f"m{i}"))
     script = model(monkeypatch)
     r = post(signed_in["priya"], {"message": "one more"})
-    assert r.status_code == 429 and r.json()["message"] == chat_api.LIMIT_MESSAGE and script.seen == []
+    assert r.status_code == 429 and script.seen == []
+    assert r.json()["status"] == "rate_limited" and r.json()["allowed"] == chat_api.LIMIT_PER_HOUR
+    assert "in the last hour" in r.json()["message"] and 1 <= r.json()["retry_in_s"] <= 3600
     model(monkeypatch, "Hi Arjun")                                          # another user is not limited
     assert post(signed_in["arjun"], {"message": "hi"}).status_code == 200
 
@@ -151,7 +153,7 @@ def test_busy_is_a_normal_reply_and_still_saved(signed_in, db, monkeypatch):
     ev = events(post(signed_in["priya"], {"message": "hi"}))
     assert ev[1] == ("reply", {"text": llm.BUSY_MESSAGE, "status": "busy", "message_id": ev[1][1]["message_id"],
                                "card": None, "card_text": None, "plans": None, "payment": None,
-                               "ledger": None})   # a busy reply shows no card (D-046)
+                               "ledger": None, "remaining": 11, "allowed": 12})   # a busy reply shows no card (D-046)
 
 
 def test_a_crash_is_a_generic_error_event(signed_in, monkeypatch):

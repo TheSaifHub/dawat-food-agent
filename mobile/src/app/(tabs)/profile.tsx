@@ -128,9 +128,11 @@ function Profile() {
       <AppText variant="caption" color={colors.muted}>
         Dawat is a demo project. Menus, prices, orders and payments are simulated. Restaurant names and locations are from OpenStreetMap.
       </AppText>
+      <Button label="Privacy" accessibilityLabel="Read the privacy notice" variant="secondary" onPress={() => router.push('/privacy')} />
       <OsmCredit />
       <PhotoCredits />
 
+      <Button label="Delete my account" accessibilityLabel="Delete my account" variant="secondary" onPress={() => router.push('/delete-account')} />
       <Button
         label="Sign out"
         variant="secondary"

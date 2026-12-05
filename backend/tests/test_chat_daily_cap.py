@@ -55,7 +55,9 @@ def test_at_the_cap_the_model_is_never_called_and_nothing_is_saved(signed_in, db
     script = model(monkeypatch)                                             # no steps: any call would fail
     r = post(signed_in["priya"], {"message": "biryani in Madhapur"})
     assert r.status_code == 429
-    assert r.json() == {"status": "daily_limit", "message": chat_api.DAILY_LIMIT_MESSAGE}
+    body = r.json()                                                        # the full wording: test_chat_limit_messages.py
+    assert body["status"] == "daily_limit" and "busy for everyone" in body["message"] and body["resets_in_s"] > 0
+    assert "allowed" not in body and "used" not in body and str(cap) not in body["message"]   # the shared cap stays private
     assert script.seen == [] and counts(db, users["priya"]) == before and today_count(db) == cap
 
 

@@ -41,10 +41,6 @@ def caps(monkeypatch):
     monkeypatch.setattr(config, "CHAT_USER_DAILY_CAP", USER_CAP)
 
 
-def test_the_message_is_the_plain_resting_text():
-    assert chat_api.DAILY_LIMIT_MESSAGE == "Dawat AI is resting for today, please try again later."
-
-
 def test_a_user_at_their_cap_gets_the_message_and_nothing_is_called_saved_or_counted(signed_in, db, users, caps, monkeypatch):
     set_today(db, 7)
     set_user(db, users["priya"], USER_CAP)
@@ -52,7 +48,9 @@ def test_a_user_at_their_cap_gets_the_message_and_nothing_is_called_saved_or_cou
     script = model(monkeypatch)                                            # no steps: any model call would fail
     r = post(signed_in["priya"], {"message": "biryani in Madhapur"})
     assert r.status_code == 429
-    assert r.json() == {"status": "user_daily_limit", "message": chat_api.DAILY_LIMIT_MESSAGE}
+    body = r.json()                                                        # the full wording and numbers: test_chat_limit_messages.py
+    assert body["status"] == "user_daily_limit" and body["allowed"] == USER_CAP and body["remaining"] == 0
+    assert str(USER_CAP) in body["message"] and "Cart tab" in body["message"] and body["resets_in_s"] > 0
     assert script.seen == [] and counts(db, users["priya"]) == before
     assert today_count(db) == 7 and user_count(db, users["priya"]) == USER_CAP      # the global count did not move
 

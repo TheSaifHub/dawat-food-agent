@@ -71,10 +71,14 @@ export default function Welcome() {
       ) : (
         <View style={{ gap: 8 }}>
           {EMAIL_LOGIN_CONFIGURED ? <EmailLogin provider={realEmailAuth} /> : null}
-          <Button
-            label="Continue with Google"
-            onPress={() => setMessage("Google sign-in isn't set up yet. It arrives with the deployed app.")}
-          />
+          {/* Google sign-in is not built yet (R4). One inline build-time condition keeps the button out of every release
+              build; `npm run check:release` fails if its label is found there. Do not move the condition into a helper. */}
+          {__DEV__ ? (
+            <Button
+              label="Continue with Google"
+              onPress={() => setMessage("Google sign-in isn't set up yet. It arrives with the deployed app.")}
+            />
+          ) : null}
           {message ? (
             <AppText variant="caption" accessibilityLiveRegion="polite">
               {message}
@@ -82,6 +86,7 @@ export default function Welcome() {
           ) : null}
         </View>
       )}
+      <Button label="Privacy" accessibilityLabel="Read the privacy notice" variant="secondary" onPress={() => router.push('/privacy')} />
       <Button label="Keep browsing" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="information-circle-outline" size={16} color={colors.muted} />

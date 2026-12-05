@@ -10,7 +10,9 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
   // D-088: until a real phone provider is verified at deploy (C5), a release build must not offer the phone option at all.
   'Continue with mobile number', 'phone/verify',
   // R1 (Session 38): the email login's local fake and its labels. Only the REAL email login may be in a release build.
-  'Local demo', 'no email is sent', 'email/verify', 'email/start'];
+  'Local demo', 'no email is sent', 'email/verify', 'email/start',
+  // Session 39: Google sign-in is not built (R4), so its non-working button must not ship.
+  'Continue with Google', "Google sign-in isn't set up yet"];
 // ...and the real email-code login MUST be there (it talks to Supabase Auth), so a release can never quietly lose it.
 const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email'];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));

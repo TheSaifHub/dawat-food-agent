@@ -4,7 +4,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession, type Session } from '@/lib/session';
 import { CartProvider, useCart } from '@/lib/cart';
 import { ChatProvider, useChat } from '@/lib/chat-context';
-import { SseParser, chatBody, stepLine, stepOutcome, type Card, type PlanOption, type Reply } from '@/lib/chat';
+import { SseParser, chatBody, leftLine, quotaLeft, splitCartLink, stepLine, stepOutcome, waitSecondsFrom, type Card, type PlanOption, type Reply } from '@/lib/chat';
+import { Notice } from '@/components/ChatParts';
+import { AppState } from 'react-native';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
@@ -766,5 +768,437 @@ describe('source rules for the chat code', () => {
       expect(src(f)).not.toMatch(new RegExp(`\\b${money}\\b\\s*[*+\\-/]\\s*[\\w(]`));
       expect(src(f)).not.toMatch(new RegExp(`reduce\\([^)]*${money}`));
     }
+  });
+});
+
+// ---- Session 39: which limit was hit, and the "N messages left" line (shown only when 3 or fewer) ----------------------
+describe('messages left today (the server\'s number, shown only when low)', () => {
+  const USER_LIMIT =
+    "You've used all 12 Dawat AI messages for today. They reset at 1:30 pm IST tomorrow. You can still edit your cart and check out from the Cart tab.";
+  const EVERYONE = "Dawat AI is busy for everyone today. It's back at 1:30 pm IST tomorrow. Meanwhile, you can still browse and use the Cart tab as usual.";
+  const HOURLY = "You've sent 30 Dawat AI messages in the last hour, which is the limit. Please try again in about 10 minutes. You can still edit your cart and check out from the Cart tab.";
+
+  test('leftLine: nothing above 3, exact words from 3 down, "No ..." at 0, nothing for odd values', () => {
+    expect([12, 11, 5, 4].map(leftLine)).toEqual([null, null, null, null]);
+    expect(leftLine(3)).toBe('3 Dawat AI messages left today');
+    expect(leftLine(2)).toBe('2 Dawat AI messages left today');
+    expect(leftLine(1)).toBe('1 Dawat AI message left today');
+    expect(leftLine(0)).toBe('No Dawat AI messages left today');
+    expect([null, -1, 1.5, Number.NaN, Infinity].map((v) => leftLine(v as number | null))).toEqual([null, null, null, null, null]);
+  });
+  test('quotaLeft takes only a whole number from 0 up', () => {
+    expect([0, 1, 12].map(quotaLeft)).toEqual([0, 1, 12]);
+    for (const bad of ['5', -1, 2.5, null, undefined, Number.NaN, {}, [3]]) expect(quotaLeft(bad)).toBeNull();
+  });
+
+  test('the number comes from the start and reply events, and the reply is the last word', async () => {
+    await mount();
+    expect(chatApi.left).toBeNull();
+    nextTurn((s) => {
+      s.emit('start', { conversation_id: 'c1', remaining: 3, allowed: 12 });
+      s.emit('reply', REPLY({ remaining: 2, allowed: 12 }));
+      s.emit('done', {});
+      s.end();
+    });
+    await sendAndWait('hi');
+    expect(chatApi.left).toBe(2);
+  });
+  test('if the turn dies after start, the start number still counts', async () => {
+    await mount();
+    nextTurn((s) => {
+      s.emit('start', { conversation_id: 'c1', remaining: 1, allowed: 12 });
+      s.emit('error', { message: 'Something went wrong on our side. Please try again.' });
+      s.emit('done', {});
+      s.end();
+    });
+    await sendAndWait('hi');
+    expect(chatApi.left).toBe(1);
+  });
+  test('a server that sends no number (an older backend) leaves it unknown, never invented', async () => {
+    await mount();
+    happyTurn();
+    await sendAndWait('hi');
+    expect(chatApi.left).toBeNull();
+  });
+  test('a bad number is ignored', async () => {
+    await mount();
+    nextTurn((s) => {
+      s.emit('start', { conversation_id: 'c1', remaining: -4 });
+      s.emit('reply', REPLY({ remaining: '2' as unknown as number }));
+      s.emit('done', {});
+      s.end();
+    });
+    await sendAndWait('hi');
+    expect(chatApi.left).toBeNull();
+  });
+
+  test('your own daily limit: the server\'s words shown exactly, as an info notice, and the counter says none left', async () => {
+    await mount();
+    failing(429, { status: 'user_daily_limit', message: USER_LIMIT, allowed: 12, used: 12, remaining: 0, resets_in_s: 68940 });
+    await sendAndWait('hi');
+    const n = chatApi.messages.find((m) => m.role === 'notice');
+    expect(n).toMatchObject({ text: USER_LIMIT, tone: 'info' });
+    expect(chatApi.left).toBe(0);
+    expect(sessionApi.state.status).toBe('signedIn');
+  });
+  test('"busy for everyone": its own words, and it does NOT claim this user has none left', async () => {
+    await mount();
+    failing(429, { status: 'daily_limit', message: EVERYONE, resets_in_s: 68940 });
+    await sendAndWait('hi');
+    expect(chatApi.messages.find((m) => m.role === 'notice')).toMatchObject({ text: EVERYONE, tone: 'info' });
+    expect(chatApi.left).toBeNull();
+  });
+  test('"busy for everyone" keeps the number the user already had', async () => {
+    await mount();
+    nextTurn((s) => {
+      s.emit('start', { conversation_id: 'c1', remaining: 7 });
+      s.emit('reply', REPLY({ remaining: 7, allowed: 12 }));
+      s.emit('done', {});
+      s.end();
+    });
+    await sendAndWait('hi');
+    failing(429, { status: 'daily_limit', message: EVERYONE });
+    await sendAndWait('again');
+    expect(chatApi.left).toBe(7);
+  });
+  test('the hourly limit: its own words, and the day counter is untouched', async () => {
+    await mount();
+    failing(429, { status: 'rate_limited', message: HOURLY, allowed: 30, retry_in_s: 600 });
+    await sendAndWait('hi');
+    expect(chatApi.messages.find((m) => m.role === 'notice')).toMatchObject({ text: HOURLY, tone: 'info' });
+    expect(chatApi.left).toBeNull();
+  });
+  test('a 429 with no message still gets a plain fallback', async () => {
+    await mount();
+    failing(429, {});
+    await sendAndWait('hi');
+    expect(chatApi.messages.find((m) => m.role === 'notice')?.text).toMatch(/demo limit/);
+  });
+  test('a different user starts with nothing known', async () => {
+    await mount();
+    nextTurn((s) => {
+      s.emit('start', { conversation_id: 'c1', remaining: 1 });
+      s.emit('reply', REPLY({ remaining: 1 }));
+      s.emit('done', {});
+      s.end();
+    });
+    await sendAndWait('hi');
+    expect(chatApi.left).toBe(1);
+    await act(async () => {
+      await sessionApi.signOut();
+      await sessionApi.signInWithToken('tok-B');
+    });
+    await waitFor(() => expect(sessionApi.state.status).toBe('signedIn'));
+    expect(chatApi.left).toBeNull();
+  });
+
+  describe('on the screen', () => {
+    const wrap = (ui: React.ReactElement) => (
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <Providers>
+          <Probe />
+          {ui}
+        </Providers>
+      </SafeAreaProvider>
+    );
+    const open = async () => {
+      const ChatScreen = require('@/app/(tabs)/chat').default as React.ComponentType; // eslint-disable-line @typescript-eslint/no-require-imports
+      await render(wrap(<ChatScreen />));
+      await screen.findByLabelText('Message Dawat AI');
+      await waitFor(() => expect(sessionApi.state.status).toBe('signedIn'));
+    };
+    const turnWith = async (remaining: number) => {
+      nextTurn((s) => {
+        s.emit('start', { conversation_id: 'c1', remaining, allowed: 12 });
+        s.emit('reply', REPLY({ remaining, allowed: 12 }));
+        s.emit('done', {});
+        s.end();
+      });
+      await act(async () => {
+        await chatApi.send('hi');
+      });
+    };
+    test.each([[12], [5], [4]])('with %i left nothing is shown', async (n) => {
+      await open();
+      await turnWith(n);
+      expect(screen.queryByText(/Dawat AI messages? left today/)).toBeNull();
+    });
+    test.each([
+      [3, '3 Dawat AI messages left today'],
+      [1, '1 Dawat AI message left today'],
+      [0, 'No Dawat AI messages left today'],
+    ])('with %i left the line reads "%s"', async (n, words) => {
+      await open();
+      await turnWith(n);
+      expect(await screen.findByText(words)).toBeTruthy();
+    });
+  });
+});
+
+// ---- Session 39: the box is off while a limit is active, and "Cart tab" in the notice is a link -----------------------
+describe('a limit pauses the message box until the server\'s reset', () => {
+  const USER_LIMIT = "You've used all 12 Dawat AI messages for today. They reset at 1:30 pm IST tomorrow. You can still edit your cart and check out from the Cart tab.";
+  const LIMIT_BODY = { status: 'user_daily_limit', message: USER_LIMIT, allowed: 12, used: 12, remaining: 0, resets_in_s: 68940 };
+  let appStateListeners: ((s: string) => void)[];
+  let realNow: () => number;
+  let offset: number;
+
+  beforeEach(() => {
+    appStateListeners = [];
+    offset = 0;
+    realNow = Date.now;
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + offset);
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_t: string, cb: (s: string) => void) => {
+      appStateListeners.push(cb);
+      return { remove: () => void (appStateListeners = appStateListeners.filter((x) => x !== cb)) };
+    }) as never);
+  });
+  const comeBackToTheApp = async (secondsLater: number) => {
+    offset += secondsLater * 1000;
+    await act(async () => {
+      appStateListeners.forEach((cb) => cb('active'));
+    });
+  };
+
+  test('waitSecondsFrom takes a whole number of seconds from 1 up to about a day, from resets_in_s or retry_in_s', () => {
+    expect(waitSecondsFrom({ resets_in_s: 68940 })).toBe(68940);
+    expect(waitSecondsFrom({ retry_in_s: 600 })).toBe(600);
+    expect(waitSecondsFrom({ resets_in_s: 1 })).toBe(1);
+    for (const bad of [{ resets_in_s: 0 }, { resets_in_s: -5 }, { resets_in_s: 1.5 }, { resets_in_s: '60' }, { resets_in_s: 10 ** 9 }, { resets_in_s: Number.NaN }, {}, null, undefined, 'x'])
+      expect(waitSecondsFrom(bad)).toBeNull();
+  });
+  test('splitCartLink cuts at the words "Cart tab" and says nothing when they are absent', () => {
+    expect(splitCartLink('Use the Cart tab now.')).toEqual({ before: 'Use the ', after: ' now.' });
+    expect(splitCartLink('Nothing to link here.')).toBeNull();
+  });
+
+  test('your own daily limit blocks sending; nothing reaches the server while it lasts', async () => {
+    await mount();
+    expect(chatApi.blocked).toBe(false);
+    failing(429, LIMIT_BODY);
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(true);
+    const sent = chatCalls.length;
+    await sendAndWait('please');
+    expect(chatCalls).toHaveLength(sent);
+    expect(chatApi.messages.filter((m) => m.role === 'user')).toHaveLength(1);
+  });
+  test('"busy for everyone" and the hourly limit block too, for their own waits', async () => {
+    await mount();
+    failing(429, { status: 'daily_limit', message: 'Dawat AI is busy for everyone today.', resets_in_s: 5000 });
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(true);
+    await comeBackToTheApp(5001);
+    expect(chatApi.blocked).toBe(false);
+    failing(429, { status: 'rate_limited', message: 'hourly', allowed: 30, retry_in_s: 600 });
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(true);
+    await comeBackToTheApp(599);
+    expect(chatApi.blocked).toBe(true);
+    await comeBackToTheApp(2);
+    expect(chatApi.blocked).toBe(false);
+  });
+  describe('the last message of the day pauses the box at once (no wait for the next 429)', () => {
+    const last = (extra: object = { resets_in_s: 3600 }, remaining = 0) =>
+      nextTurn((st) => {
+        st.emit('start', { conversation_id: 'conv-1', remaining, allowed: 12, ...extra });
+        st.emit('reply', REPLY({ text: 'Done.', remaining, allowed: 12, ...extra }));
+        st.emit('done', {});
+        st.end();
+      });
+    test('a reply with remaining 0 and a reset time blocks the box, shows the counter line, and the box returns at the reset', async () => {
+      await mount();
+      last();
+      await sendAndWait('the twelfth');
+      expect(chatApi.blocked).toBe(true);
+      expect(chatApi.left).toBe(0);
+      expect(chatApi.messages.at(-1)).toMatchObject({ role: 'assistant', text: 'Done.' }); // the answer itself still arrives
+      const sent = chatCalls.length;
+      await sendAndWait('a thirteenth');
+      expect(chatCalls).toHaveLength(sent);
+      await comeBackToTheApp(3599);
+      expect(chatApi.blocked).toBe(true);
+      await comeBackToTheApp(2);
+      expect(chatApi.blocked).toBe(false);
+      expect(chatApi.left).toBeNull();
+    });
+    test('remaining above 0 never pauses, even if a reset time is present', async () => {
+      await mount();
+      last({ resets_in_s: 3600 }, 1);
+      await sendAndWait('hi');
+      expect(chatApi.blocked).toBe(false);
+      expect(chatApi.left).toBe(1);
+    });
+    test('remaining 0 with no usable reset time (an older backend) pauses nothing', async () => {
+      await mount();
+      last({});
+      await sendAndWait('hi');
+      expect(chatApi.blocked).toBe(false);
+      last({ resets_in_s: 10 ** 9 });
+      await sendAndWait('hi again');
+      expect(chatApi.blocked).toBe(false);
+    });
+    test('the pause is the seconds the server gave, not minutes or milliseconds', async () => {
+      await mount();
+      last({ resets_in_s: 90 });
+      await sendAndWait('hi');
+      await comeBackToTheApp(89);
+      expect(chatApi.blocked).toBe(true);
+      await comeBackToTheApp(2);
+      expect(chatApi.blocked).toBe(false);
+    });
+  });
+  test('a 429 with no usable wait (an older backend, or a bad number) blocks nothing', async () => {
+    await mount();
+    failing(429, { status: 'user_daily_limit', message: 'resting' });
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(false);
+    failing(429, { status: 'user_daily_limit', message: 'resting', resets_in_s: 10 ** 9 });
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(false);
+  });
+  test('at the reset time the box is back, the old count is forgotten, and sending works again', async () => {
+    await mount();
+    failing(429, LIMIT_BODY);
+    await sendAndWait('hi');
+    expect(chatApi.left).toBe(0);
+    await comeBackToTheApp(68939);
+    expect(chatApi.blocked).toBe(true);
+    await comeBackToTheApp(2);
+    expect(chatApi.blocked).toBe(false);
+    expect(chatApi.left).toBeNull();
+    const before = chatCalls.length;
+    happyTurn();
+    await sendAndWait('hello again');
+    expect(chatCalls).toHaveLength(before + 1);
+  });
+  test('the timer alone ends a short pause (the app did not have to be reopened)', async () => {
+    await mount();
+    failing(429, { status: 'rate_limited', message: 'hourly', allowed: 30, retry_in_s: 1 });
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(true);
+    offset += 2000;
+    await waitFor(() => expect(chatApi.blocked).toBe(false), { timeout: 3000 });
+  });
+  test('another account starts with the box on', async () => {
+    await mount();
+    failing(429, LIMIT_BODY);
+    await sendAndWait('hi');
+    expect(chatApi.blocked).toBe(true);
+    await act(async () => {
+      await sessionApi.signOut();
+      await sessionApi.signInWithToken('tok-B');
+    });
+    await waitFor(() => expect(sessionApi.state.status).toBe('signedIn'));
+    expect(chatApi.blocked).toBe(false);
+  });
+
+  describe('on the screen', () => {
+    const wrap = (ui: React.ReactElement) => (
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <Providers>
+          <Probe />
+          {ui}
+        </Providers>
+      </SafeAreaProvider>
+    );
+    const open = async () => {
+      const ChatScreen = require('@/app/(tabs)/chat').default as React.ComponentType; // eslint-disable-line @typescript-eslint/no-require-imports
+      await render(wrap(<ChatScreen />));
+      await screen.findByLabelText('Message Dawat AI');
+      await waitFor(() => expect(sessionApi.state.status).toBe('signedIn'));
+    };
+    const hitTheLimit = async () => {
+      failing(429, LIMIT_BODY);
+      await act(async () => {
+        await chatApi.send('hi');
+      });
+    };
+
+    test('while paused the box cannot be typed in and Send is off; after the reset both work', async () => {
+      await open();
+      expect(screen.getByLabelText('Message Dawat AI').props.editable).toBe(true);
+      await hitTheLimit();
+      const box = screen.getByLabelText('Message Dawat AI');
+      expect(box.props.editable).toBe(false);
+      expect(box.props.placeholder).toBe('Chat is paused for now');
+      expect(screen.getByRole('button', { name: 'Send' }).props.accessibilityState?.disabled ?? screen.getByRole('button', { name: 'Send' }).props.disabled).toBeTruthy();
+      await comeBackToTheApp(68941);
+      expect(screen.getByLabelText('Message Dawat AI').props.editable).toBe(true);
+      expect(screen.getByLabelText('Message Dawat AI').props.placeholder).toBe('Message Dawat AI');
+    });
+    test('text typed BEFORE the pause cannot be sent while paused: Send is off even with words in the box', async () => {
+      await open();
+      await fireEvent.changeText(screen.getByLabelText('Message Dawat AI'), 'one more thing');
+      expect(screen.getByRole('button', { name: 'Send' }).props.accessibilityState?.disabled).toBe(false);
+      await hitTheLimit();
+      const send = screen.getByRole('button', { name: 'Send' });
+      expect(send.props.accessibilityState?.disabled).toBe(true);
+      const sent = chatCalls.length;
+      await fireEvent.press(send);
+      expect(chatCalls).toHaveLength(sent);
+    });
+    test('an ordinary error that happens to say "Cart tab" is still plain text, not a link', async () => {
+      await open();
+      nextTurn((s) => {
+        s.emit('start', { conversation_id: 'c1' });
+        s.emit('error', { message: 'Something went wrong. Check the Cart tab and try again.' });
+        s.emit('done', {});
+        s.end();
+      });
+      await act(async () => {
+        await chatApi.send('hi');
+      });
+      expect(await screen.findByText(/Check the Cart tab/)).toBeTruthy();
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+    test('a card button or example prompt cannot send while paused', async () => {
+      await open();
+      await hitTheLimit();
+      const sent = chatCalls.length;
+      await act(async () => {
+        await chatApi.send('Yes');
+      });
+      expect(chatCalls).toHaveLength(sent);
+    });
+    test('"Cart tab" in the limit notice is a link to the Cart tab; the rest of the sentence is plain text', async () => {
+      await open();
+      await hitTheLimit();
+      const link = await screen.findByRole('link', { name: 'Open the Cart tab' });
+      expect(link).toBeTruthy();
+      await fireEvent.press(link);
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/cart');
+      expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/You've used all 12 Dawat AI messages for today/)).toBeTruthy();
+    });
+    test('an ordinary error notice never gets a link, even if it said "Cart tab"', async () => {
+      await open();
+      failing(500, {});
+      await act(async () => {
+        await chatApi.send('hi');
+      });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(chatApi.messages.find((m) => m.role === 'notice')).not.toHaveProperty('cartLink');
+    });
+  });
+
+  describe('the Notice itself', () => {
+    const wrapN = (ui: React.ReactElement) => (
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>{ui}</SafeAreaProvider>
+    );
+    test('no link without a place to go, or without the words', async () => {
+      await render(wrapN(<Notice text="Edit your cart on the Cart tab." tone="info" />));
+      expect(screen.queryByRole('link')).toBeNull();
+      await screen.unmount();
+      await render(wrapN(<Notice text="Nothing here." tone="info" onCart={jest.fn()} />));
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+    test('with both, one link, and it calls onCart once per press', async () => {
+      const onCart = jest.fn();
+      await render(wrapN(<Notice text="Edit your cart on the Cart tab. Thanks." tone="info" onCart={onCart} />));
+      await fireEvent.press(screen.getByRole('link'));
+      expect(onCart).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
   });
 });

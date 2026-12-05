@@ -1081,3 +1081,35 @@ Only from the verified token: provider is email and the address is well formed. 
 
 **Q: What did you not verify?**
 Nothing here ran against real Supabase or a real inbox. Which template a first-time user receives is not in the docs, so both are edited. The first real test on a phone confirms it.
+
+## Session 39 - limits, account deletion, privacy
+
+**Q: A user says Dawat AI "stopped working". How did you find out it was a limit and which one?**
+I read the backend log (12 successful turns, then 429s) and queried the usage table read-only: the per-user daily cap was 12 of 12, the global count 12 of 100, and Gemini was never called on the refused messages. Reset is Pacific midnight (13:30 IST in winter). I changed nothing before knowing which limit it was.
+
+**Q: Why does the server build the limit messages and the reset time?**
+Code decides, the app shows. The server knows the real cap, count and Pacific clock; the phone's clock can be wrong. The app only counts the number of seconds the server gives, so a wrong phone clock cannot lock or unlock the box wrongly. Tests cover swapped messages, a wrong cap, and the daylight-saving change.
+
+**Q: How do you delete an account without leaving a broken one if something fails halfway?**
+Everything runs in one transaction: payments, orders, the profile (which cascades the rest), then a post-check that counts leftover rows, then the Supabase login deletion last. If the login call fails, the savepoint rolls back all the data and the user can retry; if the database fails first, the login is never asked. A schema-scan test fails if a future table with a user id is not covered.
+
+**Q: What can still go wrong?**
+Two accepted risks, recorded in D-099: deleting and signing up again resets the 12/day per-user cap (the global 100/day cap still protects the Gemini quota), and if Supabase deletes the login but our commit then fails, rows are orphaned. The real Supabase call is also untested live; it is tested only against a fake local server until a throwaway-email test.
+
+**Q: How do you stop one user deleting another?**
+The user id comes only from the verified token. The body allows exactly one field (`confirm`), so an id in the body is a 422; demo accounts are refused; tests send another user's id in the body, query, header and path and check the other user's data is identical byte for byte afterwards.
+
+**Q: Where is the Supabase secret key allowed to live, and how do you prove it?**
+Only in the backend env, read by `config.py` and used by `auth_admin.py`; it goes in the `apikey` header, never in a log, error, response or the app. Tests scan the backend source for other readers, scan the app source for the key, and check a failing call's error text and logs never contain it.
+
+**Q: A test found a bug your code review did not. What was it?**
+A double press on "Delete permanently" sent two delete requests, because the busy state updates after the second press. A synchronous ref guard fixed it, and a planted bug that removes the guard is now caught.
+
+**Q: What does a planted-bug run tell you, and what do you do with a miss?**
+It proves the tests fail when the code is wrong. A miss is either a missing test (add one, as with Send staying enabled while paused) or an equivalent change (documented, e.g. pydantic already rejects a non-string). Perfect scores on the first run would make me suspect the tests.
+
+**Q: What does the privacy notice promise, and how do you keep it honest?**
+It says what is stored, why, that chat text goes to Gemini or Groq, that everything is simulated, and how to delete. Tests check it against the app (no analytics package installed, delete steps match the delete screen) and fail on words like "encrypted", "secure" or "never shared". It is plain language, not a legal policy.
+
+**Q: What did the full-suite run at the end show, and what did it not?**
+Backend 2,858 passed, eval tests 87, mobile 1,004, and the stub eval runner passed its real cases 4 of 4. The stub run tests the runner and checks with no provider requests; it says nothing about the real model. Live evals are still to run.

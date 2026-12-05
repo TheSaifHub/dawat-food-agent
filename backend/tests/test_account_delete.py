@@ -1,0 +1,523 @@
+"""Delete my account (R2, Session 39, D-099). Identity + destructive: full rigour.
+
+What must hold, each proven by a test that fails when the rule is broken (planted-bug run: mutants_account_delete.py):
+  · every row the user owns is gone (and the test first proves the user HAD rows in every table);
+  · another user's data is not touched, byte for byte; a request can't name another user (the id comes from the token);
+  · the word DELETE must be typed exactly; the shared demo accounts can't be deleted;
+  · a failure anywhere (the login call, the database, a table the delete missed) leaves the account exactly as it was,
+    and a retry works;
+  · the Supabase secret key goes only in the `apikey` header (also as a bearer only if it is a legacy JWT), never
+    appears in a response, a log line or an error, and is read by no file except config.py and auth_admin.py;
+  · after a delete, the same token no longer works and cannot bring the profile back;
+  · every table that can hold a user's rows is in the delete's list (a schema scan).
+No network except a fake Supabase server on 127.0.0.1. Local database only."""
+
+import hashlib
+import json
+import logging
+import re
+import threading
+import uuid
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from app import auth_admin, config
+from app.agent import store
+from app.api.me import auth_admin as auth_admin_dep
+from app.auth import get_verifier
+from app.auth_admin import AuthAdminError, AuthAdminUnavailable, LocalAuthAdmin, SupabaseAuthAdmin, make_auth_admin
+from app.db import get_conn
+from app.main import app
+from app.tools import account, payments
+from app.tools.account import USER_TABLES, delete_account, leftovers
+from app.tools.cart import add_to_cart
+from app.tools.preferences import save_preference
+from tests.test_orders import confirm, item, users  # noqa: F401  (fixtures used by name)
+from tests.test_payments import Fake, pay_ok, razorpay_keys  # noqa: F401  (razorpay_keys: an autouse fixture)
+
+client = TestClient(app)
+APP = Path(__file__).resolve().parents[1] / "app"
+SECRET_KEY = "sb_secret_" + "TESTONLY0123456789"      # made here so no key-shaped literal sits in a line of its own
+
+
+# ── a fake login service ──────────────────────────────────────────────────────────────────────────────────────────
+
+class FakeAdmin:
+    """Records every login deletion it is asked for. `outcome`: "deleted", "not_found", or an exception to raise."""
+
+    def __init__(self, outcome="deleted"):
+        self.outcome = outcome
+        self.calls: list[uuid.UUID] = []
+
+    def delete_user(self, user_id):
+        self.calls.append(user_id)
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+class DbAdmin(LocalAuthAdmin):
+    """The real local behaviour (the login row goes with the transaction), plus a record of the calls."""
+
+    def __init__(self, conn):
+        super().__init__(conn)
+        self.calls = []
+
+    def delete_user(self, user_id):
+        self.calls.append(user_id)
+        return super().delete_user(user_id)
+
+
+# ── building a user who owns something in EVERY table ────────────────────────────────────────────────────────────
+
+def build_account(db, user_id, *, dish_area="madhapur"):
+    """Cart → confirmed → payment attempt → paid orders (items, status events); then a new open cart with an item, a
+    saved preference, a conversation with messages and a trace, and a per-user daily chat count."""
+    class UniqueFake(Fake):                                  # one order id per user (the base fake repeats "order_Fake001")
+        def __call__(self, amount_rupees, receipt):
+            out = super().__call__(amount_rupees, receipt)
+            out["razorpay_order_id"] += user_id.hex[:8]
+            return out
+    fake = UniqueFake()
+    biryani = item(db, "Hi-Tech Bawarchi", "Chicken Dum Biryani", dish_area)
+    sandwich = item(db, "Chick King", "Paneer Tikka Sandwich", dish_area)
+    assert add_to_cart(db, user_id, *biryani)["status"] == "ok"
+    assert add_to_cart(db, user_id, *sandwich)["status"] == "ok"
+    shown = confirm(db, user_id)
+    res = payments.start_payment(db, user_id, shown["cart_id"], create_order=fake)
+    assert res["status"] == "ok", res
+    paid = pay_ok(db, user_id, res["razorpay_order_id"], payment_id=f"pay_{uuid.uuid4().hex[:10]}")
+    assert paid["status"] == "ok", paid
+    assert add_to_cart(db, user_id, *biryani)["status"] == "ok"                  # a fresh open cart with an item
+    assert save_preference(db, user_id, "diet", "vegetarian", source="settings")["status"] == "ok"
+    conv = db.execute("insert into public.conversations (user_id) values (%s) returning conversation_id", (user_id,)).fetchone()["conversation_id"]
+    mid = db.execute("insert into public.messages (conversation_id, role, content) values (%s, 'user', 'hello') returning message_id",
+                     (conv,)).fetchone()["message_id"]
+    db.execute("""insert into public.agent_traces (conversation_id, message_id, step, tool_name, arguments, result_summary, ok, latency_ms)
+                  values (%s, %s, 1, 'search_dishes', '{}', '{}', true, 5)""", (conv, mid))
+    db.execute("insert into public.chat_user_daily_usage (user_id, day, count) values (%s, (now() at time zone 'America/Los_Angeles')::date, 4)", (user_id,))
+    return {t: n for t, n in ((t, db.execute(sql, (user_id,)).fetchone()["n"]) for t, sql in USER_TABLES.items())}
+
+
+def snapshot(db, user_id) -> dict:
+    """Everything one user owns, as (table → a digest of its rows), so 'untouched' means byte for byte."""
+    out = {}
+    queries = {
+        "users": "select * from public.users where user_id = %(u)s",
+        "addresses": "select * from public.addresses where user_id = %(u)s",
+        "user_preferences": "select * from public.user_preferences where user_id = %(u)s",
+        "carts": "select * from public.carts where user_id = %(u)s",
+        "cart_items": "select i.* from public.cart_items i join public.carts c using (cart_id) where c.user_id = %(u)s",
+        "orders": "select * from public.orders where user_id = %(u)s",
+        "order_items": "select i.* from public.order_items i join public.orders o using (order_id) where o.user_id = %(u)s",
+        "order_status_events": "select e.* from public.order_status_events e join public.orders o using (order_id) where o.user_id = %(u)s",
+        "payment_attempts": "select * from public.payment_attempts where user_id = %(u)s",
+        "conversations": "select * from public.conversations where user_id = %(u)s",
+        "messages": "select m.* from public.messages m join public.conversations c using (conversation_id) where c.user_id = %(u)s",
+        "agent_traces": "select t.* from public.agent_traces t join public.conversations c using (conversation_id) where c.user_id = %(u)s",
+        "chat_user_daily_usage": "select * from public.chat_user_daily_usage where user_id = %(u)s",
+        "auth": "select id from auth.users where id = %(u)s",
+    }
+    for name, sql in queries.items():
+        rows = sorted(json.dumps(r, default=str, sort_keys=True) for r in db.execute(sql, {"u": user_id}).fetchall())
+        out[name] = hashlib.sha256("\n".join(rows).encode()).hexdigest() + f":{len(rows)}"
+    return out
+
+
+@pytest.fixture
+def victim(db, users):  # noqa: F811
+    """A real (non-demo) account that owns rows in every table. Priya's seeded profile, made non-demo for this test only."""
+    db.execute("update public.users set is_demo = false where user_id = %s", (users["priya"],))
+    counts = build_account(db, users["priya"])
+    assert all(counts[t] > 0 for t in USER_TABLES), f"the test account must own rows in every table: {counts}"
+    return users["priya"]
+
+
+@pytest.fixture
+def bystander(db, users):  # noqa: F811
+    """Another account with rows everywhere. It must come out of every delete exactly as it went in."""
+    db.execute("update public.users set is_demo = false where user_id = %s", (users["arjun"],))   # a real account, so a delete-everyone bug would hit it
+    counts = build_account(db, users["arjun"], dish_area="madhapur")
+    assert all(counts[t] > 0 for t in USER_TABLES), counts
+    return users["arjun"]
+
+
+# ── the delete itself ─────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_everything_the_user_owns_is_deleted_and_the_login_is_asked_for_once(db, victim):
+    admin = DbAdmin(db)
+    res = delete_account(db, victim, "DELETE", admin)
+    assert res["status"] == "deleted"
+    assert leftovers(db, victim) == {}
+    assert db.execute("select count(*) as n from auth.users where id = %s", (victim,)).fetchone()["n"] == 0
+    assert admin.calls == [victim]
+    assert res["deleted"]["orders"] == 2 and res["deleted"]["payment_attempts"] == 1 and res["deleted"]["profile"] == 1
+    assert res["deleted"]["login"] == 1
+
+
+def test_another_users_data_is_untouched_byte_for_byte(db, victim, bystander):
+    before = snapshot(db, bystander)
+    global_before = db.execute("select * from public.chat_daily_usage order by day").fetchall()
+    ref_before = db.execute("select (select count(*) from public.menu_items) a, (select count(*) from public.branches) b").fetchone()
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"
+    assert snapshot(db, bystander) == before
+    assert db.execute("select * from public.chat_daily_usage order by day").fetchall() == global_before   # the shared counter stays
+    assert db.execute("select (select count(*) from public.menu_items) a, (select count(*) from public.branches) b").fetchone() == ref_before
+    assert leftovers(db, bystander)                                                                  # and they still own things
+
+
+def test_a_delete_never_names_another_user_the_login_call_gets_exactly_the_token_user(db, victim, bystander):
+    admin = DbAdmin(db)
+    delete_account(db, victim, "DELETE", admin)
+    assert admin.calls == [victim] and bystander not in admin.calls
+
+
+@pytest.mark.parametrize("word", ["", "delete", "Delete", " DELETE", "DELETE ", "DELETE\n", "DELET", "DELETEE", "YES", "dELETE", None, 1, True, ["DELETE"]])
+def test_only_the_exact_word_works_and_nothing_is_touched_otherwise(db, victim, word):
+    before = snapshot(db, victim)
+    admin = FakeAdmin()
+    res = delete_account(db, victim, word, admin)
+    assert res["status"] == "invalid_input" and "DELETE" in res["message"]
+    assert admin.calls == [] and snapshot(db, victim) == before
+
+
+def test_the_shared_demo_accounts_cannot_be_deleted(db, users):  # noqa: F811
+    counts = build_account(db, users["arjun"])               # arjun is a seeded demo account (is_demo)
+    assert db.execute("select is_demo from public.users where user_id = %s", (users["arjun"],)).fetchone()["is_demo"]
+    before = snapshot(db, users["arjun"])
+    admin = FakeAdmin()
+    res = delete_account(db, users["arjun"], "DELETE", admin)
+    assert res["status"] == "demo_account" and admin.calls == [] and snapshot(db, users["arjun"]) == before
+    assert counts["orders"] > 0
+
+
+# ── a half-failed delete leaves nothing broken ────────────────────────────────────────────────────────────────────
+
+def test_when_the_login_cannot_be_deleted_nothing_at_all_is_deleted_and_a_retry_works(db, victim, bystander):
+    before, other = snapshot(db, victim), snapshot(db, bystander)
+    broken = FakeAdmin(AuthAdminError("could not reach Supabase Auth (URLError)"))
+    res = delete_account(db, victim, "DELETE", broken)
+    assert res["status"] == "login_not_deleted" and "nothing was deleted" in res["message"]
+    assert broken.calls == [victim]
+    assert snapshot(db, victim) == before and snapshot(db, bystander) == other            # rolled back, all of it
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"        # the retry goes through
+    assert leftovers(db, victim) == {} and snapshot(db, bystander) == other
+
+
+def test_when_the_database_fails_midway_nothing_is_deleted_and_the_login_is_never_asked(db, victim):
+    before = snapshot(db, victim)
+    db.execute("""create function public.block_user_delete() returns trigger language plpgsql as
+                  $$ begin raise exception 'planted failure'; end $$""")
+    db.execute("create trigger block_user_delete before delete on public.users for each row execute function public.block_user_delete()")
+    admin = FakeAdmin()
+    with pytest.raises(psycopg.errors.RaiseException):
+        delete_account(db, victim, "DELETE", admin)
+    db.execute("drop trigger block_user_delete on public.users")
+    assert admin.calls == [] and snapshot(db, victim) == before                             # the orders and payments came back too
+
+
+def test_a_table_the_delete_missed_makes_it_refuse_and_roll_back(db, victim, monkeypatch):
+    before = snapshot(db, victim)
+    monkeypatch.setitem(USER_TABLES, "a_table_nobody_deletes", "select 1 as n where %s is not null")             # always "has a row left"
+    admin = FakeAdmin()
+    with pytest.raises(RuntimeError, match="left rows behind"):
+        delete_account(db, victim, "DELETE", admin)
+    assert admin.calls == [] and snapshot(db, victim) == before
+
+
+def test_a_login_that_was_already_gone_counts_as_deleted(db, victim):
+    res = delete_account(db, victim, "DELETE", FakeAdmin("not_found"))
+    assert res["status"] == "deleted" and res["deleted"]["login"] == 0 and leftovers(db, victim) == {}
+
+
+def test_the_local_login_table_reports_an_already_missing_login_as_not_found(db, victim):
+    class GoneTwice(DbAdmin):                       # the login row is removed just before our own delete looks for it
+        def delete_user(self, user_id):
+            super().delete_user(user_id)
+            return super().delete_user(user_id)
+    res = delete_account(db, victim, "DELETE", GoneTwice(db))
+    assert res["status"] == "deleted" and res["deleted"]["login"] == 0 and leftovers(db, victim) == {}
+
+
+def test_deleting_twice_is_harmless(db, victim, bystander):
+    other = snapshot(db, bystander)
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"
+    again = delete_account(db, victim, "DELETE", FakeAdmin("not_found"))
+    assert again["status"] == "deleted" and again["deleted"] == {"payment_attempts": 0, "orders": 0, "profile": 0, "login": 0}
+    assert snapshot(db, bystander) == other
+
+
+def test_a_running_chat_turn_is_waited_for_not_raced(db, victim):
+    """A chat turn holds the user's advisory lock; the delete asks for the same one, so it waits (here: until the
+    test database's 5 s lock timeout) instead of deleting under a running turn."""
+    with psycopg.connect(config.DATABASE_URL, autocommit=True) as other:
+        with store.user_turn_lock(other, victim):
+            with pytest.raises(psycopg.errors.LockNotAvailable):
+                delete_account(db, victim, "DELETE", FakeAdmin())
+    assert leftovers(db, victim)                                                              # nothing went
+
+
+# ── completeness: every table that can hold a user's rows is covered ──────────────────────────────────────────────
+
+def test_the_delete_covers_every_table_that_holds_a_users_rows(db):
+    direct = {r["table_name"] for r in db.execute(
+        "select table_name from information_schema.columns where table_schema = 'public' and column_name = 'user_id'").fetchall()}
+    owned, frontier = set(direct), set(direct)
+    while frontier:                                                    # tables that hang off an owned table by a foreign key
+        rows = db.execute("""select distinct c.conrelid::regclass::text as child from pg_constraint c
+                             where c.contype = 'f' and c.confrelid::regclass::text = any(%s)""",
+                          ([f"public.{t}" for t in frontier] + list(frontier),)).fetchall()
+        children = {r["child"].replace("public.", "").strip('"') for r in rows} - owned
+        owned |= children
+        frontier = children
+    owned = {t for t in owned if not t.startswith("pg_")}
+    assert owned <= set(USER_TABLES), f"tables that can hold a user's rows but are not covered: {owned - set(USER_TABLES)}"
+
+
+# ── the route ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def api(db, verifier, make_token):
+    app.dependency_overrides[get_verifier] = lambda: verifier
+
+    def test_db():
+        yield db
+    app.dependency_overrides[get_conn] = test_db
+    return make_token
+
+
+def bearer(tok):
+    return {"Authorization": f"Bearer {tok}"}
+
+
+@contextmanager
+def with_admin(admin):
+    app.dependency_overrides[auth_admin_dep] = lambda: admin
+    try:
+        yield admin
+    finally:
+        app.dependency_overrides.pop(auth_admin_dep, None)
+
+
+def test_a_signed_in_user_deletes_their_own_account_and_the_token_stops_working(api, db, victim, bystander):
+    tok = api(victim)
+    other = snapshot(db, bystander)
+    with with_admin(DbAdmin(db)) as admin:
+        r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(tok))
+    assert r.status_code == 200 and r.json()["status"] == "deleted" and admin.calls == [victim]
+    assert leftovers(db, victim) == {} and snapshot(db, bystander) == other
+    again = client.get("/me", headers=bearer(tok))                      # the old token is still unexpired...
+    assert again.status_code == 401 and "no longer exists" in again.json()["detail"]
+    assert leftovers(db, victim) == {}                                    # ...and cannot bring the profile back
+
+
+def test_no_token_means_no_delete(api, db, victim):
+    before = snapshot(db, victim)
+    with with_admin(FakeAdmin()) as admin:
+        assert client.post("/me/delete", json={"confirm": "DELETE"}).status_code == 401
+        assert client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer("not-a-token")).status_code == 401
+    assert admin.calls == [] and snapshot(db, victim) == before
+
+
+def test_one_user_cannot_delete_another_by_any_means(api, db, victim, bystander):
+    """The id never comes from the request: a body field, a query string, a path or a header is ignored or refused."""
+    tok_b = api(bystander)
+    before_v = snapshot(db, victim)
+    with with_admin(FakeAdmin()) as admin:
+        r1 = client.post("/me/delete", json={"confirm": "DELETE", "user_id": str(victim)}, headers=bearer(tok_b))
+        r3 = client.post(f"/me/{victim}/delete", json={"confirm": "DELETE"}, headers=bearer(tok_b))
+        r2 = client.post(f"/me/delete?user_id={victim}", json={"confirm": "DELETE"}, headers={**bearer(tok_b), "X-User-Id": str(victim)})
+    assert r1.status_code == 422 and r3.status_code in (404, 405)
+    assert r2.status_code == 200 and admin.calls == [bystander]          # it reached only the CALLER'S own account, whatever else was sent
+    assert snapshot(db, victim) == before_v
+
+
+def test_the_route_refuses_extra_fields_and_wrong_shapes(api, db, victim):
+    tok = api(victim)
+    before = snapshot(db, victim)
+    with with_admin(FakeAdmin()) as admin:
+        for body in ({}, {"confirm": 1}, {"confirm": None}, {"confirm": "DELETE", "x": 1}, {"confirm": ["DELETE"]}, "DELETE"):
+            assert client.post("/me/delete", json=body, headers=bearer(tok)).status_code == 422
+        assert client.post("/me/delete", content="not json", headers={**bearer(tok), "content-type": "application/json"}).status_code == 422
+    assert admin.calls == [] and snapshot(db, victim) == before
+
+
+def test_the_wrong_word_is_a_422_that_touches_nothing(api, db, victim):
+    before = snapshot(db, victim)
+    with with_admin(FakeAdmin()) as admin:
+        r = client.post("/me/delete", json={"confirm": "delete"}, headers=bearer(api(victim)))
+    assert r.status_code == 422 and r.json()["status"] == "invalid_input" and admin.calls == [] and snapshot(db, victim) == before
+
+
+def test_a_demo_account_gets_403(api, db, users):  # noqa: F811
+    before = snapshot(db, users["priya"])
+    with with_admin(FakeAdmin()) as admin:
+        r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(api(users["priya"])))
+    assert r.status_code == 403 and r.json()["status"] == "demo_account" and admin.calls == [] and snapshot(db, users["priya"]) == before
+
+
+def test_a_login_failure_is_a_502_and_the_account_is_intact_and_the_user_can_retry(api, db, victim):
+    tok = api(victim)
+    before = snapshot(db, victim)
+    with with_admin(FakeAdmin(AuthAdminError("HTTP 500"))):
+        r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(tok))
+    assert r.status_code == 502 and r.json()["status"] == "login_not_deleted" and "nothing was deleted" in r.json()["message"]
+    assert snapshot(db, victim) == before
+    assert client.get("/me", headers=bearer(tok)).status_code == 200                      # still signed in, fully working
+    with with_admin(DbAdmin(db)):
+        assert client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(tok)).status_code == 200
+
+
+def test_when_deleting_is_not_set_up_the_answer_is_503_and_nothing_is_deleted(api, db, victim, monkeypatch):
+    monkeypatch.setattr(config, "SUPABASE_URL", None)
+    monkeypatch.setattr(config, "SUPABASE_SECRET_KEY", None)
+    monkeypatch.setattr(auth_admin.devauth, "enabled", lambda: False)
+    before = snapshot(db, victim)
+    r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(api(victim)))
+    assert r.status_code == 503 and "Nothing was deleted" in r.json()["detail"] and snapshot(db, victim) == before
+
+
+def test_the_response_never_contains_the_key_or_internals(api, db, victim, monkeypatch):
+    monkeypatch.setattr(config, "SUPABASE_SECRET_KEY", SECRET_KEY)
+    with with_admin(FakeAdmin(AuthAdminError(f"internal detail {SECRET_KEY}"))):
+        r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(api(victim)))
+    assert SECRET_KEY not in r.text and "internal detail" not in r.text
+
+
+# ── choosing the login service ───────────────────────────────────────────────────────────────────────────────────
+
+def test_the_local_login_table_is_used_only_in_local_dev_mode(db, monkeypatch):
+    monkeypatch.setattr(auth_admin.devauth, "enabled", lambda: True)
+    assert isinstance(make_auth_admin(db), LocalAuthAdmin)
+    monkeypatch.setattr(auth_admin.devauth, "enabled", lambda: False)
+    monkeypatch.setattr(config, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(config, "SUPABASE_SECRET_KEY", SECRET_KEY)
+    assert isinstance(make_auth_admin(db), SupabaseAuthAdmin)
+
+
+@pytest.mark.parametrize("url, key", [(None, SECRET_KEY), ("https://x.supabase.co", None), (None, None)])
+def test_missing_settings_are_refused_never_defaulted(db, monkeypatch, url, key):
+    monkeypatch.setattr(auth_admin.devauth, "enabled", lambda: False)
+    monkeypatch.setattr(config, "SUPABASE_URL", url)
+    monkeypatch.setattr(config, "SUPABASE_SECRET_KEY", key)
+    with pytest.raises(AuthAdminUnavailable):
+        make_auth_admin(db)
+
+
+# ── the Supabase call, against a fake server ─────────────────────────────────────────────────────────────────────
+
+class _Server:
+    def __init__(self, status=200, delay=0.0):
+        outer = self
+        self.requests = []
+        self.status, self.delay = status, delay
+
+        class H(BaseHTTPRequestHandler):
+            def do_DELETE(self):                                           # noqa: N802
+                outer.requests.append({"method": "DELETE", "path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}})
+                if outer.delay:
+                    import time
+                    time.sleep(outer.delay)
+                self.send_response(outer.status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *a):
+                pass
+        self.httpd = HTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.httpd.server_port}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+@pytest.fixture
+def server():
+    made = []
+
+    def make(**kw):
+        s = _Server(**kw)
+        made.append(s)
+        return s
+    yield make
+    for s in made:
+        s.close()
+
+
+UID = uuid.UUID("11111111-2222-3333-4444-555555555555")
+
+
+def test_the_request_is_a_delete_to_the_admin_path_with_the_key_in_apikey_only(server):
+    s = server()
+    assert SupabaseAuthAdmin(s.url, SECRET_KEY).delete_user(UID) == "deleted"
+    (req,) = s.requests
+    assert req["method"] == "DELETE" and req["path"] == f"/auth/v1/admin/users/{UID}"
+    assert req["headers"]["apikey"] == SECRET_KEY
+    assert "authorization" not in req["headers"]                          # sb_secret_ keys are not JWTs: never a bearer token
+
+
+def test_a_legacy_jwt_service_key_is_also_sent_as_a_bearer(server):
+    s = server()
+    jwt_like = "eyJ" + "hbGciOiJIUzI1NiJ9.e30.abc"
+    SupabaseAuthAdmin(s.url, jwt_like).delete_user(UID)
+    assert s.requests[0]["headers"]["apikey"] == jwt_like and s.requests[0]["headers"]["authorization"] == f"Bearer {jwt_like}"
+
+
+def test_404_means_already_gone(server):
+    assert SupabaseAuthAdmin(server(status=404).url, SECRET_KEY).delete_user(UID) == "not_found"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 429, 500, 502, 503])
+def test_any_other_answer_is_a_failure_and_never_mentions_the_key(server, status, caplog):
+    with caplog.at_level(logging.DEBUG):
+        with pytest.raises(AuthAdminError) as e:
+            SupabaseAuthAdmin(server(status=status).url, SECRET_KEY).delete_user(UID)
+    assert str(status) in str(e.value) and SECRET_KEY not in str(e.value) and SECRET_KEY not in caplog.text
+
+
+@pytest.mark.parametrize("status", [201, 202, 204])
+def test_only_a_200_counts_as_deleted(server, status):
+    with pytest.raises(AuthAdminError):
+        SupabaseAuthAdmin(server(status=status).url, SECRET_KEY).delete_user(UID)
+
+
+def test_an_unreachable_server_and_a_slow_one_are_failures(server, monkeypatch):
+    with pytest.raises(AuthAdminError) as e:
+        SupabaseAuthAdmin("http://127.0.0.1:9", SECRET_KEY).delete_user(UID)             # nothing listens on port 9
+    assert SECRET_KEY not in str(e.value)
+    monkeypatch.setattr(auth_admin, "TIMEOUT_S", 0.3)
+    with pytest.raises(AuthAdminError):
+        SupabaseAuthAdmin(server(delay=1.5).url, SECRET_KEY).delete_user(UID)
+
+
+# ── where the key may live ───────────────────────────────────────────────────────────────────────────────────────
+
+def test_only_config_and_auth_admin_touch_the_secret_key():
+    readers = [p.relative_to(APP).as_posix() for p in APP.rglob("*.py") if re.search(r"SUPABASE_SECRET_KEY", p.read_text(encoding="utf-8"))]
+    assert sorted(readers) == ["auth_admin.py", "config.py"]
+    other_users = [p.relative_to(APP).as_posix() for p in APP.rglob("*.py")
+                   if p.name != "config.py" and re.search(r"config\.SUPABASE_SECRET_KEY", p.read_text(encoding="utf-8"))]
+    assert other_users == ["auth_admin.py"]
+
+
+def test_the_key_is_not_in_the_mobile_app():
+    mobile = APP.parents[2] / "mobile"
+    hits = [str(p) for p in (mobile / "src").rglob("*") if p.is_file() and p.suffix in {".ts", ".tsx", ".js", ".json"}
+            and re.search(r"SUPABASE_SECRET|sb_secret_|service_role", p.read_text(encoding="utf-8", errors="ignore"), re.I)]
+    assert hits == []
+
+
+def test_the_delete_code_never_logs_or_returns_a_key_variable():
+    src = (APP / "auth_admin.py").read_text(encoding="utf-8")
+    for line in src.splitlines():
+        if re.search(r"log\.|logger|print\(|raise .*Error\(|return \{", line):
+            assert "self._key" not in line and "secret_key" not in line.replace("def __init__", ""), line
+    assert "account" not in {m for m in dir(account) if "key" in m.lower()}

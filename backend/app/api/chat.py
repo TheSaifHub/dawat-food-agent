@@ -9,12 +9,17 @@ Saif's choices (Session 15):
   · D-048 (Phase 7b): also a global cap per day across all users (CHAT_DAILY_CAP), because anyone can make demo
     accounts. Phase 10 step 3 (D-081): the day is the PACIFIC day (Google's quota day) and each user also has their own
     daily cap (CHAT_USER_DAILY_CAP). Both slots are taken atomically after the cheap checks; at a cap: HTTP 429 with
-    status "daily_limit" (everyone is out) or "user_daily_limit" (this user is out), the same plain message.
+    status "daily_limit" (everyone is out) or "user_daily_limit" (this user is out). Session 39: each 429 now says WHICH
+    limit it was, with the real numbers and the reset time, built by code (agent/limits.py): user_daily_limit has
+    {message, allowed, used, remaining, resets_at, resets_in_s}; daily_limit has {message, resets_at, resets_in_s} and
+    never the shared cap or its count; rate_limited has {message, allowed, retry_in_s}. `start` and `reply` carry
+    {remaining, allowed} (this user's messages left today); the app shows them only when 3 or fewer remain. When remaining is 0
+    they also carry resets_in_s, so the app can pause the message box straight away.
 
 Events (text/event-stream):
-  start  {conversation_id}
+  start  {conversation_id, remaining, allowed}
   step   {step, tool, arguments, status, ok, latency_ms, counts}     one per tool call, live
-  reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger}   card: the confirmation card to
+  reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger, remaining, allowed}   card: the confirmation card to
          show under the reply (D-046), or null; the user's next yes can act only on it. plans: this turn's plan_meal
          options as cards (D-058), or null. payment: {cart_id, quote_id, grand_total} when the user said yes to an
          order and it now needs paying (D-061): show a Pay button that calls POST /payments/start; or null
@@ -46,7 +51,7 @@ from starlette.requests import ClientDisconnect
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 
 from app import config
-from app.agent import cards, llm, loop, store
+from app.agent import cards, limits, llm, loop, store
 from app.agent.prompts import system_prompt
 from app.api.deps import Conn, CurrentUser
 from app.db import get_pool
@@ -55,8 +60,6 @@ log = logging.getLogger("dawat.chat")
 router = APIRouter(tags=["dawat ai"])
 
 LIMIT_PER_HOUR = 30
-LIMIT_MESSAGE = "You've reached the demo limit for now. Please try again in a little while."
-DAILY_LIMIT_MESSAGE = "Dawat AI is resting for today, please try again later."
 ERROR_MESSAGE = "Something went wrong on our side. Please try again."
 MAX_MESSAGE = 2000
 DISCONNECT_POLL_S = 0.5            # how often a quiet stream checks that the client is still there
@@ -111,7 +114,8 @@ class _ClosingStream(StreamingResponse):
 
 
 async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, conversation_id: uuid.UUID,
-                  message: str) -> AsyncIterator[str]:
+                  message: str, quota: dict | None = None) -> AsyncIterator[str]:
+    quota = quota or {}                               # {remaining, allowed}: how many of today's messages are left
     cancel = threading.Event()                        # set when the client is gone; the turn looks at it between steps
     loop_ = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
@@ -134,7 +138,7 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
                     store.forget_card(conn, reply_id)
             emit(("reply", {"text": turn.reply, "status": turn.status, "message_id": reply_id,
                             "card": turn.card, "card_text": cards.text(turn.card) if turn.card else None,
-                            "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger}))
+                            "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger, **quota}))
         except Exception:
             log.exception("chat turn failed")
             emit(("error", {"message": ERROR_MESSAGE}))
@@ -142,7 +146,7 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
             emit(None)
 
     try:
-        yield _sse("start", {"conversation_id": str(conversation_id)})
+        yield _sse("start", {"conversation_id": str(conversation_id), **quota})
         threading.Thread(target=work, daemon=True, name="dawat-chat-turn").start()
         while True:
             try:
@@ -165,17 +169,22 @@ def chat(request: Request, body: ChatBody, user: CurrentUser, conn: Conn,
     if not body.message.strip():
         return JSONResponse({"status": "invalid_input", "message": "The message is empty."}, status_code=422)
     if store.messages_in_last_hour(conn, user.user_id) >= LIMIT_PER_HOUR:
-        return JSONResponse({"status": "rate_limited", "message": LIMIT_MESSAGE}, status_code=429)
+        return JSONResponse(limits.hourly_body(LIMIT_PER_HOUR, store.hourly_wait_seconds(conn, user.user_id)),
+                            status_code=429)
     conversation_id = None
     if body.conversation_id is not None:                         # checked before a daily slot is spent on it
         conversation_id = store.open_conversation(conn, user.user_id, body.conversation_id)
         if conversation_id is None:
             return JSONResponse({"status": "not_found", "message": "No such conversation for this user."},
                                 status_code=404)
-    slots = store.take_chat_slots(conn, user.user_id, config.CHAT_DAILY_CAP, config.CHAT_USER_DAILY_CAP)
-    if slots != "ok":                                            # "daily_limit" (everyone) or "user_daily_limit" (this user)
-        return JSONResponse({"status": slots, "message": DAILY_LIMIT_MESSAGE}, status_code=429)
+    allowed = config.CHAT_USER_DAILY_CAP
+    slots, used = store.take_chat_slots_counted(conn, user.user_id, config.CHAT_DAILY_CAP, allowed)
+    if slots == "user_daily_limit":                              # this user is out: say which limit, how many, until when
+        return JSONResponse(limits.user_daily_body(allowed, used, store.db_now(conn)), status_code=429)
+    if slots != "ok":                                            # "daily_limit": everyone is out
+        return JSONResponse(limits.global_daily_body(store.db_now(conn)), status_code=429)
     if conversation_id is None:
         conversation_id = store.open_conversation(conn, user.user_id)
-    return _ClosingStream(_events(request, open_conn, user.user_id, conversation_id, body.message.strip()),
+    return _ClosingStream(_events(request, open_conn, user.user_id, conversation_id, body.message.strip(),
+                                 limits.quota_fields(allowed, used, store.db_now(conn))),
                              media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

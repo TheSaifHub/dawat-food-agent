@@ -19,11 +19,14 @@ export function AppStack({ state }: { state: SessionState }) {
         <Stack.Screen name="review-order" />
         <Stack.Screen name="payment" />
         <Stack.Screen name="orders/[orderNo]" />
+        <Stack.Screen name="delete-account" />
       </Stack.Protected>
       {/* The log-in sheet is always declared, NOT guarded. Removing the top screen by flipping a guard makes Expo Router
           reset the whole stack to Home, and "back on the same menu after logging in" would be lost. Welcome closes itself
           (router.back) the moment the user is signed in, and a signed-in user who lands on it is sent away the same way. */}
       <Stack.Screen name="welcome" options={{ presentation: 'modal' }} />
+      {/* The privacy notice is plain text, for guests too, and is linked from the log-in screen. Never guarded. */}
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }

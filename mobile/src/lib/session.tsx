@@ -45,7 +45,7 @@ export type Session = {
   retry: () => void;
   /** Take a token from a sign-in route, keep it, and load the profile. */
   signInWithToken: (token: string, refreshToken?: string | null) => Promise<Outcome>;
-  signOut: () => Promise<void>;
+  signOut: (notice?: string) => Promise<void>;
   /** null/undefined keeps the account name (the backend reads it from the token); a string is the changed name. */
   confirmName: (name?: string | null) => Promise<Outcome>;
   /** Any signed-in call. A real 401 signs the user out; nothing else does. */
@@ -191,7 +191,7 @@ export function SessionProvider({ children, timeoutMs = DEFAULT_TIMEOUT_MS }: { 
     [loadMe],
   );
 
-  const signOut = useCallback(() => dropSession(), [dropSession]);
+  const signOut = useCallback((notice?: string) => dropSession(notice), [dropSession]);
 
   const request = useCallback(
     async <T,>(path: string, options: Omit<ApiOptions, 'token'> = {}): Promise<ApiResult<T>> => {

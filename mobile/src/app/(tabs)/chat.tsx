@@ -9,13 +9,13 @@ import { Chip } from '@/components/Chip';
 import { Bubble, CardView, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
 import { useChat } from '@/lib/chat-context';
 import { useCart } from '@/lib/cart';
-import { MAX_MESSAGE_CHARS } from '@/lib/chat';
+import { MAX_MESSAGE_CHARS, leftLine } from '@/lib/chat';
 import { CHAT_PROMPTS } from '@/lib/prompts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import { forAccount } from '@/components/LoginRequired';
 
 function ChatScreen() {
-  const { messages, sending, slow, liveSteps, send, stop, actionableId } = useChat();
+  const { messages, sending, slow, liveSteps, send, stop, actionableId, left, blocked } = useChat();
   const { refresh } = useCart();
   const router = useRouter();
   const [draft, setDraft] = useState('');
@@ -36,7 +36,7 @@ function ChatScreen() {
   );
 
   const submit = (text: string) => {
-    if (sending || !text.trim()) return;
+    if (sending || blocked || !text.trim()) return;
     setDraft('');
     void send(text);
   };
@@ -80,7 +80,7 @@ function ChatScreen() {
           ) : null}
 
           {messages.map((m) => {
-            if (m.role === 'notice') return <FadeIn key={m.id}><Notice text={m.text} tone={m.tone} /></FadeIn>;
+            if (m.role === 'notice') return <FadeIn key={m.id}><Notice text={m.text} tone={m.tone} onCart={m.cartLink ? () => router.navigate('/cart') : undefined} /></FadeIn>;
             if (m.role === 'user') return <FadeIn key={m.id}><Bubble m={m} /></FadeIn>;
             const active = m.id === actionableId;
             return (
@@ -96,16 +96,22 @@ function ChatScreen() {
           {sending ? <ThinkingPanel steps={liveSteps} slow={slow} /> : null}
         </ScrollView>
 
+        {leftLine(left) ? (
+          <AppText variant="caption" color={colors.muted} accessibilityLiveRegion="polite" style={{ paddingBottom: 4 }}>
+            {leftLine(left)}
+          </AppText>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingBottom: 8 }}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="Message Dawat AI"
+            placeholder={blocked ? 'Chat is paused for now' : 'Message Dawat AI'}
             placeholderTextColor={colors.muted}
             accessibilityLabel="Message Dawat AI"
+            accessibilityState={{ disabled: blocked }}
             multiline
             maxLength={MAX_MESSAGE_CHARS}
-            editable={!sending}
+            editable={!sending && !blocked}
             style={{
               flex: 1,
               minHeight: MIN_TARGET,
@@ -133,10 +139,10 @@ function ChatScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Send"
-              accessibilityState={{ disabled: !draft.trim() }}
-              disabled={!draft.trim()}
+              accessibilityState={{ disabled: !draft.trim() || blocked }}
+              disabled={!draft.trim() || blocked}
               onPress={() => submit(draft)}
-              style={{ minHeight: MIN_TARGET, minWidth: MIN_TARGET, borderRadius: radii.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', opacity: draft.trim() ? 1 : 0.55 }}
+              style={{ minHeight: MIN_TARGET, minWidth: MIN_TARGET, borderRadius: radii.pill, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', opacity: draft.trim() && !blocked ? 1 : 0.55 }}
             >
               <Ionicons name="arrow-up" size={22} color={colors.white} />
             </Pressable>

@@ -13,7 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "backend" / "app"
-TESTS = ["backend/tests/test_breaker.py", "backend/tests/test_chat_user_cap.py", "backend/tests/test_chat_daily_cap.py"]
+TESTS = ["backend/tests/test_breaker.py", "backend/tests/test_chat_user_cap.py", "backend/tests/test_chat_daily_cap.py",
+         "backend/tests/test_chat_limit_messages.py"]
 
 MUTANTS = [
     # (name, file, old, new)
@@ -21,23 +22,21 @@ MUTANTS = [
      "on conflict (user_id, day) do update set count = u.count + 1, updated_at = now()\n                          where u.count < %s",
      "on conflict (user_id, day) do update set count = u.count + 1, updated_at = now()\n                          where u.count < %s + 1000"),
     ("user cap: cap 0 not 'off'", "agent/store.py",
-     "    if cap <= 0:\n        return False\n    row = conn.execute(f\"\"\"insert into public.chat_user_daily_usage",
+     "    if cap <= 0:\n        return None\n    row = conn.execute(f\"\"\"insert into public.chat_user_daily_usage",
      "    row = conn.execute(f\"\"\"insert into public.chat_user_daily_usage"),
     ("slots: a refused global cap keeps the user's slot", "agent/store.py",
-     "        with conn.transaction():\n            if not take_user_slot", "        if True:\n            if not take_user_slot"),
+     "        with conn.transaction():\n            used = _take_user_count", "        if True:\n            used = _take_user_count"),
     ("slots: global checked before the user", "agent/store.py",
-     "            if not take_user_slot(conn, user_id, user_cap):\n                return \"user_daily_limit\"\n            if not take_daily_slot(conn, global_cap):\n                raise _GlobalFull",
-     "            if not take_daily_slot(conn, global_cap):\n                raise _GlobalFull\n            if not take_user_slot(conn, user_id, user_cap):\n                return \"user_daily_limit\""),
+     "            used = _take_user_count(conn, user_id, user_cap)\n            if used is None:\n                return \"user_daily_limit\", user_cap\n            if not take_daily_slot(conn, global_cap):\n                raise _GlobalFull",
+     "            if not take_daily_slot(conn, global_cap):\n                raise _GlobalFull\n            used = _take_user_count(conn, user_id, user_cap)\n            if used is None:\n                return \"user_daily_limit\", user_cap"),
     ("pacific day: uses the IST day", "agent/store.py", "America/Los_Angeles", "Asia/Kolkata"),
     ("pacific day: uses UTC", "agent/store.py", "America/Los_Angeles", "UTC"),
     ("chat: a user at their cap reported as daily_limit", "api/chat.py",
-     "return JSONResponse({\"status\": slots,", "return JSONResponse({\"status\": \"daily_limit\","),
-    ("chat: the user cap is ignored", "api/chat.py", "config.CHAT_DAILY_CAP, config.CHAT_USER_DAILY_CAP)",
-     "config.CHAT_DAILY_CAP, 10**9)"),
-    ("chat: the global cap is ignored", "api/chat.py", "store.take_chat_slots(conn, user.user_id, config.CHAT_DAILY_CAP,",
-     "store.take_chat_slots(conn, user.user_id, 10**9,"),
-    ("chat: another wording", "api/chat.py", "Dawat AI is resting for today, please try again later.",
-     "Dawat AI is busy."),
+     "    if slots == \"user_daily_limit\":", "    if slots == \"user_daily_limit_never\":"),
+    ("chat: the user cap is ignored", "api/chat.py", "allowed = config.CHAT_USER_DAILY_CAP", "allowed = 10**9"),
+    ("chat: the global cap is ignored", "api/chat.py", "store.take_chat_slots_counted(conn, user.user_id, config.CHAT_DAILY_CAP,",
+     "store.take_chat_slots_counted(conn, user.user_id, 10**9,"),
+    ("chat: another wording", "agent/limits.py", "Dawat AI is busy for everyone today.", "Dawat AI is busy."),
     ("breaker: a 429 does not open it at once", "agent/breaker.py", "OPEN_AT_ONCE = {\"rate_limited\"}", "OPEN_AT_ONCE = set()"),
     ("breaker: request errors are counted", "agent/breaker.py", "COUNTED = {\"rate_limited\",",
      "COUNTED = {\"bad_request\", \"rate_limited\","),

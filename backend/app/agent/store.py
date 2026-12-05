@@ -103,17 +103,43 @@ def take_daily_slot(conn: Connection, cap: int) -> bool:
     return row is not None
 
 
-def take_user_slot(conn: Connection, user_id: uuid.UUID, cap: int) -> bool:
-    """One message's slot from THIS user's count for the Pacific day (migration 0016), or False at their cap. Atomic
-    in the same way as take_daily_slot, and only ever touches the row of the user it is given."""
+def _take_user_count(conn: Connection, user_id: uuid.UUID, cap: int) -> int | None:
+    """The user's count for the Pacific day AFTER taking one slot, or None at their cap (nothing taken)."""
     if cap <= 0:
-        return False
+        return None
     row = conn.execute(f"""insert into public.chat_user_daily_usage as u (user_id, day, count)
                           values (%s, {PACIFIC_DAY}, 1)
                           on conflict (user_id, day) do update set count = u.count + 1, updated_at = now()
                           where u.count < %s
                           returning u.count""", (user_id, cap)).fetchone()
-    return row is not None
+    return None if row is None else row["count"]
+
+
+def take_user_slot(conn: Connection, user_id: uuid.UUID, cap: int) -> bool:
+    """One message's slot from THIS user's count for the Pacific day (migration 0016), or False at their cap. Atomic
+    in the same way as take_daily_slot, and only ever touches the row of the user it is given."""
+    return _take_user_count(conn, user_id, cap) is not None
+
+
+def user_count_today(conn: Connection, user_id: uuid.UUID) -> int:
+    """How many of today's (Pacific day) slots this user has used. Read only."""
+    row = conn.execute(f"select count from public.chat_user_daily_usage where user_id = %s and day = {PACIFIC_DAY}",
+                       (user_id,)).fetchone()
+    return 0 if row is None else row["count"]
+
+
+def db_now(conn: Connection):
+    """The database's clock, the same one the Pacific-day slot SQL uses (aware, UTC)."""
+    return conn.execute("select now() as t").fetchone()["t"]
+
+
+def hourly_wait_seconds(conn: Connection, user_id: uuid.UUID) -> int:
+    """Seconds until this user's oldest message in the last hour is an hour old (when one more can be sent)."""
+    row = conn.execute("""select extract(epoch from (min(m.created_at) + interval '1 hour' - now())) as s
+                          from public.messages m join public.conversations c using (conversation_id)
+                          where c.user_id = %s and m.role = 'user' and m.created_at > now() - interval '1 hour'""",
+                       (user_id,)).fetchone()
+    return 60 if row is None or row["s"] is None else max(1, int(row["s"]))
 
 
 class _GlobalFull(Exception):
@@ -124,15 +150,23 @@ def take_chat_slots(conn: Connection, user_id: uuid.UUID, global_cap: int, user_
     """Both daily slots for one message: "ok", "user_daily_limit" (this user is out) or "daily_limit" (everyone is out).
     The user's slot is taken first; if the global cap then refuses, the user's slot is given back (a savepoint), so a
     refused message never costs anyone a slot."""
+    return take_chat_slots_counted(conn, user_id, global_cap, user_cap)[0]
+
+
+def take_chat_slots_counted(conn: Connection, user_id: uuid.UUID, global_cap: int, user_cap: int) -> tuple[str, int]:
+    """take_chat_slots, plus how many of the user's slots are used afterwards (0 when refused for the shared cap
+    after giving the slot back; user_cap when refused for their own)."""
+    used = 0
     try:
         with conn.transaction():
-            if not take_user_slot(conn, user_id, user_cap):
-                return "user_daily_limit"
+            used = _take_user_count(conn, user_id, user_cap)
+            if used is None:
+                return "user_daily_limit", user_cap
             if not take_daily_slot(conn, global_cap):
                 raise _GlobalFull
     except _GlobalFull:
-        return "daily_limit"
-    return "ok"
+        return "daily_limit", 0
+    return "ok", used
 
 
 @contextmanager

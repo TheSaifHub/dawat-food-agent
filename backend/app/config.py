@@ -49,6 +49,10 @@ def blank_to_none(value: str | None) -> str | None:
 # layers refuse with a clear 503 if they are missing when actually needed.
 SUPABASE_URL = (blank_to_none(os.getenv("SUPABASE_URL")) or "").rstrip("/") or None
 DATABASE_URL = blank_to_none(os.getenv("DATABASE_URL"))
+# Account deletion (R2, Session 39): the Supabase SECRET key lets this server delete a user's login. It lives only in the
+# server's environment (the backend env file or the hosting dashboard); it is never sent to the app, logged, or put in a
+# response or a trace.
+SUPABASE_SECRET_KEY = blank_to_none(os.getenv("SUPABASE_SECRET_KEY"))
 
 # D-053: how often (seconds) the in-memory reference copy reads its one-row version stamp. Tests use 0.
 REFERENCE_CHECK_S = float(blank_to_none(os.getenv("REFERENCE_CHECK_S")) or 60)
