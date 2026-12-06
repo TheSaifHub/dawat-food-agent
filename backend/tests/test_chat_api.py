@@ -186,6 +186,24 @@ def test_plan_options_come_from_the_planner_itself(signed_in, db, users, monkeyp
         assert sum(r["total"] for r in shown["restaurants"]) == shown["grand_total"]
 
 
+DEMO_REQUEST = {"budget": 500, "people": 2, "veg_count": 1, "spice_preference": "spicy", "area": "Madhapur"}
+
+
+def test_every_plan_card_the_app_receives_carries_the_planners_diet_note(signed_in, db, users, monkeypatch):
+    """The v7 chat text is one short line and no longer repeats the diet note (D-089), so the note must reach the user
+    on the CARD. This is the reply event the app gets for the demo request (₹500, spicy, 2 people, one vegetarian)."""
+    from app.planner.plan import plan_meal
+    model(monkeypatch, [("plan_meal", DEMO_REQUEST)], "Three ideas below; pick one.")
+    ev = events(post(signed_in["arjun"], {"message": "₹500, spicy, 2 people, one is vegetarian, Madhapur"}))
+    reply, plans = ev[-2][1], ev[-2][1]["plans"]
+    truth = plan_meal(db, DEMO_REQUEST, users["arjun"])
+    assert truth["status"] == "ok" and len(plans) == len(truth["plans"]) >= 2
+    for shown, real in zip(plans, truth["plans"]):
+        assert shown["diet_note"] and shown["diet_note"] == real["diet_note"]          # word for word, never empty
+        assert "vegetarian" in shown["diet_note"] and "spicy" in shown["diet_note"]
+    assert "vegetarian" not in reply["text"].lower()                                   # the chat text did not need to repeat it
+
+
 @pytest.mark.parametrize("request_", [{"people": 2, "area": "Madhapur"},                   # needs_info: no budget
                                       {"budget": 150, "people": 4, "area": "Madhapur"}])    # over_budget
 def test_no_plan_cards_unless_the_planner_said_ok(signed_in, monkeypatch, request_):

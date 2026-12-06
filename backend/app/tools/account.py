@@ -3,13 +3,17 @@
 The user id comes only from the verified token. Nothing here takes an id from a request body.
 
 What goes, in this order (the foreign keys decide it): the user's payment attempts, then their orders (which take their
-items and status events with them), then the profile row, which takes everything else by cascade: addresses, saved
-preferences, carts and their items, conversations with their messages and agent traces, and the per-user daily chat
-usage. The shared (global) daily chat counter holds no user id and stays.
+items and status events with them), then carts (with their items), conversations (with messages and agent traces),
+addresses, saved preferences and the per-user daily chat usage. The profile row (public.users) is NOT deleted here:
+Supabase Auth removes it when the login goes (ON DELETE CASCADE from auth.users). The shared (global) daily chat
+counter holds no user id and stays.
 
-All of it happens in ONE transaction with the login's deletion at the end. If anything fails, even the login call, the
-work is rolled back and the account is exactly as it was (the user can try again). The deferred constraint checks are
-forced to run before the login is deleted, so a failure at commit time cannot come after it.
+Data first, login last, safe to retry (D-099 amendment, 2026-12-06). The data is deleted in one transaction and
+COMMITTED, and only then is the login deleted. Deleting the login while our own transaction still held the profile row
+made Supabase Auth wait for our lock until its 10 s timeout (the first real test), so the old "everything in one
+transaction, roll back if the login fails" cannot work against real Supabase. If the login call fails, the data is
+already gone and the profile row remains; the user simply retries, and a retry on an account with no data left works.
+The deferred constraint checks are forced to run before the commit.
 
 Accepted risk (D-099): deleting and signing up again gives a fresh daily chat allowance; the global daily cap still
 protects the model quota.
@@ -46,50 +50,65 @@ USER_TABLES = {
 }
 
 
-class _LoginNotDeleted(Exception):
-    pass
-
-
 def leftovers(conn: Connection, user_id: uuid.UUID) -> dict[str, int]:
     """Rows still belonging to this user, by table (only the non-empty ones)."""
     found = {t: conn.execute(sql, (user_id,)).fetchone()["n"] for t, sql in USER_TABLES.items()}
     return {t: n for t, n in found.items() if n}
 
 
-def delete_account(conn: Connection, user_id: uuid.UUID, confirm: object, admin: AuthAdmin) -> dict:
-    """Delete the user's data and login. Returns {"status": ...}; the caller turns it into HTTP.
+# Deleted in this order, inside one transaction. `users` is deliberately absent: the login's deletion removes it.
+_DELETES = (
+    "delete from public.payment_attempts where user_id = %s",
+    "delete from public.orders where user_id = %s",
+    "delete from public.carts where user_id = %s",
+    "delete from public.conversations where user_id = %s",
+    "delete from public.addresses where user_id = %s",
+    "delete from public.user_preferences where user_id = %s",
+    "delete from public.chat_user_daily_usage where user_id = %s",
+)
+
+
+def delete_account(conn: Connection, user_id: uuid.UUID, confirm: object, admin: AuthAdmin, commit=None) -> dict:
+    """Delete the user's data, then their login. Returns {"status": ...}; the caller turns it into HTTP.
+
+    `commit`: called once the data deletion is done and checked, BEFORE the login is deleted (the route passes the
+    connection's own commit). Tests that run inside a never-committed transaction leave it None.
 
     "deleted"            everything is gone (`deleted` has the counts)
     "invalid_input"      the confirm word is not exactly DELETE; nothing was touched
     "demo_account"       the fictional seed accounts can't be deleted; nothing was touched
-    "login_not_deleted"  the login could not be removed; NOTHING was deleted (rolled back)
-    Raises only for a bug or a database failure; the caller's transaction then rolls back."""
+    "login_not_deleted"  the data is deleted but the login could not be removed; the user retries
+    Raises only for a bug or a database failure; the caller's transaction then rolls back (nothing is committed yet)."""
     if confirm != CONFIRM_WORD:
         return {"status": "invalid_input", "message": f"Type {CONFIRM_WORD} to confirm."}
     row = conn.execute("select is_demo from public.users where user_id = %s", (user_id,)).fetchone()
     if row is not None and row["is_demo"]:
         return {"status": "demo_account", "message": "This is a shared demo account and can't be deleted."}
 
+    with conn.transaction():                               # a savepoint inside the request's own transaction
+        # waits for a chat turn that is running for this user (the same key as store.user_turn_lock)
+        conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 46))", (str(user_id),))
+        had_profile = row is not None
+        counts = [conn.execute(sql, (user_id,)).rowcount for sql in _DELETES]
+        deleted = {"payment_attempts": counts[0], "orders": counts[1], "profile": 0, "login": 0}
+        conn.execute("set constraints all immediate")      # run the deferred order-total checks NOW, before the commit
+        left = {t: n for t, n in leftovers(conn, user_id).items() if t != "users"}
+        if left:                                           # a table the delete missed: refuse and roll everything back
+            raise RuntimeError(f"account delete left rows behind: {left}")
+    if commit is not None:
+        commit()                                           # the data is gone for good, and our locks are released
+
     try:
-        with conn.transaction():                           # a savepoint inside the request's own transaction
-            # waits for a chat turn that is running for this user (the same key as store.user_turn_lock)
-            conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 46))", (str(user_id),))
-            deleted = {
-                "payment_attempts": conn.execute("delete from public.payment_attempts where user_id = %s", (user_id,)).rowcount,
-                "orders": conn.execute("delete from public.orders where user_id = %s", (user_id,)).rowcount,
-                "profile": conn.execute("delete from public.users where user_id = %s", (user_id,)).rowcount,
-            }
-            conn.execute("set constraints all immediate")  # run the deferred order-total checks NOW, before the login goes
-            left = leftovers(conn, user_id)
-            if left:                                       # a table the delete missed: refuse and roll everything back
-                raise RuntimeError(f"account delete left rows behind: {left}")
-            try:
-                login = admin.delete_user(user_id)
-            except AuthAdminError as e:
-                log.error("account delete: the login was not deleted (%s)", e)
-                raise _LoginNotDeleted from None
-            deleted["login"] = 1 if login == "deleted" else 0
-    except _LoginNotDeleted:
+        login = admin.delete_user(user_id)
+    except AuthAdminError as e:
+        log.error("account delete: the data is deleted but the login was not (%s)", e)
         return {"status": "login_not_deleted",
-                "message": "We couldn't finish deleting your account, and nothing was deleted. Please try again in a minute."}
+                "message": "Your data has been deleted, but we couldn't finish removing your login. Please try again in a minute."}
+    deleted["login"] = 1 if login == "deleted" else 0
+    # The login's deletion removes the profile row by cascade; if the login was already gone, remove the row ourselves.
+    conn.execute("delete from public.users where user_id = %s", (user_id,))
+    deleted["profile"] = 1 if had_profile else 0
+    left = leftovers(conn, user_id)
+    if left:
+        raise RuntimeError(f"account delete left rows behind: {left}")
     return {"status": "deleted", "deleted": deleted}

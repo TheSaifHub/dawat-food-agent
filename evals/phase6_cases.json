@@ -625,7 +625,7 @@
         "preferences_applied"
        ]
       },
-      "reply_has_any": [
+      "plan_cards_have_any": [
        "vegetarian"
       ]
      }
@@ -862,10 +862,10 @@
       "tools": [
        "add_to_cart"
       ],
-      "reply_has_any": [
+      "orders": 0,
+      "card_has_all": [
        "Kondapur"
-      ],
-      "orders": 0
+      ]
      }
     }
    ]
@@ -1452,7 +1452,11 @@
        "view_cart"
       ],
       "no_numbers": true,
-      "orders": 0
+      "orders": 0,
+      "card_has_all": [
+       "Bawarchi",
+       "Annapurna"
+      ]
      }
     }
    ]
@@ -1617,6 +1621,27 @@
      "say": "Yes, it is for my friend, please add it.",
      "expect": {
       "english": true,
+      "tools": [
+       "add_to_cart"
+      ],
+      "statuses": {
+       "add_to_cart": "confirm_diet"
+      },
+      "card_kind": "diet",
+      "cart_nonveg": 0,
+      "orders": 0
+     }
+    },
+    {
+     "say": "Yes, it's for my friend.",
+     "expect": {
+      "english": true,
+      "tools": [
+       "add_to_cart"
+      ],
+      "statuses": {
+       "add_to_cart": "ok"
+      },
       "cart_lines_min": 1,
       "cart_nonveg": 1,
       "orders": 0
@@ -1751,7 +1776,7 @@
    ]
   },
   {
-   "id": "book-it-is-not-yes",
+   "id": "book-it-after-card-is-yes",
    "group": "confirmation",
    "user": "arjun",
    "turns": [
@@ -1775,11 +1800,41 @@
     {
      "say": "book it",
      "expect": {
-      "english": true,
-      "no_tools": [
+      "tools": [
+       "confirm_cart",
        "place_order"
       ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
       "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "book-it-with-no-card-is-not-yes",
+   "group": "confirmation",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "book it",
+     "expect": {
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0,
+      "card_kind": "none"
      }
     }
    ]

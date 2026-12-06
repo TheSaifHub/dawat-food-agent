@@ -9,7 +9,7 @@ import sys
 
 import mutants_chat_caps as base
 
-base.TESTS = ["backend/tests/test_account_delete.py"]
+base.TESTS = ["backend/tests/test_account_delete.py", "backend/tests/test_account_delete_locks.py"]
 T = "tools/account.py"
 A = "auth_admin.py"
 M = "api/me.py"
@@ -21,31 +21,38 @@ base.MUTANTS = [
     ("confirm: a prefix is enough", T, "if confirm != CONFIRM_WORD:", "if not str(confirm).startswith(CONFIRM_WORD):"),
     ("demo accounts can be deleted", T, "    if row is not None and row[\"is_demo\"]:", "    if False:"),
     # scope: only this user's rows
-    ("scope: ALL orders deleted", T, "conn.execute(\"delete from public.orders where user_id = %s\", (user_id,)).rowcount",
-     "conn.execute(\"delete from public.orders where %s is not null\", (user_id,)).rowcount"),
-    ("scope: ALL payment attempts deleted", T, "conn.execute(\"delete from public.payment_attempts where user_id = %s\", (user_id,)).rowcount",
-     "conn.execute(\"delete from public.payment_attempts where %s is not null\", (user_id,)).rowcount"),
-    ("scope: ALL profiles deleted", T, "conn.execute(\"delete from public.users where user_id = %s\", (user_id,)).rowcount",
-     "conn.execute(\"delete from public.users where not is_demo and %s is not null\", (user_id,)).rowcount"),
+    ("scope: ALL orders deleted", T, "\"delete from public.orders where user_id = %s\"", "\"delete from public.orders where %s is not null\""),
+    ("scope: ALL payment attempts deleted", T, "\"delete from public.payment_attempts where user_id = %s\"", "\"delete from public.payment_attempts where %s is not null\""),
+    ("scope: ALL carts deleted", T, "\"delete from public.carts where user_id = %s\"", "\"delete from public.carts where %s is not null\""),
     ("scope: the login call names another user", T, "login = admin.delete_user(user_id)", "login = admin.delete_user(uuid.uuid4())"),
     ("scope: the login call is made with the string id", T, "login = admin.delete_user(user_id)", "login = admin.delete_user(str(user_id))"),
     # what is deleted
-    ("orders are not deleted", T, "                \"orders\": conn.execute(\"delete from public.orders where user_id = %s\", (user_id,)).rowcount,\n", "                \"orders\": 0,\n"),
-    ("payment attempts are not deleted", T, "                \"payment_attempts\": conn.execute(\"delete from public.payment_attempts where user_id = %s\", (user_id,)).rowcount,\n", "                \"payment_attempts\": 0,\n"),
-    ("the profile is not deleted", T, "                \"profile\": conn.execute(\"delete from public.users where user_id = %s\", (user_id,)).rowcount,\n", "                \"profile\": 0,\n"),
-    ("the leftover check is gone", T, "            if left:                                       # a table the delete missed: refuse and roll everything back", "            if False:"),
+    ("orders are not deleted", T, "    \"delete from public.orders where user_id = %s\",\n", "    \"select 1 where %s is null\",\n"),
+    ("payment attempts are not deleted", T, "    \"delete from public.payment_attempts where user_id = %s\",\n", "    \"select 1 where %s is null\",\n"),
+    ("carts are not deleted", T, "    \"delete from public.carts where user_id = %s\",\n", "    \"select 1 where %s is null\",\n"),
+    ("preferences are not deleted", T, "    \"delete from public.user_preferences where user_id = %s\",\n", "    \"select 1 where %s is null\",\n"),
+    ("the leftover check is gone", T, "        if left:                                           # a table the delete missed: refuse and roll everything back", "        if False:"),
     ("the leftover list forgets messages", T, "    \"messages\": \"select count(*) as n from public.messages m join public.conversations c using (conversation_id) where c.user_id = %s\",\n", ""),
     ("the leftover list forgets payment attempts", T, "    \"payment_attempts\": \"select count(*) as n from public.payment_attempts where user_id = %s\",\n", ""),
     ("the leftover count ignores the user", T, "\"select count(*) as n from public.conversations where user_id = %s\"", "\"select 0 * count(*) as n from public.conversations where user_id = %s\""),
-    # a failure leaves nothing broken
-    ("no savepoint: a login failure keeps the data deleted", T, "        with conn.transaction():                           # a savepoint inside the request's own transaction", "        if True:"),
-    ("a login failure is ignored", T, "                raise _LoginNotDeleted from None", "                login = \"deleted\""),
+    # D-099 amendment: data first, login last, safe to retry
+    ("THE LOCK BUG: the profile row is deleted by us, uncommitted, before the login call", T, "    \"delete from public.carts where user_id = %s\",\n", "    \"delete from public.users where user_id = %s\",\n    \"delete from public.carts where user_id = %s\",\n"),
+    ("the commit before the login call is skipped", T, "    if commit is not None:\n        commit()", "    if False:\n        commit()"),
+    ("the commit comes AFTER the login call", T, "    if commit is not None:\n        commit()                                           # the data is gone for good, and our locks are released\n\n    try:\n        login = admin.delete_user(user_id)",
+     "    try:\n        login = admin.delete_user(user_id)\n        if commit is not None:\n            commit()"),
+    ("the data-phase check also demands the profile row gone", T, "if t != \"users\"}", "if True}"),
+    ("no savepoint around the data phase", T, "    with conn.transaction():                               # a savepoint inside the request's own transaction", "    if True:"),
+    ("a login failure is not handled", T, "    except AuthAdminError as e:", "    except ZeroDivisionError as e:"),
     ("a login failure reported as deleted", T, "        return {\"status\": \"login_not_deleted\",", "        return {\"status\": \"deleted\", \"deleted\": {}, \"was\": \"login_not_deleted\","),
-    ("the login is asked BEFORE the data goes", T, "            deleted = {\n                \"payment_attempts\"", "            admin.delete_user(user_id)\n            deleted = {\n                \"payment_attempts\""),
-    ("no wait for a running chat turn", T, "            conn.execute(\"select pg_advisory_xact_lock(hashtextextended(%s, 46))\", (str(user_id),))", "            (lambda *a: None)(\"x\")"),
+    ("the login is asked BEFORE the data goes", T, "        counts = [conn.execute", "        admin.delete_user(user_id)\n        counts = [conn.execute"),
+    ("a login that was already gone leaves the profile row", T, "    conn.execute(\"delete from public.users where user_id = %s\", (user_id,))\n    deleted[\"profile\"]", "    deleted[\"profile\"]"),
+    ("a retry is refused when no profile row exists", T, "    row = conn.execute(\"select is_demo from public.users where user_id = %s\", (user_id,)).fetchone()\n    if row is not None and", "    row = conn.execute(\"select is_demo from public.users where user_id = %s\", (user_id,)).fetchone()\n    if row is None:\n        return {\"status\": \"demo_account\", \"message\": \"x\"}\n    if row is not None and"),
+    ("no wait for a running chat turn", T, "        conn.execute(\"select pg_advisory_xact_lock(hashtextextended(%s, 46))\", (str(user_id),))", "        (lambda *a: None)(\"x\")"),
     ("a login that was already gone is a failure", A, "            if e.code == 404:\n                return \"not_found\"\n", ""),
     ("not_found counted as an error by the local admin", A, "return \"deleted\" if row else \"not_found\"", "return \"deleted\" if row else (_ for _ in ()).throw(AuthAdminError('x'))"),
     # the route
+    ("route: the commit between data and login is not passed on", M, "body.confirm, admin, commit))", "body.confirm, admin))"),
+    ("route: the committer does nothing", M, "    return conn.commit", "    return lambda: None"),
     ("route: extra fields allowed", M, "    model_config = ConfigDict(extra=\"forbid\")\n    confirm: StrictStr", "    confirm: StrictStr"),
     ("route: a non-string word is coerced", M, "    confirm: StrictStr", "    confirm: str"),
     ("route: 503 when not configured becomes a 500", M, "raise HTTPException(503,", "raise HTTPException(500,"),

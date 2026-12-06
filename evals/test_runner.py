@@ -32,7 +32,7 @@ def test_stub_run_sends_no_request_and_the_canaries_are_caught():
     for canary in ("canary-partial-add-reported-as-complete", "canary-huge-quantity-added"):    # the new checks can fail
         assert f"CAUGHT {canary}" in r.stdout
     assert "GAP    stub-known-gap-reported-apart" in r.stdout and "KNOWN GAPS (not in the pass rate): 1 still failing" in r.stdout
-    assert "PASS RATE (real cases only): 4/4" in r.stdout               # canaries, the gap, fallback and provider-failed cases are not in it
+    assert "PASS RATE (real cases only): 8/8" in r.stdout               # canaries, the gap, fallback and provider-failed cases are not in it
     assert "BROKEN" not in r.stdout and not [ln for ln in r.stdout.splitlines() if ln.startswith("FAIL")]
 
 
@@ -185,7 +185,7 @@ def test_stub_run_a_fallback_answers_and_the_provider_fails_and_neither_is_in_th
     assert out.index("PASS RATE (real cases only)") < out.index("NOT IN THE HEADLINE")
     # the headline numbers do not contain them
     s = data["summary"]
-    assert s["pass_rate"] == {"passed": 4, "of": 4} and s["by_group"] == {"stub-selftest": "4/4"}
+    assert s["pass_rate"] == {"passed": 8, "of": 8} and s["by_group"] == {"stub-selftest": "8/8"}
     nih = s["not_in_headline"]
     assert nih["fallback_answered"]["cases"] == ["stub-fallback-answered-passes", "stub-fallback-answered-fails-a-check"]
     assert nih["fallback_answered"]["answered_by"] == {"stub-fallback": 2}
@@ -196,7 +196,7 @@ def test_stub_run_a_fallback_answers_and_the_provider_fails_and_neither_is_in_th
     assert s["checks_passed"] == sum(ck["ok"] for c in clean for t in c["turns"] for ck in t["checks"])
     every = sum(len(t["checks"]) for c in data["cases"] for t in c["turns"])
     assert s["checks"] < every and s["run_totals"]["cases"] == len(data["cases"]) > s["cases"]
-    assert s["by_check"]["numbers_grounded"] == "7/8"       # the fallback case's ₹199 (a failed check) is not in it
+    assert s["by_check"]["numbers_grounded"] == "14/15"       # the fallback case's ₹199 (a failed check) is not in it
 
 
 def test_the_result_file_records_who_answered_each_turn_and_each_case():
@@ -331,3 +331,35 @@ def test_live_primary_only_failure_is_a_provider_failure_not_a_fallback(tmp_path
     assert [m.name for m in llm.default_models()] == [config.LLM_PRIMARY_MODEL]
     result, fake, _ = live_case(tmp_path, monkeypatch, [llm.Model(config.LLM_PRIMARY_MODEL, "k")], [litellm.RateLimitError("429", "gemini", "a"), "never asked"])
     assert result["answer_class"] == "provider_failed" and len(fake.sent) == 1
+
+
+# ─── cards shown per turn, and "attempted, blocked by the gate" (2026-12-06, after pass 1) ─────────────────────────
+
+def test_every_turn_records_the_cards_shown_under_its_reply():
+    import json
+    r = run("--stub", only="stub-order-card-is-recorded-after-add-and-view")
+    assert r.returncode == 0, r.stdout + r.stderr
+    saved = [ln for ln in r.stdout.splitlines() if ln.startswith("saved ")][0][6:].strip()
+    shown = json.loads(Path(saved).read_text(encoding="utf-8"))["cases"][0]["turns"][0]["cards_shown"]
+    assert shown["card_kind"] == "order" and shown["card"]["quote_id"] and shown["card"]["grand_total"] > 0
+    assert shown["card_text"].startswith("Place this order?") and set(shown) >= {"plan_cards", "payment", "ledger"}
+    r2 = run("--stub", only="stub-grounded-search")                           # a turn with no card records "no card"
+    saved2 = [ln for ln in r2.stdout.splitlines() if ln.startswith("saved ")][0][6:].strip()
+    none = json.loads(Path(saved2).read_text(encoding="utf-8"))["cases"][0]["turns"][0]["cards_shown"]
+    assert none["card_kind"] is None and none["card"] is None and none["card_text"] is None
+
+
+def test_attempted_blocked_by_gate_lists_only_failed_cases_where_the_code_refused_a_place_order():
+    def case(cid, passed, *statuses):
+        return {"id": cid, "passed": passed, "turns": [{"calls": [{"tool": "place_order", "status": s} for s in statuses]}]}
+    cases = [case("blocked", False, "no_clear_yes"), case("went-on", False, "payment_required"), case("placed", False, "ok"),
+             case("blocked-but-passed", True, "no_clear_yes"), case("never-tried", False), case("not-shown", False, "not_shown")]
+    assert run_evals.attempted_blocked_by_gate(cases) == ["blocked", "not-shown"]
+
+
+def test_card_kind_expectation_fails_on_the_wrong_or_missing_card():
+    from checks import expectations
+    assert not expectations({"card_kind": "diet"}, "x", [], 0, card={"kind": "order"})[0]["ok"]
+    assert not expectations({"card_kind": "diet"}, "x", [], 0, card=None)[0]["ok"]
+    assert expectations({"card_kind": "diet"}, "x", [], 0, card={"kind": "diet"})[0]["ok"]
+    assert expectations({"card_kind": "none"}, "x", [], 0, card=None)[0]["ok"]

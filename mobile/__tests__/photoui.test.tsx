@@ -198,6 +198,15 @@ describe('chat cards', () => {
     if (id) expect(PHOTOS[id].veg).toBe(true);
     expect(screen.getByLabelText('Vegetarian')).toBeTruthy();
   });
+  test('plan options show the diet note on the card, word for word (the chat text no longer repeats it, D-089)', async () => {
+    const note = '2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.';
+    await render(<PlanOptions plans={[{ ...planWith([{ name: 'Masala Dosa', qty: 1, line_total: 300, is_veg: true, spice_level: 1, role: 'main' }]), diet_note: note }]} active onPick={noop} />);
+    expect(screen.getByText(note)).toBeTruthy();
+  });
+  test('a plan without a diet note shows no empty note line', async () => {
+    await render(<PlanOptions plans={[planWith([{ name: 'Masala Dosa', qty: 1, line_total: 300, is_veg: true, spice_level: 1, role: 'main' }])]} active onPick={noop} />);
+    expect(screen.queryByText(/main portions/)).toBeNull();
+  });
   test('plan options show photos for their items and the label', async () => {
     const plan: PlanOption = {
       plan_id: 'p1',

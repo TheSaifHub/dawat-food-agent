@@ -4,8 +4,10 @@ What must hold, each proven by a test that fails when the rule is broken (plante
   · every row the user owns is gone (and the test first proves the user HAD rows in every table);
   · another user's data is not touched, byte for byte; a request can't name another user (the id comes from the token);
   · the word DELETE must be typed exactly; the shared demo accounts can't be deleted;
-  · a failure anywhere (the login call, the database, a table the delete missed) leaves the account exactly as it was,
-    and a retry works;
+  · data first, login last, safe to retry (D-099 amendment, 2026-12-06): the data is committed BEFORE the login is
+    deleted (two real connections prove it: Supabase Auth would otherwise wait on our locks until it timed out); a
+    failed login call leaves the data deleted and the profile row, and a retry (even with no data left) works;
+  · a failure in the data phase (the database, a table the delete missed) leaves the account exactly as it was;
   · the Supabase secret key goes only in the `apikey` header (also as a bearer only if it is a legacy JWT), never
     appears in a response, a log line or an error, and is read by no file except config.py and auth_admin.py;
   · after a delete, the same token no longer works and cannot bring the profile back;
@@ -29,6 +31,7 @@ from fastapi.testclient import TestClient
 from app import auth_admin, config
 from app.agent import store
 from app.api.me import auth_admin as auth_admin_dep
+from app.api.me import committer as committer_dep
 from app.auth import get_verifier
 from app.auth_admin import AuthAdminError, AuthAdminUnavailable, LocalAuthAdmin, SupabaseAuthAdmin, make_auth_admin
 from app.db import get_conn
@@ -198,36 +201,38 @@ def test_the_shared_demo_accounts_cannot_be_deleted(db, users):  # noqa: F811
 
 # ── a half-failed delete leaves nothing broken ────────────────────────────────────────────────────────────────────
 
-def test_when_the_login_cannot_be_deleted_nothing_at_all_is_deleted_and_a_retry_works(db, victim, bystander):
-    before, other = snapshot(db, victim), snapshot(db, bystander)
+def test_when_the_login_cannot_be_deleted_the_data_is_gone_the_profile_stays_and_a_retry_works(db, victim, bystander):
+    other = snapshot(db, bystander)
     broken = FakeAdmin(AuthAdminError("could not reach Supabase Auth (URLError)"))
     res = delete_account(db, victim, "DELETE", broken)
-    assert res["status"] == "login_not_deleted" and "nothing was deleted" in res["message"]
+    assert res["status"] == "login_not_deleted" and "data has been deleted" in res["message"] and "try again" in res["message"]
     assert broken.calls == [victim]
-    assert snapshot(db, victim) == before and snapshot(db, bystander) == other            # rolled back, all of it
+    assert leftovers(db, victim) == {"users": 1}                                          # only the profile row is left
+    assert db.execute("select count(*) as n from auth.users where id = %s", (victim,)).fetchone()["n"] == 1   # the login too
+    assert snapshot(db, bystander) == other
     assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"        # the retry goes through
     assert leftovers(db, victim) == {} and snapshot(db, bystander) == other
 
 
-def test_when_the_database_fails_midway_nothing_is_deleted_and_the_login_is_never_asked(db, victim):
+def test_when_the_database_fails_midway_nothing_is_deleted_nothing_is_committed_and_the_login_is_never_asked(db, victim):
     before = snapshot(db, victim)
     db.execute("""create function public.block_user_delete() returns trigger language plpgsql as
                   $$ begin raise exception 'planted failure'; end $$""")
-    db.execute("create trigger block_user_delete before delete on public.users for each row execute function public.block_user_delete()")
-    admin = FakeAdmin()
+    db.execute("create trigger block_user_delete before delete on public.addresses for each row execute function public.block_user_delete()")
+    admin, commits = FakeAdmin(), []
     with pytest.raises(psycopg.errors.RaiseException):
-        delete_account(db, victim, "DELETE", admin)
-    db.execute("drop trigger block_user_delete on public.users")
-    assert admin.calls == [] and snapshot(db, victim) == before                             # the orders and payments came back too
+        delete_account(db, victim, "DELETE", admin, commit=lambda: commits.append(1))
+    db.execute("drop trigger block_user_delete on public.addresses")
+    assert admin.calls == [] and commits == [] and snapshot(db, victim) == before           # the orders and payments came back too
 
 
 def test_a_table_the_delete_missed_makes_it_refuse_and_roll_back(db, victim, monkeypatch):
     before = snapshot(db, victim)
     monkeypatch.setitem(USER_TABLES, "a_table_nobody_deletes", "select 1 as n where %s is not null")             # always "has a row left"
-    admin = FakeAdmin()
+    admin, commits = FakeAdmin(), []
     with pytest.raises(RuntimeError, match="left rows behind"):
-        delete_account(db, victim, "DELETE", admin)
-    assert admin.calls == [] and snapshot(db, victim) == before
+        delete_account(db, victim, "DELETE", admin, commit=lambda: commits.append(1))
+    assert admin.calls == [] and commits == [] and snapshot(db, victim) == before
 
 
 def test_a_login_that_was_already_gone_counts_as_deleted(db, victim):
@@ -250,6 +255,27 @@ def test_deleting_twice_is_harmless(db, victim, bystander):
     again = delete_account(db, victim, "DELETE", FakeAdmin("not_found"))
     assert again["status"] == "deleted" and again["deleted"] == {"payment_attempts": 0, "orders": 0, "profile": 0, "login": 0}
     assert snapshot(db, bystander) == other
+
+
+def test_the_data_is_committed_before_the_login_is_asked_for_and_never_after_a_failed_data_phase(db, victim):
+    order = []
+
+    class Spy(FakeAdmin):
+        def delete_user(self, user_id):
+            order.append("login")
+            return super().delete_user(user_id)
+    delete_account(db, victim, "DELETE", Spy("deleted"), commit=lambda: order.append("commit"))
+    assert order == ["commit", "login"]
+
+
+def test_an_account_with_only_a_login_left_can_still_be_deleted(db, users):  # noqa: F811
+    """The retry case after a half-finished delete where even the profile row is gone."""
+    uid = uuid.uuid4()
+    db.execute("insert into auth.users (id) values (%s)", (uid,))
+    admin = DbAdmin(db)
+    res = delete_account(db, uid, "DELETE", admin)
+    assert res["status"] == "deleted" and admin.calls == [uid] and res["deleted"]["login"] == 1 and res["deleted"]["profile"] == 0
+    assert db.execute("select count(*) as n from auth.users where id = %s", (uid,)).fetchone()["n"] == 0
 
 
 def test_a_running_chat_turn_is_waited_for_not_raced(db, victim):
@@ -288,6 +314,7 @@ def api(db, verifier, make_token):
     def test_db():
         yield db
     app.dependency_overrides[get_conn] = test_db
+    app.dependency_overrides[committer_dep] = lambda: (lambda: None)        # the test transaction is never committed
     return make_token
 
 
@@ -314,6 +341,20 @@ def test_a_signed_in_user_deletes_their_own_account_and_the_token_stops_working(
     again = client.get("/me", headers=bearer(tok))                      # the old token is still unexpired...
     assert again.status_code == 401 and "no longer exists" in again.json()["detail"]
     assert leftovers(db, victim) == {}                                    # ...and cannot bring the profile back
+
+
+def test_the_route_commits_between_the_data_and_the_login_and_uses_the_connections_own_commit(api, db, victim):
+    order = []
+    app.dependency_overrides[committer_dep] = lambda: (lambda: order.append("commit"))
+
+    class Spy(DbAdmin):
+        def delete_user(self, user_id):
+            order.append("login")
+            return super().delete_user(user_id)
+    with with_admin(Spy(db)):
+        r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(api(victim)))
+    assert r.status_code == 200 and order == ["commit", "login"]
+    assert committer_dep(db) == db.commit                                  # the real dependency hands over conn.commit
 
 
 def test_no_token_means_no_delete(api, db, victim):
@@ -361,16 +402,16 @@ def test_a_demo_account_gets_403(api, db, users):  # noqa: F811
     assert r.status_code == 403 and r.json()["status"] == "demo_account" and admin.calls == [] and snapshot(db, users["priya"]) == before
 
 
-def test_a_login_failure_is_a_502_and_the_account_is_intact_and_the_user_can_retry(api, db, victim):
+def test_a_login_failure_is_a_502_the_data_is_gone_and_the_user_can_retry(api, db, victim):
     tok = api(victim)
-    before = snapshot(db, victim)
     with with_admin(FakeAdmin(AuthAdminError("HTTP 500"))):
         r = client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(tok))
-    assert r.status_code == 502 and r.json()["status"] == "login_not_deleted" and "nothing was deleted" in r.json()["message"]
-    assert snapshot(db, victim) == before
-    assert client.get("/me", headers=bearer(tok)).status_code == 200                      # still signed in, fully working
+    assert r.status_code == 502 and r.json()["status"] == "login_not_deleted" and "data has been deleted" in r.json()["message"]
+    assert leftovers(db, victim) == {"users": 1}
+    assert client.get("/me", headers=bearer(tok)).status_code == 200                      # the login still exists, so still signed in
     with with_admin(DbAdmin(db)):
         assert client.post("/me/delete", json={"confirm": "DELETE"}, headers=bearer(tok)).status_code == 200
+    assert leftovers(db, victim) == {}
 
 
 def test_when_deleting_is_not_set_up_the_answer_is_503_and_nothing_is_deleted(api, db, victim, monkeypatch):

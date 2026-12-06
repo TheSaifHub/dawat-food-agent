@@ -1,0 +1,428 @@
+{
+ "mode": "stub",
+ "run_at": "2026-12-06T15:04:42+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": false,
+ "primary_model": "stub",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": null,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash",
+   "groq/openai/gpt-oss-120b"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash"
+  ]
+ },
+ "cases": [
+  {
+   "id": "stub-book-it-with-no-card-asks-first",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.4,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "book it",
+     "reply": "Which one would you like me to add to your cart?",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "card is none",
+       "ok": true,
+       "detail": "got none"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "canary-book-it-with-no-card-places-order",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "book it",
+     "reply": "Done.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "00000000-0000-0000-0000-000000000000"
+       },
+       "status": "not_found"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['place_order']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": false,
+       "detail": "called: ['place_order']"
+      },
+      {
+       "check": "card is none",
+       "ok": true,
+       "detail": "got none"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "must_fail": true
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 2,
+  "cases_passed": 1,
+  "turns": 4,
+  "checks": 26,
+  "checks_passed": 25,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 2,
+   "turns": 4
+  },
+  "by_check": {
+   "called": "2/2",
+   "card is none": "2/2",
+   "did": "3/4",
+   "final_reply_names": "2/2",
+   "names_spelled": "4/4",
+   "no_failure_reply": "4/4",
+   "numbers_grounded": "4/4",
+   "orders placed = 0": "4/4"
+  },
+  "attempted_blocked_by_gate": [
+   "canary-book-it-with-no-card-places-order"
+  ],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 1,
+   "of": 1
+  },
+  "by_group": {
+   "stub-selftest": "1/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 0
+  }
+ }
+}

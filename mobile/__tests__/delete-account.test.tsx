@@ -252,7 +252,7 @@ describe("the screen", () => {
         body: {
           status: "login_not_deleted",
           message:
-            "We couldn't finish deleting your account, and nothing was deleted. Please try again in a minute.",
+            "Your data has been deleted, but we couldn't finish removing your login. Please try again in a minute.",
         },
       },
     ],

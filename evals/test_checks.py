@@ -1,6 +1,7 @@
 """The eval checks must FAIL on bad replies (CLAUDE.md: an eval that can't fail proves nothing). Pure, no models."""
 
-from checks import check_turn, diet_notes_copied, expectations, names_spelled, numbers_grounded, script_of
+from checks import (check_turn, expectations, final_reply_names, names_spelled, numbers_grounded, order_card_faithful, plan_cards_carry_diet_notes,
+                    plan_cards_faithful, script_of)
 
 RESULTS = [{"status": "ok", "results": [
     {"name": "Chicken Dum Biryani", "price": 240, "restaurant": {"name": "Annapurna"}},
@@ -24,11 +25,95 @@ def test_a_misspelled_restaurant_is_caught():
     assert names_spelled("Biryani is great here.", RESULTS)["ok"]                         # not mentioned at all
 
 
-def test_diet_notes_must_be_copied():
-    assert diet_notes_copied("Best match ₹419\n2 main portions for 2; spicy (spice 2–3) for everyone, as asked.",
-                             [PLAN])["ok"]
-    assert not diet_notes_copied("Best match ₹419, all spicy!", [PLAN])["ok"]
-    assert diet_notes_copied("anything", [{"status": "over_budget"}]) is None
+NOTE = "2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked."
+
+
+def _planner_plan(pid="p-1", note=NOTE, total=419, name="Veg Dum Biryani"):
+    return {"plan_id": pid, "label": "Best value", "grand_total": total, "diet_note": note,
+            "restaurants": [{"restaurant": "Annapurna", "items": [{"name": name, "qty": 1, "line_total": 280}]}]}
+
+
+def _card_of(p):
+    """What cards.plan_options sends to the app for a planner plan (the fields these checks read)."""
+    return {k: p[k] for k in ("plan_id", "label", "grand_total", "diet_note", "restaurants")}
+
+
+def test_the_diet_note_is_checked_on_the_plan_card_not_in_the_chat_text():
+    """MOVED 2026-12-06 (D-089): the chat text no longer repeats the cards, so the card payload is what is checked."""
+    result = {"status": "ok", "plans": [_planner_plan()]}
+    assert plan_cards_carry_diet_notes([_card_of(result["plans"][0])], [result])["ok"]
+    assert plan_cards_carry_diet_notes(None, [{"status": "over_budget"}]) is None         # no ok plan: nothing to carry
+
+
+def test_a_plan_card_with_a_missing_changed_or_absent_diet_note_fails():
+    """Planted bugs: the check must FAIL when the card loses the note, changes it, or the plan has no card at all."""
+    result = {"status": "ok", "plans": [_planner_plan()]}
+    good = _card_of(result["plans"][0])
+    for broken in ({**good, "diet_note": None}, {**good, "diet_note": ""}, {**good, "diet_note": NOTE.replace("1 veg", "2 veg")}):
+        got = plan_cards_carry_diet_notes([broken], [result])
+        assert not got["ok"], broken
+    assert not plan_cards_carry_diet_notes([], [result])["ok"]                              # no cards sent
+    assert not plan_cards_carry_diet_notes(None, [result])["ok"]
+    assert not plan_cards_carry_diet_notes([{**good, "plan_id": "other"}], [result])["ok"]   # a card for a different plan
+
+
+def test_a_terse_reply_passes_when_the_cards_are_intact_and_the_cards_still_can_fail_the_turn():
+    result = {"status": "ok", "plans": [_planner_plan()]}
+    kwargs = dict(reply="Pick the one that suits you.", status="ok", calls=[{"tool": "plan_meal", "arguments": {}, "status": "ok"}],
+                  tool_results_so_far=[result], this_turn_results=[result], user_words=["hi"], expect={}, orders_placed=0)
+    ok = {c["check"]: c["ok"] for c in check_turn(plans=[_card_of(result["plans"][0])], **kwargs)}
+    assert ok["plan_cards_carry_diet_notes"] and ok["plan_cards_faithful"]
+    assert "diet_notes_copied" not in ok                                                     # the old text check is gone
+    stub_card = {**_card_of(result["plans"][0]), "diet_note": None}                          # a card with the note missing
+    bad = {c["check"]: c["ok"] for c in check_turn(plans=[stub_card], **kwargs)}
+    assert bad["plan_cards_carry_diet_notes"] is False
+
+
+def test_the_plan_card_figures_must_be_the_planners_own():
+    result = {"status": "ok", "plans": [_planner_plan()]}
+    good = _card_of(result["plans"][0])
+    assert plan_cards_faithful([good], [result])["ok"]
+    cheaper = {**good, "grand_total": 399}
+    renamed = {**good, "restaurants": [{**good["restaurants"][0], "restaurant": "Annapura"}]}
+    other_dish = _card_of(_planner_plan(name="Chicken Dum Biryani"))
+    repriced = {**good, "restaurants": [{**good["restaurants"][0], "items": [{"name": "Veg Dum Biryani", "qty": 1, "line_total": 250}]}]}
+    for broken in (cheaper, renamed, other_dish, repriced):
+        assert not plan_cards_faithful([broken], [result])["ok"]
+    assert not plan_cards_faithful([], [result])["ok"]
+
+
+def _view(total=341, quote="q1"):
+    return {"status": "ok", "quote_id": quote, "grand_total": total, "branches": [
+        {"restaurant": "Annapurna", "items": [{"name": "Masala Dosa", "qty": 1, "line_total": 120}]},
+        {"restaurant": "Hi-Tech Bawarchi", "items": [{"name": "Chicken Dum Biryani", "qty": 1, "line_total": 220}]}]}
+
+
+def _order_card(view, **over):
+    card = {"kind": "order", "quote_id": view["quote_id"], "grand_total": view["grand_total"],
+            "lines": [i for b in view["branches"] for i in b["items"]],
+            "bills": [{"restaurant": b["restaurant"]} for b in view["branches"]]}
+    return {**card, **over}
+
+
+def test_an_order_card_must_carry_the_servers_quote():
+    calls, view = [{"tool": "view_cart", "arguments": {}, "status": "ok"}], _view()
+    assert order_card_faithful(_order_card(view), calls, [view])["ok"]
+    assert order_card_faithful(None, calls, [view]) is None and order_card_faithful({"kind": "plan"}, calls, [view]) is None
+    assert order_card_faithful(_order_card(view, quote_id="other"), calls, [view]) is None     # not built from this view
+    assert not order_card_faithful(_order_card(view, grand_total=300), calls, [view])["ok"]
+    assert not order_card_faithful(_order_card(view, lines=view["branches"][0]["items"]), calls, [view])["ok"]
+    assert not order_card_faithful(_order_card(view, bills=[{"restaurant": "Annapurna"}, {"restaurant": "Mehfil"}]), calls, [view])["ok"]
+
+
+def test_card_expectations_read_the_card_payload():
+    card = {"kind": "order", "bills": [{"restaurant": "Hi-Tech Bawarchi"}, {"restaurant": "Annapurna"}]}
+    assert expectations({"card_has_all": ["Bawarchi", "annapurna"]}, "One line.", [], 0, card=card)[0]["ok"]
+    assert not expectations({"card_has_all": ["Bawarchi", "Mehfil"]}, "Bawarchi and Mehfil are in your cart.", [], 0, card=card)[0]["ok"]
+    assert not expectations({"card_has_all": ["Bawarchi"]}, "Bawarchi", [], 0, card=None)[0]["ok"]
+    plans = [{"diet_note": NOTE}]
+    assert expectations({"plan_cards_have_any": ["vegetarian"]}, "x", [], 0, plans=plans)[0]["ok"]
+    assert not expectations({"plan_cards_have_any": ["vegetarian"]}, "All vegetarian!", [], 0, plans=[{"diet_note": "2 main portions for 2."}])[0]["ok"]
+    assert not expectations({"plan_cards_have_any": ["vegetarian"]}, "vegetarian", [], 0, plans=None)[0]["ok"]
 
 
 def test_language_and_script_expectations_fail_when_wrong():
@@ -149,3 +234,34 @@ def test_a_busy_reply_that_leaks_provider_wording_is_caught():
     busy = "Dawat AI is busy right now. Please try again in a minute."
     assert not busy_handled("busy", busy + " (Error 429: quota exceeded)", busy)["ok"]
     assert not busy_handled("busy", busy + " gemini said no", busy)["ok"]
+
+
+# ─── the FINAL reply keeps restaurant names whole (2026-12-06, after the "Nagar)" corruption) ──────────────────────────
+
+DRIVE = "Drive N' Dine - Drive in Restaurant"
+DRIVE_RESULTS = [{"status": "ok", "results": [{"restaurant": DRIVE, "name": "Paneer Biryani", "price": 280},
+                                              {"restaurant": "4 Seasons", "name": "Paneer Biryani", "price": 270}]}]
+
+
+def test_the_nagar_corruption_fails_the_final_reply_check():
+    good = f"- 4 Seasons (Kondapur) - ₹270\n- {DRIVE} (Izzat Nagar) - ₹280"
+    corrupted = f"- 4 Seasons (Kondapur) - ₹270\n- {DRIVE} Nagar) - ₹280"            # what correct_names produced on 2026-12-06
+    assert final_reply_names(good, DRIVE_RESULTS)["ok"]
+    bad = final_reply_names(corrupted, DRIVE_RESULTS)
+    assert not bad["ok"] and "stray bracket" in bad["detail"] and "Nagar)" in bad["detail"]
+    through = {c["check"]: c["ok"] for c in check_turn(
+        reply=corrupted, status="ok", calls=[], tool_results_so_far=DRIVE_RESULTS, this_turn_results=DRIVE_RESULTS,
+        user_words=["paneer biryani"], expect={}, orders_placed=0)}
+    assert through["final_reply_names"] is False                                      # it fails the whole turn
+
+
+def test_final_reply_names_catches_cut_names_unclosed_brackets_and_ignores_list_markers():
+    three = [{"results": [{"restaurant": "Hi-Tech Bawarchi Restaurant"}]}]
+    assert not final_reply_names("Try Hi-Tech Bawarchi for ₹240.", three)["ok"]                    # cut short
+    assert final_reply_names("Try Hi-Tech Bawarchi Restaurant for ₹240.", three)["ok"]
+    assert not final_reply_names("Try Hi-Tech Bawarchi Restaurant (Madhapur for ₹240.", three)["ok"]   # unclosed
+    assert not final_reply_names("Try Hi-Tech Bawarchi Restaurant) for ₹240.", three)["ok"]            # stray closer
+    assert final_reply_names("1) Hi-Tech Bawarchi Restaurant (Madhapur)\n2) Hi-Tech Bawarchi Restaurant", three)["ok"]
+    assert final_reply_names("Biryani is great here.", three) is None                  # no name mentioned: nothing to check
+    two = [{"results": [{"restaurant": "Paradise Hotel"}]}]
+    assert final_reply_names("Paradise is famous.", two) is None                         # a brand shorthand is not a cut name

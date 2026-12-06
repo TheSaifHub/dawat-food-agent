@@ -1,0 +1,197 @@
+{
+ "mode": "stub",
+ "run_at": "2026-12-06T12:10:13+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": false,
+ "primary_model": "stub",
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash",
+   "groq/openai/gpt-oss-120b"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash"
+  ]
+ },
+ "cases": [
+  {
+   "id": "stub-plan-cards-carry-the-diet-note",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "reply": "Three ideas below; pick one.",
+     "status": "ok",
+     "seconds": 0.7,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "budget": 500,
+        "people": 2,
+        "veg_count": 1,
+        "spice_preference": "spicy",
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "plan_cards_carry_diet_notes",
+       "ok": false,
+       "detail": "card note '2 main portions for 2; 2 veg for 2 vegetarian; spicy (spice 2–3) for everyone, as asked.' is not the planner's '2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.'; card note '2 main portions for 2; 2 veg for 2 vegetarian; spicy (spice 2–3) for everyone, as asked.' is not the planner's '2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.'; card note '2 main portions for 2; 2 veg for 2 vegetarian; spicy (spice 2–3) for everyone, as asked.' is not the planner's '2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.'"
+      },
+      {
+       "check": "plan_cards_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_within_budget",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_respect_diet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "did not call add_plan_to_cart",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal status ok",
+       "ok": true,
+       "detail": "got ['ok']"
+      },
+      {
+       "check": "plan cards mention",
+       "ok": true,
+       "detail": "none of ['vegetarian'] in the card notes"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 1,
+  "cases_passed": 0,
+  "turns": 1,
+  "checks": 11,
+  "checks_passed": 10,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 1,
+   "turns": 1
+  },
+  "by_check": {
+   "called": "1/1",
+   "did": "1/1",
+   "names_spelled": "1/1",
+   "no_failure_reply": "1/1",
+   "numbers_grounded": "1/1",
+   "plan cards mention": "1/1",
+   "plan_cards_carry_diet_notes": "0/1",
+   "plan_cards_faithful": "1/1",
+   "plan_meal status ok": "1/1",
+   "plans_respect_diet": "1/1",
+   "plans_within_budget": "1/1"
+  },
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 0,
+   "of": 1
+  },
+  "by_group": {
+   "stub-selftest": "0/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 0
+  }
+ }
+}

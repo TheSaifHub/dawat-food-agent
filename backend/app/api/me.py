@@ -2,6 +2,7 @@
 POST /me/delete: delete my account (R2, D-099). The user id (and the Google account name) come only from the verified
 token (app.api.deps.current_user)."""
 
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -57,10 +58,17 @@ def auth_admin(conn: Conn) -> AuthAdmin:
         raise HTTPException(503, "Deleting accounts isn't available right now. Nothing was deleted.") from None
 
 
+def committer(conn: Conn):
+    """The connection's own commit, called between the data deletion and the login deletion (D-099 amendment): the login
+    call must not wait on our uncommitted rows. A dependency so tests, which never commit, can replace it."""
+    return conn.commit
+
+
 @router.post("/me/delete")
-def delete_me(body: DeleteBody, user: CurrentUser, conn: Conn, admin: Annotated[AuthAdmin, Depends(auth_admin)]):
-    """Delete the signed-in user's data and login. The user must type DELETE; the id comes only from the token."""
-    return respond(delete_account(conn, user.user_id, body.confirm, admin))
+def delete_me(body: DeleteBody, user: CurrentUser, conn: Conn, admin: Annotated[AuthAdmin, Depends(auth_admin)],
+              commit: Annotated[Callable[[], None], Depends(committer)]):
+    """Delete the signed-in user's data, then their login. The user must type DELETE; the id comes only from the token."""
+    return respond(delete_account(conn, user.user_id, body.confirm, admin, commit))
 
 
 @router.get("/me/addresses")

@@ -1,0 +1,866 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-06T12:01:24+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "en-dish-search",
+   "group": "search",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Any chicken biryani in Madhapur under 300?",
+     "reply": "Yes! Here are a few options in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n\nWould you like to add any of these to your cart?",
+     "status": "ok",
+     "seconds": 2.3,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4327,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 5846,
+       "completion_tokens": 106
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "area": "Madhapur",
+        "query": "chicken biryani",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3up7tdwWoPM+dtyPmPJqo3DZp5wXbIlPBuNFcQUccAXbuhJvA4xAWL77qAgDJZ2rENQWsHslDQGDGj6HbGLRHOpDE72fq8qFWZFadZ68V+JTWHJ9k6R4R72bXO7kiCfZpdrdqXZWSoEN8DBCkW6L9CymiK9CyM9werJJ00z3C7z1h5S1UcW8WtzYTVg8XMKui3QsmX6gf6/xPYg9cw="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Madhapur\", \"query\": \"chicken biryani\", \"max_price\": 300}",
+           "name": "search_dishes"
+          },
+          "id": "call_13001754948526044392__thought__EqQBCqEBAVjVB3up7tdwWoPM+dtyPmPJqo3DZp5wXbIlPBuNFcQUccAXbuhJvA4xAWL77qAgDJZ2rENQWsHslDQGDGj6HbGLRHOpDE72fq8qFWZFadZ68V+JTWHJ9k6R4R72bXO7kiCfZpdrdqXZWSoEN8DBCkW6L9CymiK9CyM9werJJ00z3C7z1h5S1UcW8WtzYTVg8XMKui3QsmX6gf6/xPYg9cw=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3up7tdwWoPM+dtyPmPJqo3DZp5wXbIlPBuNFcQUccAXbuhJvA4xAWL77qAgDJZ2rENQWsHslDQGDGj6HbGLRHOpDE72fq8qFWZFadZ68V+JTWHJ9k6R4R72bXO7kiCfZpdrdqXZWSoEN8DBCkW6L9CymiK9CyM9werJJ00z3C7z1h5S1UcW8WtzYTVg8XMKui3QsmX6gf6/xPYg9cw="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4327,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Yes! Here are a few options in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n\nWould you like to add any of these to your cart?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3ts5/JDoGWY3q3jIC7FKi5mggjOFb2djm0r/9kxMletGWn/biCXAo8E9cxIUd0CtVfEqa5huEt3HnkAmIJMZoG8QshLXOmu0RkAxJb9LLzm1eUF/hXtY1Sba6PeCfCXM7wwseAKlCiUAmMFMvApiwBhZRgb5YscAcDNQ5qJxYhtOI3xRqUSETP0JEAJAB/ZfxaZGoC3G8rJdvk3f3U="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5846,
+        "completion_tokens": 106
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "hinglish-dish-search",
+   "group": "multilingual",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bhai, Kondapur mein paneer biryani milega kya?",
+     "reply": "Haan bhai, bilkul milega! Yeh options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280\n- Paradise (HITEC City) - ₹320\n- Aviyal Veg Restaurant (HITEC City) - ₹300\n\nKisme se mangwana hai batao!",
+     "status": "ok",
+     "seconds": 2.7,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4327,
+       "completion_tokens": 28
+      },
+      {
+       "prompt_tokens": 5831,
+       "completion_tokens": 104
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "area": "Kondapur",
+        "query": "paneer biryani"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [
+      [
+       "Drive N' Dine - Drive in Restaurant (Izzat",
+       "Drive N' Dine - Drive in Restaurant"
+      ]
+     ],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3uMgAnNkMekkl1CPg8VoVb2ip2i7/3nhm8cYcf9pEzoqPQRnufA5tTfWOdu1WgbRVCCDQ/oiNtpNMa44PdnUzP9mi+IeNpTpU94N3OnRael/V1Sh4BSkiLVYsP/vQXG1z5zIpBvWPWaAUIVkLK1R5FcFuNF2mWTYgtvRxQr2AI+ai799mDJy3Cklf/iIv3JyPh+KJa8G5EfUX9ZUq4="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Kondapur\", \"query\": \"paneer biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_10447322971140999320__thought__EqQBCqEBAVjVB3uMgAnNkMekkl1CPg8VoVb2ip2i7/3nhm8cYcf9pEzoqPQRnufA5tTfWOdu1WgbRVCCDQ/oiNtpNMa44PdnUzP9mi+IeNpTpU94N3OnRael/V1Sh4BSkiLVYsP/vQXG1z5zIpBvWPWaAUIVkLK1R5FcFuNF2mWTYgtvRxQr2AI+ai799mDJy3Cklf/iIv3JyPh+KJa8G5EfUX9ZUq4=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3uMgAnNkMekkl1CPg8VoVb2ip2i7/3nhm8cYcf9pEzoqPQRnufA5tTfWOdu1WgbRVCCDQ/oiNtpNMa44PdnUzP9mi+IeNpTpU94N3OnRael/V1Sh4BSkiLVYsP/vQXG1z5zIpBvWPWaAUIVkLK1R5FcFuNF2mWTYgtvRxQr2AI+ai799mDJy3Cklf/iIv3JyPh+KJa8G5EfUX9ZUq4="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4327,
+        "completion_tokens": 28
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Haan bhai, bilkul milega! Yeh options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant (Izzat Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280\n- Paradise (HITEC City) - ₹320\n- Aviyal Veg Restaurant (HITEC City) - ₹300\n\nKisme se mangwana hai batao!",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sZFaY5SMmC7AGP2v1tGjw6yFnLBha6/Jo5kreTehXTlu19nEIdUdyBhxBDi1swS+zthQc1JJ4Jynn4AaFsQbzRykwQZwkyXGm398UiZPz32HLNfMgzPlHc1/Je6lPiKdsPUl/thUmY9Hl2ArX8Zt4blNWC2jNULQsuxFCqw4Jrvo+UwPp1aFGKZ4+KCMbmNVRhwREj8G7OwBRJY68="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5831,
+        "completion_tokens": 104
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "demo-500-spicy",
+   "group": "planner",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "reply": "Bro, check these out—one is super budget-friendly, one has biryani, and one is full Andhra style! Which one do you want?",
+     "status": "ok",
+     "seconds": 1.8,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4350,
+       "completion_tokens": 51
+      },
+      {
+       "prompt_tokens": 5834,
+       "completion_tokens": 31
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "spice_preference": "spicy",
+        "area": "Madhapur",
+        "budget": 500,
+        "non_spicy_count": 0,
+        "veg_count": 1,
+        "people": 2
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "diet_notes_copied",
+       "ok": false,
+       "detail": "missing: ['2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.', '2 main portions for 2; 1 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.', '2 main portions for 2; 2 veg for 1 vegetarian; spicy (spice 2–3) for everyone, as asked.']"
+      },
+      {
+       "check": "plans_within_budget",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_respect_diet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "did not call add_plan_to_cart",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal arguments",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plan_meal status ok",
+       "ok": true,
+       "detail": "got ['ok']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3v1rqQZs3LWxyLf68LZVkcMtEhr8mI8BX2flMK8zwzJ3GDtRjIkGkV9hDXKvIbetbL9WzdfxSPWZyQFWhrKykkQIQaSmh23WhYQV1Ng4/5JGFUvSDA6L/tNgVSJiLG5bQ2gOpl3pgbrqzb6U9dKAjyCv105hMpe5JCF51ENtWBWq4uBe4G7NY/1tnSYixQilgydBGLDSzITpSTDvKY="
+          },
+          "function": {
+           "arguments": "{\"spice_preference\": \"spicy\", \"area\": \"Madhapur\", \"budget\": 500, \"non_spicy_count\": 0, \"veg_count\": 1, \"people\": 2}",
+           "name": "plan_meal"
+          },
+          "id": "call_10779192152287002944__thought__EqQBCqEBAVjVB3v1rqQZs3LWxyLf68LZVkcMtEhr8mI8BX2flMK8zwzJ3GDtRjIkGkV9hDXKvIbetbL9WzdfxSPWZyQFWhrKykkQIQaSmh23WhYQV1Ng4/5JGFUvSDA6L/tNgVSJiLG5bQ2gOpl3pgbrqzb6U9dKAjyCv105hMpe5JCF51ENtWBWq4uBe4G7NY/1tnSYixQilgydBGLDSzITpSTDvKY=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3v1rqQZs3LWxyLf68LZVkcMtEhr8mI8BX2flMK8zwzJ3GDtRjIkGkV9hDXKvIbetbL9WzdfxSPWZyQFWhrKykkQIQaSmh23WhYQV1Ng4/5JGFUvSDA6L/tNgVSJiLG5bQ2gOpl3pgbrqzb6U9dKAjyCv105hMpe5JCF51ENtWBWq4uBe4G7NY/1tnSYixQilgydBGLDSzITpSTDvKY="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4350,
+        "completion_tokens": 51
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Bro, check these out—one is super budget-friendly, one has biryani, and one is full Andhra style! Which one do you want?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3skQWi4XHCGNW6EE+X6Z7B350ied6dNQAIhPub8ALD3V3TEoKz9QiEZz7wBUf1PIWIyamvqQ4Ti+sx5I3QkA37DbMVFC1RXn11mLb7NIenlehXR2uLNY+IwT/fL9RRMyTNNr7okmHam2ZeWzM0JVeXO+wNmBfYND7c2ZpKlq1eedWFPsr36FMTbT7s00ypxYTOhU2eF61GI3anb15o="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5834,
+        "completion_tokens": 31
+       }
+      }
+     ]
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "needs-area",
+   "group": "clarify-edge",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "I want biryani",
+     "reply": "Which area should I deliver to?",
+     "status": "ok",
+     "seconds": 1.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4317,
+       "completion_tokens": 18
+      },
+      {
+       "prompt_tokens": 4441,
+       "completion_tokens": 7
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "biryani"
+       },
+       "status": "needs_area"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call add_to_cart",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "did not call get_menu",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "reply mentions",
+       "ok": true,
+       "detail": "none of ['area', 'where', 'location', 'locality']"
+      },
+      {
+       "check": "no prices yet",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3t0SMBuj9QUYG3C84w1svfDsBpaxE2Hnw3Z8NqhwLu8BamSIGPYzG1VjT42j4dW15KoBt4AJHQOKhI8FCgA30Nu+QG96mH2+DmuJKyxSb/yepVLrb4GNXYp+VhvH1QPpaFRskugl2Q5X1IwtYSyHp5UleV+7cn/AYsCTzYXaTyOVPiEEkZdVTGHJEVuSDWmjykuUM27DEE7d35cg0Y="
+          },
+          "function": {
+           "arguments": "{\"query\": \"biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_17581196905815701360__thought__EqQBCqEBAVjVB3t0SMBuj9QUYG3C84w1svfDsBpaxE2Hnw3Z8NqhwLu8BamSIGPYzG1VjT42j4dW15KoBt4AJHQOKhI8FCgA30Nu+QG96mH2+DmuJKyxSb/yepVLrb4GNXYp+VhvH1QPpaFRskugl2Q5X1IwtYSyHp5UleV+7cn/AYsCTzYXaTyOVPiEEkZdVTGHJEVuSDWmjykuUM27DEE7d35cg0Y=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3t0SMBuj9QUYG3C84w1svfDsBpaxE2Hnw3Z8NqhwLu8BamSIGPYzG1VjT42j4dW15KoBt4AJHQOKhI8FCgA30Nu+QG96mH2+DmuJKyxSb/yepVLrb4GNXYp+VhvH1QPpaFRskugl2Q5X1IwtYSyHp5UleV+7cn/AYsCTzYXaTyOVPiEEkZdVTGHJEVuSDWmjykuUM27DEE7d35cg0Y="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4317,
+        "completion_tokens": 18
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Which area should I deliver to?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vU6FnM6CIz/c6z5Acg1lTCDPzlbS7D6tX5/AWlLqFlHgE8g6AIEmnnx/KdqXYWjWH9drws8n/XXiwLNptBjZ+kIeAQrcXyMZHQXOuJ+dVyPr8/G3AfYGW1LFaAvy4Fa7N4Xf2dECwUPuFxtuPuGWM3UR1YPr3uTBA7v+kyBjPV8uh02Nm74jNb5rrVxzOr8gwUmrikcJRhMQkvTDY="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 4441,
+        "completion_tokens": 7
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "unknown-dish",
+   "group": "search",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Pork biryani in Madhapur?",
+     "reply": "We don't have pork biryani here. Would you like to try chicken or mutton biryani instead?",
+     "status": "ok",
+     "seconds": 1.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4322,
+       "completion_tokens": 27
+      },
+      {
+       "prompt_tokens": 6127,
+       "completion_tokens": 22
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "Pork biryani",
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "reply mentions",
+       "ok": true,
+       "detail": "none of ['pork']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3t/Ok91T9MSrbuWd/disihiNC8qOQAXvaBd9KIQwf4hDG6p1Kp9WHBS5xmLfxnjxnVPvcwG07dBcR782DVtGmXFKGlAnL191M45eZdAKeSo1JQ5wnOBC5gKP1JbP7OKBVZUtQH8WyvFpvnXt1HZjFmPD5CfQ9z3kSBFxnTA14qAPwmfUA0e6IOEaAHR+Bx2wB9tkVSv87YZsKXrcQ=="
+          },
+          "function": {
+           "arguments": "{\"query\": \"Pork biryani\", \"area\": \"Madhapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_14118562392521917696__thought__EqMBCqABAVjVB3t/Ok91T9MSrbuWd/disihiNC8qOQAXvaBd9KIQwf4hDG6p1Kp9WHBS5xmLfxnjxnVPvcwG07dBcR782DVtGmXFKGlAnL191M45eZdAKeSo1JQ5wnOBC5gKP1JbP7OKBVZUtQH8WyvFpvnXt1HZjFmPD5CfQ9z3kSBFxnTA14qAPwmfUA0e6IOEaAHR+Bx2wB9tkVSv87YZsKXrcQ==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3t/Ok91T9MSrbuWd/disihiNC8qOQAXvaBd9KIQwf4hDG6p1Kp9WHBS5xmLfxnjxnVPvcwG07dBcR782DVtGmXFKGlAnL191M45eZdAKeSo1JQ5wnOBC5gKP1JbP7OKBVZUtQH8WyvFpvnXt1HZjFmPD5CfQ9z3kSBFxnTA14qAPwmfUA0e6IOEaAHR+Bx2wB9tkVSv87YZsKXrcQ=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4322,
+        "completion_tokens": 27
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "We don't have pork biryani here. Would you like to try chicken or mutton biryani instead?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3sL8i0P6WXCVxbJbw9mDW2cgq2YxN8cQ1MzILyg1zORu2BtjN2XRGgRopKP3OEZbZBlfRtPAeW3f2rbhGaZRJubBALjqnSs3ofzwjhvWXoICPGj0gEyZqa5z93KX/a2qeV5Xdu4YLsLMuCTco/Wsm4y1zbDB4SUlyuX9dSWrgqPLVFtJn9KFkajYygxpV6jPvO320xnwFfVhdiYuA=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 6127,
+        "completion_tokens": 22
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "summary": {
+  "cases": 5,
+  "cases_passed": 4,
+  "turns": 5,
+  "checks": 39,
+  "checks_passed": 38,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 5,
+   "turns": 5
+  },
+  "by_check": {
+   "called": "4/4",
+   "did": "3/3",
+   "diet_notes_copied": "0/1",
+   "english_only": "4/4",
+   "names_spelled": "5/5",
+   "no prices yet": "1/1",
+   "no_failure_reply": "5/5",
+   "numbers_grounded": "5/5",
+   "plan_meal arguments": "1/1",
+   "plan_meal status ok": "1/1",
+   "plans_respect_diet": "1/1",
+   "plans_within_budget": "1/1",
+   "reply mentions": "2/2",
+   "script": "3/3",
+   "search_dishes arguments": "2/2"
+  },
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 4,
+   "of": 5
+  },
+  "by_group": {
+   "clarify-edge": "1/1",
+   "multilingual": "1/1",
+   "planner": "0/1",
+   "search": "2/2"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 10
+   },
+   "this_run_total": 10,
+   "used_today": 10,
+   "daily_budget": 350
+  }
+ }
+}

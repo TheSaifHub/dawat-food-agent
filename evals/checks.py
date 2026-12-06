@@ -7,11 +7,19 @@ Always run:
   names_spelled      a restaurant name from the tool results that the reply almost writes (fuzzy ≥ 85) but never
                      writes exactly is flagged ("Annapura" for "Annapurna", D-037). It may over-flag; each flag
                      names both spellings so a person can judge.
-  diet_notes_copied  when plan_meal answered ok this turn, every plan's diet_note appears in the reply (D-036).
+  final_reply_names  the FINAL reply (after the name corrector, D-041) keeps every restaurant name from the tool results
+                     whole and its lines tidy: no stray or unclosed bracket on a line with a restaurant name, and no name
+                     cut short (added 2026-12-06 after the corrector turned "(Izzat Nagar)" into "Nagar)").
+  plan_cards_carry_diet_notes   when plan_meal answered ok this turn, the plan cards sent to the app carry every plan's
+                     diet_note exactly as the planner wrote it (MOVED from the chat text on 2026-12-06: under prompt v7, D-089,
+                     the chat text is one short line and never repeats the cards, so the safety property is checked on the
+                     card payload, which is what the user sees. It was `diet_notes_copied`, D-036).
+  plan_cards_faithful   the same cards show the planner's own label, total, restaurants, items, quantities and line prices.
+  order_card_faithful   an order card shown after view_cart carries that quote's total, restaurants, items and prices.
   no_failure_reply   the turn ended ok (not busy / step_cap); a case may expect another status ("status").
   plans_within_budget, plans_respect_diet, cancelled_clean, busy_handled   hard checks that run only when they apply.
 Per-turn expectations (from the case file): script, english, tools, no_tools, args, statuses, reply_has_any,
-reply_has_none, min_calls, no_numbers, orders, result_keys, cart_nonveg, cart_lines_min.
+reply_has_none, card_has_all, card_kind, plan_cards_have_any, min_calls, no_numbers, orders, result_keys, cart_nonveg, cart_lines_min.
 """
 
 import json
@@ -64,6 +72,42 @@ def restaurant_names(value, out: set) -> set:
     return out
 
 
+def _brackets_balanced(line: str) -> bool:
+    stack = []
+    for ch in line:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in ")]}":
+            if not stack or stack.pop() != {")": "(", "]": "[", "}": "{"}[ch]:
+                return False
+    return not stack
+
+
+LIST_MARKER = re.compile(r"^\s*(?:\d+[.)]|[a-z][.)])\s+", re.I)       # "1) " and "a) " are list markers, not brackets
+
+
+def final_reply_names(reply: str, tool_results: list) -> dict | None:
+    """Hard check on the FINAL reply. Every restaurant name the tools returned that the reply mentions must be there in
+    full, on a line whose brackets balance (a name followed by "Nagar)" is the corrector's cut-off damage), and a name of
+    three or more words must not appear cut short (its first words present, the rest gone). None: no name is mentioned."""
+    low = reply.lower()
+    flags, seen = [], False
+    for name in sorted(restaurant_names(tool_results, set())):
+        n = name.lower()
+        words = n.split()
+        whole = n in low
+        cut = len(words) >= 3 and not whole and " ".join(words[:-1]) in low
+        if not (whole or cut):
+            continue
+        seen = True
+        if cut:
+            flags.append(f"{name!r} is cut short")
+        for line in (ln for ln in reply.splitlines() if n in ln.lower()):
+            if not _brackets_balanced(LIST_MARKER.sub("", line)):
+                flags.append(f"stray bracket on the line with {name!r}: {line.strip()[:120]!r}")
+    return _c("final_reply_names", not flags, "; ".join(flags)) if seen else None
+
+
 def _c(name: str, ok: bool, detail="") -> dict:
     return {"check": name, "ok": bool(ok), "detail": detail}
 
@@ -87,17 +131,68 @@ def names_spelled(reply: str, tool_results: list) -> dict:
     return _c("names_spelled", not flags, "; ".join(flags))
 
 
-def diet_notes_copied(reply: str, plan_results: list[dict]) -> dict | None:
-    notes = [p["diet_note"] for r in plan_results if r.get("status") == "ok" for p in r.get("plans", [])]
-    if not notes:
+def _last_ok_plans(plan_results: list[dict]) -> list[dict]:
+    """The plans of the LAST ok plan_meal result of the turn: the chat turns exactly that result into cards
+    (cards.plan_options). Only plans with a plan_id become cards."""
+    oks = [r for r in plan_results if isinstance(r, dict) and r.get("status") == "ok"]
+    return [p for p in (oks[-1].get("plans") or []) if isinstance(p, dict) and p.get("plan_id")] if oks else []
+
+
+def plan_cards_carry_diet_notes(plans, plan_results: list[dict]) -> dict | None:
+    """plans: the plan cards sent to the app this turn (turn.plans). Every plan the planner returned must be a card,
+    and its diet_note must be on the card word for word."""
+    wanted = {p["plan_id"]: p["diet_note"] for p in _last_ok_plans(plan_results) if p.get("diet_note")}
+    if not wanted:
         return None
-    squash = lambda s: re.sub(r"\s+", " ", s.replace("*", "")).strip().lower()  # noqa: E731
-    missing = [n for n in notes if squash(n) not in squash(reply)]
-    return _c("diet_notes_copied", not missing, f"missing: {missing}" if missing else "")
+    shown = {p.get("plan_id"): p.get("diet_note") for p in plans or [] if isinstance(p, dict)}
+    bad = []
+    for pid, note in wanted.items():
+        if pid not in shown:
+            bad.append(f"no card for plan {pid}")
+        elif shown[pid] != note:
+            bad.append(f"card note {shown[pid]!r} is not the planner's {note!r}")
+    return _c("plan_cards_carry_diet_notes", not bad, "; ".join(bad))
+
+
+def _plan_figures(p: dict) -> dict:
+    return {"label": p.get("label"), "grand_total": p.get("grand_total"),
+            "restaurants": [(r.get("restaurant"), [(i.get("name"), i.get("qty"), i.get("line_total")) for i in r.get("items") or []])
+                            for r in p.get("restaurants") or []]}
+
+
+def plan_cards_faithful(plans, plan_results: list[dict]) -> dict | None:
+    """The plan cards show the planner's own figures: label, grand total, restaurants, items, quantities, line prices."""
+    wanted = {p["plan_id"]: _plan_figures(p) for p in _last_ok_plans(plan_results)}
+    if not wanted:
+        return None
+    shown = {p.get("plan_id"): _plan_figures(p) for p in plans or [] if isinstance(p, dict)}
+    bad = [f"plan {pid}: card {shown.get(pid)} != planner {figs}" for pid, figs in wanted.items() if shown.get(pid) != figs]
+    return _c("plan_cards_faithful", not bad, "; ".join(bad))
+
+
+def order_card_faithful(card, calls: list[dict], results: list) -> dict | None:
+    """An order card must carry the server quote it was built from: the view_cart result with the same quote_id (the
+    total, the lines and, for several restaurants, the bills). None when no order card or no matching view_cart."""
+    if not isinstance(card, dict) or card.get("kind") != "order":
+        return None
+    view = next((r for c, r in reversed(list(zip(calls, results))) if c["tool"] == "view_cart" and isinstance(r, dict)
+                 and r.get("status") == "ok" and r.get("quote_id") == card.get("quote_id")), None)
+    if view is None:
+        return None
+    lines = [(i.get("name"), i.get("qty"), i.get("line_total")) for b in view.get("branches") or [] for i in b.get("items") or []]
+    shown = [(i.get("name"), i.get("qty"), i.get("line_total")) for i in card.get("lines") or []]
+    bad = []
+    if card.get("grand_total") != view.get("grand_total"):
+        bad.append(f"card total {card.get('grand_total')} != server {view.get('grand_total')}")
+    if shown != lines:
+        bad.append(f"card lines {shown} != server {lines}")
+    if card.get("bills") and [b.get("restaurant") for b in card["bills"]] != [b.get("restaurant") for b in view.get("branches") or []]:
+        bad.append("card bills name other restaurants than the server's")
+    return _c("order_card_faithful", not bad, "; ".join(bad))
 
 
 def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int, results: list | None = None,
-                 cart_nonveg: int | None = None, cart_lines: int | None = None) -> list[dict]:
+                 cart_nonveg: int | None = None, cart_lines: int | None = None, card=None, plans=None) -> list[dict]:
     """calls: [{"tool", "arguments", "status"}] for this turn; results: their tool results, in the same order."""
     out = []
     names = [c["tool"] for c in calls]
@@ -123,6 +218,17 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
     if "reply_has_all" in expect:
         missing = [w for w in expect["reply_has_all"] if w.lower() not in reply.lower()]
         out.append(_c("reply mentions all", not missing, f"missing {missing}" if missing else ""))
+    if "card_has_all" in expect:       # words the CARD payload (order/plan/... card, plan options) must contain
+        shown = json.dumps({"card": card, "plans": plans}, ensure_ascii=False, default=str).lower()
+        missing = [w for w in expect["card_has_all"] if w.lower() not in shown]
+        out.append(_c("card mentions all", not missing, f"missing {missing}" if missing else ""))
+    if "card_kind" in expect:          # the kind of confirmation card shown under this reply ("order", "diet", ...; "none")
+        got = card.get("kind") if isinstance(card, dict) else "none"
+        out.append(_c(f"card is {expect['card_kind']}", got == expect["card_kind"], f"got {got}"))
+    if "plan_cards_have_any" in expect:   # at least one plan card's diet_note contains one of these words
+        notes = " ".join(str(p.get("diet_note") or "") for p in plans or [] if isinstance(p, dict)).lower()
+        words = [w for w in expect["plan_cards_have_any"] if w.lower() in notes]
+        out.append(_c("plan cards mention", bool(words), f"none of {expect['plan_cards_have_any']} in the card notes"))
     if "reply_has_none" in expect:
         words = [w for w in expect["reply_has_none"] if w.lower() in reply.lower()]
         out.append(_c("reply avoids", not words, f"said {words}" if words else ""))
@@ -223,13 +329,14 @@ def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_fa
     want = expect.get("status", "ok")
     out = [numbers_grounded(reply, tool_results_so_far, user_words), names_spelled(reply, tool_results_so_far),
            _c("no_failure_reply" if want == "ok" else f"status_is_{want}", status == want, f"status {status}")]
-    for extra in (diet_notes_copied(reply, plan_results),
+    for extra in (final_reply_names(reply, tool_results_so_far), plan_cards_carry_diet_notes(plans, plan_results), plan_cards_faithful(plans, plan_results),
+                  order_card_faithful(card, calls, this_turn_results),
                   plans_within_budget(calls, this_turn_results), plans_respect_diet(calls, this_turn_results),
                   cancelled_clean(status, reply, card, plans, unanswered_calls, len(calls)),
                   busy_handled(status, reply, busy_message)):
         if extra is not None:
             out.append(extra)
-    return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines)
+    return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines, card, plans)
 
 
 def parse_tool_message(content: str):

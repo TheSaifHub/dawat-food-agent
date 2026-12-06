@@ -5,8 +5,8 @@
 Flash-Lite sometimes writes "Annapura" for "Annapurna" although the tool said "Annapurna". The prompt already says to
 keep names exactly; this is the code-side net. Only RESTAURANT names from this conversation's tool results are used,
 and a stretch of the reply is replaced only if:
-  · it has the same number of words as the name, starts with a capital letter, and isn't glued to a digit or
-    letter ("Annapura2"), so numbers are never touched;
+  · it has the same number of words as the name (counted the same way on both sides, see correct_names), starts with a
+    capital letter or a digit, isn't glued to a digit or letter ("Annapura2"), and carries exactly the name's numbers;
   · it is close (rapidfuzz ratio ≥ 85) but not already exactly the name, ignoring case;
   · no other known restaurant name matches it as well or better (two similar names are left alone).
 Everything else, including dish names and any text in other scripts, is left as written.
@@ -41,38 +41,76 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", s.lower().replace("’", "'").replace("'", ""))
 
 
+LEAD = "([{*_\"'“‘"          # punctuation that may sit in front of a name in a reply
+TRAIL = ".,;:!?*_\"'”’"      # ... or behind it; a character the name itself starts or ends with is part of the name
+CLOSERS = {")": "(", "]": "[", "}": "{"}
+_TOKEN = re.compile(r"\S+")
+_DIGITS = re.compile(r"\d+")
+
+
+def _trim(reply: str, start: int, end: int, name: str) -> tuple[int, int]:
+    """Cut sentence punctuation off the two ends of a window, unless the name itself starts / ends with it. A closing
+    bracket is cut when the window holds more closers than openers ("(Pista House (Old)), as asked": the last ")" is the
+    sentence's), whatever the name ends with."""
+    while start < end and reply[start] in LEAD and not name.startswith(reply[start]):
+        start += 1
+    while end > start:
+        c, w = reply[end - 1], reply[start:end]
+        if c in CLOSERS and w.count(c) > w.count(CLOSERS[c]):
+            end -= 1
+        elif c in TRAIL and not name.endswith(c):
+            end -= 1
+        else:
+            break
+    return start, end
+
+
 def correct_names(reply: str, tool_results: list) -> tuple[str, list[list[str]]]:
+    """Windows are made of whitespace-separated tokens, counted the SAME way for the name and for the reply, so a name
+    with a lone "-", "&" or "/" ("Drive N' Dine - Drive in Restaurant"), or a leading number ("4 Seasons"), gets a window
+    of exactly its own length. (Until 2026-12-06 the name was counted with split() and the reply with a letters-only
+    regex, so such a name's window ran one word too far and ate "(Izzat" from "(Izzat Nagar)".)"""
     names = sorted({n for n in restaurant_names(tool_results, set()) if len(_norm(n)) >= MIN_LEN}, key=len, reverse=True)
     if not names or not reply:
         return reply, []
-    words = list(_WORD.finditer(reply))
-    replacements: list[tuple[int, int, str, str]] = []           # (start, end, written, exact)
+    tokens = list(_TOKEN.finditer(reply))
     taken: set[int] = set()
-    for name in names:
+
+    def windows(name: str):
         k = len(name.split())
-        for i in range(len(words) - k + 1):
-            span = words[i:i + k]
-            idx = set(range(i, i + k))
-            if idx & taken:
-                continue
-            start, end = span[0].start(), span[-1].end()
-            written = reply[start:end].rstrip(".")
-            end = start + len(written)
-            if not written[:1].isupper():
+        for i in range(len(tokens) - k + 1):
+            start, end = _trim(reply, tokens[i].start(), tokens[i + k - 1].end(), name)
+            written = reply[start:end]
+            if not (written[:1].isupper() or written[:1].isdigit()):
                 continue
             if (start and reply[start - 1].isalnum()) or (end < len(reply) and reply[end].isalnum()):
                 continue                                           # glued to a digit or letter ("Annapura2"): leave it
-            a, b = _norm(written), _norm(name)
-            if a == b:
-                taken |= idx                                       # already exact: protect it from other names
-                continue
+            yield set(range(i, i + k)), start, end, written
+
+    # Pass 1: an exact name, wherever it stands, is protected FIRST (longest names first). Otherwise an earlier window that
+    # merely looks like another name ("Try Anand Tiffins" ~ "NR Anand Tiffins") would beat the exact one that follows.
+    for name in names:
+        for idx, _start, _end, written in windows(name):
+            if not idx & taken and _norm(written) == _norm(name):
+                taken |= idx
+    # Pass 2: near misses, in the windows that are left. For each name the BEST-scoring windows win, not the first one above
+    # the threshold ("Try Aishwarya Metro Restarent" must not beat "Aishwarya Metro Restarent A/C" one word on).
+    replacements: list[tuple[int, int, str, str]] = []           # (start, end, written, exact)
+    for name in names:
+        b = _norm(name)
+        found = []
+        for idx, start, end, written in windows(name):
+            if idx & taken or _DIGITS.findall(written) != _DIGITS.findall(name):
+                continue                                           # numbers are never touched ("12 Dhaba" is not "13 Dhaba")
+            a = _norm(written)
             score = fuzz.ratio(a, b)
-            if score < THRESHOLD:
-                continue
-            if any(fuzz.ratio(a, _norm(other)) >= score for other in names if other != name):
+            if score < THRESHOLD or any(fuzz.ratio(a, _norm(other)) >= score for other in names if other != name):
                 continue                                           # another known name fits as well: leave it
-            replacements.append((start, end, written, name))
-            taken |= idx
+            found.append((-score, start, idx, end, written))
+        for _score, start, idx, end, written in sorted(found):
+            if not idx & taken:
+                replacements.append((start, end, written, name))
+                taken |= idx
     if not replacements:
         return reply, []
     out, last, fixes = [], 0, []

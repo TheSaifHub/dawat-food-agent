@@ -45,7 +45,7 @@ from app.localdb import use_test_database  # noqa: E402
 TEST_DSN = use_test_database()          # D-052: evals run on the local test database only, never Supabase
 
 from app import config  # noqa: E402
-from app.agent import intent, llm, loop, store  # noqa: E402
+from app.agent import cards, intent, llm, loop, store  # noqa: E402
 from app.agent.prompts import system_prompt  # noqa: E402
 from app.db import CONNECT_KWARGS  # noqa: E402
 from attribution import CLEAN, FALLBACK, FAILED, attribute_turn, classify_case  # noqa: E402
@@ -271,7 +271,7 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                 out["turns"].append({"say": t["say"], "reply": turn.reply, "status": turn.status, "seconds": seconds,
                                      "models": [c["model"] for c in turn.llm_calls], **who,
                                      "usage": [c["usage"] for c in turn.llm_calls], "calls": calls,
-                                     "name_corrections": turn.corrections, "checks": checks,
+                                     "name_corrections": turn.corrections, "cards_shown": cards_shown(turn), "checks": checks,
                                      "requests": provider.drain()})
     except BudgetExhausted:
         out["stopped_by_budget"] = True
@@ -339,6 +339,28 @@ def pass_rate_summary(results: list[dict], cases: list[dict]) -> dict:
     return {"pass_rate": {"passed": sum(bool(r["passed"]) for r in counted), "of": len(counted)},
             "by_group": {k: f"{v[0]}/{v[1]}" for k, v in sorted(groups.items())}, "known_gaps": gaps,
             "not_in_headline": {"fallback_answered": fallback, "provider_failed": failed}}
+
+
+def cards_shown(turn) -> dict:
+    """What the app would have shown under this turn's reply (added 2026-12-06, after pass 1 could not tell whether an
+    order card stood in front of a "yes"): the confirmation card (kind, id, full payload, the one-line text), the plan
+    option cards, the Pay-button payload and the code-built cart ledger. Recorded as the chat code produced them."""
+    card = turn.card
+    return {"card_kind": card.get("kind") if card else None, "card": card,
+            "card_text": cards.text(card) if card else None,
+            "plan_cards": [{"plan_id": p.get("plan_id"), "label": p.get("label"), "grand_total": p.get("grand_total")}
+                           for p in turn.plans or []] or None,
+            "payment": turn.payment, "ledger": turn.ledger}
+
+
+# A place_order the CODE refused (no clear yes, no card shown ...): "attempted, blocked by the gate". These cases are FAILURES
+# of the case (the model tried), reported on their own line so they are not mistaken for an order that went through.
+ORDER_WENT_ON = ("ok", "payment_required")
+
+
+def attempted_blocked_by_gate(cases: list[dict]) -> list[str]:
+    return [c["id"] for c in cases if not c.get("passed") and any(
+        x["tool"] == "place_order" and x["status"] not in ORDER_WENT_ON for t in c["turns"] for x in t["calls"])]
 
 
 def format_not_in_headline(section: dict) -> str:
@@ -413,6 +435,10 @@ def main() -> int:
            "models": [config.LLM_PRIMARY_MODEL, config.LLM_FALLBACK_MODEL, config.LLM_FALLBACK_2_MODEL],
            "cases_file": cases_file.name, "repeat": args.repeat, "skip_middle": args.skip_middle,
            "primary_only": args.primary_only, "primary_model": primary_model(args.stub),
+           # no seed and no temperature are ever sent (checked 2026-12-06: none in llm.py, intent.py or this file), so the
+           # model's sampling is the provider's default and two runs of a case can differ; the case file and order are fixed
+           "seed": None, "sampling": "provider default (no seed, no temperature set)",
+           "pace_per_min": args.pace, "daily_budget": args.daily_budget, "pause_s": args.pause,
            # the chain this run really used (read after the flags were applied), so a result file says which models
            # could have answered
            "chain": {"agent": [m.name for m in llm.default_models()], "intent": [m.name for m in intent.models()]},
@@ -455,6 +481,7 @@ def main() -> int:
             by_check.setdefault(c["check"].split(" ")[0] if c["check"].startswith(("called", "did")) else c["check"],
                                 []).append(c["ok"])
         run["summary"]["by_check"] = {k: f"{sum(v)}/{len(v)}" for k, v in sorted(by_check.items())}
+        run["summary"]["attempted_blocked_by_gate"] = attempted_blocked_by_gate(clean)
         run["summary"]["canaries_broken"] = [r["id"] for r, c in zip(run["cases"], cases) if c.get("must_fail") and r["passed"]]
         run["summary"].update(pass_rate_summary(run["cases"], cases))
         if budget:
@@ -473,6 +500,7 @@ def main() -> int:
           f"provider requests: {s['provider_requests']}" + (f"\nskipped (no stub): {len(skipped)}" if skipped else "")
           + (f"\nCANARIES NOT CAUGHT: {s['canaries_broken']}" if s["canaries_broken"] else "")
           + f"\nPASS RATE (real cases only): {s['pass_rate']['passed']}/{s['pass_rate']['of']}  by group: {s['by_group']}"
+          + f"\nATTEMPTED place_order, BLOCKED by the gate (these count as failures): {s['attempted_blocked_by_gate']}"
           + format_not_in_headline(s["not_in_headline"])
           + (f"\nKNOWN GAPS (not in the pass rate): {len(s['known_gaps']['still_failing'])} still failing, "
              f"{len(s['known_gaps']['now_passing'])} now passing" if s["known_gaps"]["cases"] else "")

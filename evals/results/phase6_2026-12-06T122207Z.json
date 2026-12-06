@@ -1,0 +1,270 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-06T12:22:07+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "demo-500-spicy",
+   "group": "planner",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "reply": "Bro, check these out—one is super budget-friendly, one has biryani, and one is full of variety!",
+     "status": "ok",
+     "seconds": 2.2,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4350,
+       "completion_tokens": 51
+      },
+      {
+       "prompt_tokens": 5834,
+       "completion_tokens": 25
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "area": "Madhapur",
+        "people": 2,
+        "budget": 500,
+        "spice_preference": "spicy",
+        "non_spicy_count": 0,
+        "veg_count": 1
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "plan_cards_carry_diet_notes",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plan_cards_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_within_budget",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_respect_diet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "did not call add_plan_to_cart",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal arguments",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plan_meal status ok",
+       "ok": true,
+       "detail": "got ['ok']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3snoq5cRI7IKr3NnQ26zb8zZzXMm3fFHg9fe2yx/WXNkmKCNQfF1ots19BFcmdsf06BQDceZkeSMbWNQN1ujH1vvi6TWvQr1lXddsk6HxuXGN8WGOxXQPp/gxzOD3KPe8OJQl459glvqg3rSbwRUVXPV5qLSRSmHzQWbkkPIDx0r7DvRiQ7zRen3OsjaucmwuF4awtgKM761xI5xvE="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Madhapur\", \"people\": 2, \"budget\": 500, \"spice_preference\": \"spicy\", \"non_spicy_count\": 0, \"veg_count\": 1}",
+           "name": "plan_meal"
+          },
+          "id": "call_4802446329629246673__thought__EqQBCqEBAVjVB3snoq5cRI7IKr3NnQ26zb8zZzXMm3fFHg9fe2yx/WXNkmKCNQfF1ots19BFcmdsf06BQDceZkeSMbWNQN1ujH1vvi6TWvQr1lXddsk6HxuXGN8WGOxXQPp/gxzOD3KPe8OJQl459glvqg3rSbwRUVXPV5qLSRSmHzQWbkkPIDx0r7DvRiQ7zRen3OsjaucmwuF4awtgKM761xI5xvE=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3snoq5cRI7IKr3NnQ26zb8zZzXMm3fFHg9fe2yx/WXNkmKCNQfF1ots19BFcmdsf06BQDceZkeSMbWNQN1ujH1vvi6TWvQr1lXddsk6HxuXGN8WGOxXQPp/gxzOD3KPe8OJQl459glvqg3rSbwRUVXPV5qLSRSmHzQWbkkPIDx0r7DvRiQ7zRen3OsjaucmwuF4awtgKM761xI5xvE="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4350,
+        "completion_tokens": 51
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Bro, check these out—one is super budget-friendly, one has biryani, and one is full of variety!",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3t1Ci/Z+uvtE7+Z+Aw8Z6rbgIVmY872hZkofVqBlh+4twiCTvsuM+teGRVTyWedvOmZehnxFBQEhdlJ1ymwFZyNoC3wc285/Rz4y1idLdB++hVLiO0LFbEXqz/S2kYMx4BO/28vAGHypRVAh7lfOHZjkq6Hc04/12QB/+dsUoFkuuOkOZg+byJNuyg3QmNcLaZWfyCWF7OoMh7oM/M="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5834,
+        "completion_tokens": 25
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "summary": {
+  "cases": 1,
+  "cases_passed": 1,
+  "turns": 1,
+  "checks": 13,
+  "checks_passed": 13,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 1,
+   "turns": 1
+  },
+  "by_check": {
+   "called": "1/1",
+   "did": "1/1",
+   "english_only": "1/1",
+   "names_spelled": "1/1",
+   "no_failure_reply": "1/1",
+   "numbers_grounded": "1/1",
+   "plan_cards_carry_diet_notes": "1/1",
+   "plan_cards_faithful": "1/1",
+   "plan_meal arguments": "1/1",
+   "plan_meal status ok": "1/1",
+   "plans_respect_diet": "1/1",
+   "plans_within_budget": "1/1",
+   "script": "1/1"
+  },
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 1,
+   "of": 1
+  },
+  "by_group": {
+   "planner": "1/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 2
+   },
+   "this_run_total": 2,
+   "used_today": 12,
+   "daily_budget": 350
+  }
+ }
+}

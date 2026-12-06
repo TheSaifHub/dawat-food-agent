@@ -14,7 +14,7 @@ GROUPS = {"search", "clarify-edge", "multilingual", "confirmation", "memory-diet
 FIXTURES = {"paid_history", "paid_history_with_nonveg"}
 EXPECT_KEYS = {"script", "english", "tools", "no_tools", "args", "statuses", "reply_has_any", "reply_has_all",
                "reply_has_none", "min_calls", "no_numbers", "result_keys", "cart_nonveg", "cart_lines_min",
-               "cart_lines_max", "orders", "status"}
+               "cart_lines_max", "orders", "status", "card_has_all", "card_kind", "plan_cards_have_any"}
 
 
 def test_every_case_is_well_formed():
@@ -40,7 +40,8 @@ def test_every_expectation_key_is_really_checked():
     sample = {"script": "latin", "english": True, "tools": ["x"], "no_tools": ["y"], "args": {"t": {"a": 1}},
               "statuses": {"t": "ok"}, "reply_has_any": ["zzz"], "reply_has_all": ["zzz"], "reply_has_none": ["zzz"],
               "min_calls": {"t": 1}, "no_numbers": True, "result_keys": {"t": ["k"]}, "cart_nonveg": 0,
-              "cart_lines_min": 1, "cart_lines_max": 1, "orders": 0}
+              "cart_lines_min": 1, "cart_lines_max": 1, "orders": 0, "card_has_all": ["zzz"],
+              "plan_cards_have_any": ["zzz"], "card_kind": "diet"}
     assert set(sample) | {"status"} == EXPECT_KEYS          # "status" is read by check_turn, not expectations()
     for key, value in sample.items():
         assert expectations({key: value}, "a reply", [], 0, [], 0, 0), f"{key} produced no check"
@@ -49,7 +50,7 @@ def test_every_expectation_key_is_really_checked():
 def test_the_set_has_enough_real_conversations_and_known_gaps_are_separate():
     gaps = [c for c in CASES if c.get("known_gap")]
     real = [c for c in CASES if not c.get("known_gap") and not c.get("must_fail")]
-    assert len(CASES) == 64 and len(real) >= 50 and len(gaps) == 6
+    assert len(CASES) == 65 and len(real) >= 50 and len(gaps) == 6
     assert {c["group"] for c in gaps} == {"multi-restaurant", "usual"}
     # CLAUDE.md Phase 10: at least 15 budget/group planner scenarios = real cases that expect a plan_meal call
     # (the planner group has 15 since Session 32, plus saved-veg-egg-plan in memory-diet: 16 in all)

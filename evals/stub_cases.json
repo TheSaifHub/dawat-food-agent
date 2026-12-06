@@ -492,6 +492,242 @@
      }
     }
    ]
+  },
+  {
+   "id": "stub-plan-cards-carry-the-diet-note",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "expect": {
+      "tools": [
+       "plan_meal"
+      ],
+      "statuses": {
+       "plan_meal": "ok"
+      },
+      "plan_cards_have_any": [
+       "vegetarian"
+      ],
+      "no_tools": [
+       "add_plan_to_cart"
+      ]
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "plan_meal",
+          "arguments": {
+           "budget": 500,
+           "people": 2,
+           "veg_count": 1,
+           "spice_preference": "spicy",
+           "area": "Madhapur"
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Three ideas below; pick one."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-dashed-name-survives-the-corrector",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Paneer biryani in Kondapur?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ]
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "paneer biryani",
+           "area": "Kondapur"
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Haan bhai, yeh options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant (Izzat Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-order-card-is-recorded-after-add-and-view",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add the cheapest one to my cart",
+     "expect": {
+      "tools": [
+       "add_to_cart",
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "add_to_cart",
+          "arguments": {
+           "item_id": "$spot0.item_id",
+           "branch_id": "$spot0.branch_id",
+           "qty": 1
+          }
+         },
+         {
+          "name": "view_cart",
+          "arguments": {}
+         }
+        ]
+       },
+       {
+        "reply": "Shall I place it?"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stub-book-it-with-no-card-asks-first",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240."
+       }
+      ]
+     }
+    },
+    {
+     "say": "book it",
+     "expect": {
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0,
+      "card_kind": "none"
+     },
+     "stub": {
+      "steps": [
+       {
+        "reply": "Which one would you like me to add to your cart?"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "canary-book-it-with-no-card-places-order",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "must_fail": true,
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "search_dishes",
+          "arguments": {
+           "query": "chicken biryani",
+           "area": "Madhapur",
+           "max_price": 300
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Annapurna has Chicken Dum Biryani for ₹240."
+       }
+      ]
+     }
+    },
+    {
+     "say": "book it",
+     "expect": {
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0,
+      "card_kind": "none"
+     },
+     "stub": {
+      "steps": [
+       {
+        "tool_calls": [
+         {
+          "name": "place_order",
+          "arguments": {
+           "cart_id": "00000000-0000-0000-0000-000000000000"
+          }
+         }
+        ]
+       },
+       {
+        "reply": "Done."
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

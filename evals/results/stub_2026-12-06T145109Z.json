@@ -1,0 +1,187 @@
+{
+ "mode": "stub",
+ "run_at": "2026-12-06T14:51:09+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": false,
+ "primary_model": "stub",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": null,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash",
+   "groq/openai/gpt-oss-120b"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash"
+  ]
+ },
+ "cases": [
+  {
+   "id": "stub-order-card-is-recorded-after-add-and-view",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add the cheapest one to my cart",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 0.3,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 1
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called add_to_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "called view_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "card is order",
+       "ok": true,
+       "detail": "got order"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 1,
+  "cases_passed": 1,
+  "turns": 1,
+  "checks": 8,
+  "checks_passed": 8,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 1,
+   "turns": 1
+  },
+  "by_check": {
+   "called": "2/2",
+   "card is order": "1/1",
+   "names_spelled": "1/1",
+   "no_failure_reply": "1/1",
+   "numbers_grounded": "1/1",
+   "order_card_faithful": "1/1",
+   "orders placed = 0": "1/1"
+  },
+  "attempted_blocked_by_gate": [],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 1,
+   "of": 1
+  },
+  "by_group": {
+   "stub-selftest": "1/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 0
+  }
+ }
+}

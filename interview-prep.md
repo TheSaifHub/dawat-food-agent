@@ -1113,3 +1113,19 @@ It says what is stored, why, that chat text goes to Gemini or Groq, that everyth
 
 **Q: What did the full-suite run at the end show, and what did it not?**
 Backend 2,858 passed, eval tests 87, mobile 1,004, and the stub eval runner passed its real cases 4 of 4. The stub run tests the runner and checks with no provider requests; it says nothing about the real model. Live evals are still to run.
+
+## Session 40 additions
+**Q: Why did account deletion time out against real Supabase, and how was it fixed?**
+Our transaction held uncommitted rows that the Auth admin delete cascades into (`users.user_id` references `auth.users` ON DELETE CASCADE), so each side waited on the other. Fix: delete the user's data and commit, then call the Auth delete; a failure returns a plain "try again" and the retry is safe. Proven with a two-real-connection test and planted bugs.
+
+**Q: Why were eval checks moved from the chat text to the card payload?**
+Prompt v7 keeps the chat to one short line and never repeats cards; facts live in code-built cards. Checking the text would punish the design. Moved checks were proven to still fail on planted bugs, and every change is logged with its reason.
+
+**Q: How do you avoid "tuning the eval to pass"?**
+Case revisions are logged "CHANGED AFTER PASS 1" with a reason, apply only from the next pass, and the recorded pass 1 (45/56 = 80%) is never rescored. Cases the model got wrong for real stay failures.
+
+**Q: What does "attempted, blocked by the gate" show?**
+In 3 cases the model called `confirm_cart`/`place_order` on a message that was not a clear yes. Code refused each time and no order was made. It stays a failure because the model tried, but it proves the confirmation lock lives in code.
+
+**Q: What was the name-corrector bug?**
+The window size used whitespace splitting while the matcher used a letters-only regex, so "(Izzat Nagar)" was cut and the reply showed "Nagar)". Fixed with one tokenizer, exact-first matching and best-window choice, proven over all 1,060 real names, plus a final-reply eval check.

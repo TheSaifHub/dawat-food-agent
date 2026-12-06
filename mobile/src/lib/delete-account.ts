@@ -19,5 +19,5 @@ export const canDelete = (typed: string, busy: boolean): boolean => !busy && typ
 
 export const deleteBody = () => ({ confirm: CONFIRM_WORD });
 
-export const FAILED_LINE = "We couldn't delete your account, and nothing was deleted. Please try again in a minute.";
+export const FAILED_LINE = "We couldn't finish deleting your account. Some of it may already be deleted. Please try again in a minute.";
 export const DONE_NOTICE = 'Your account and its data were deleted.';
