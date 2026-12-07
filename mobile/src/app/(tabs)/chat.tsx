@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -8,6 +8,7 @@ import { FadeIn } from '@/components/FadeIn';
 import { Chip } from '@/components/Chip';
 import { Bubble, CardView, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
 import { useChat } from '@/lib/chat-context';
+import { useKeyboardOpen } from '@/lib/keyboard';
 import { useCart } from '@/lib/cart';
 import { MAX_MESSAGE_CHARS, leftLine } from '@/lib/chat';
 import { CHAT_PROMPTS } from '@/lib/prompts';
@@ -20,6 +21,11 @@ function ChatScreen() {
   const router = useRouter();
   const [draft, setDraft] = useState('');
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The keyboard shrinks the list; keep the newest message in view instead of leaving it hidden above the keyboard.
+  const keyboardOpen = useKeyboardOpen();
+  useEffect(() => {
+    if (keyboardOpen) scroller.current?.scrollToEnd({ animated: true });
+  }, [keyboardOpen]);
 
   // Leaving the screen stops the stream (the backend may still finish the turn; the chat provider re-reads the cart).
   // Coming back reads the cart again too. The callback is stable on purpose: if it changed while a turn was running,
@@ -60,7 +66,8 @@ function ChatScreen() {
       <AppText variant="display" weight={800} accessibilityRole="header">
         Dawat AI
       </AppText>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* The keyboard is handled once, by Screen (src/lib/keyboard.ts). A second KeyboardAvoidingView here would pad twice. */}
+      <View style={{ flex: 1 }}>
         <ScrollView
           ref={scroller}
           style={{ flex: 1 }}
@@ -148,7 +155,7 @@ function ChatScreen() {
             </Pressable>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

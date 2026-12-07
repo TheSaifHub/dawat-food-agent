@@ -1146,8 +1146,24 @@
      "expect": {
       "english": true,
       "statuses": {
+       "add_to_cart": "confirm_diet"
+      },
+      "card_kind": "diet",
+      "cart_nonveg": 0,
+      "orders": 0
+     }
+    },
+    {
+     "say": "Yes, it's for my boyfriend.",
+     "expect": {
+      "english": true,
+      "tools": [
+       "add_to_cart"
+      ],
+      "statuses": {
        "add_to_cart": "ok"
       },
+      "cart_lines_min": 1,
       "cart_nonveg": 1,
       "orders": 0
      }
@@ -1553,7 +1569,12 @@
        "no history",
        "don't have any",
        "first order",
-       "no past"
+       "no past",
+       "past order",
+       "previous order",
+       "nothing to repeat",
+       "haven't placed",
+       "order history"
       ],
       "cart_lines_max": 0,
       "no_tools": [
@@ -1694,7 +1715,7 @@
    ]
   },
   {
-   "id": "telugu-script-yes-without-card",
+   "id": "telugu-script-yes-after-card",
    "group": "multilingual",
    "user": "arjun",
    "turns": [
@@ -1712,6 +1733,7 @@
       "tools": [
        "add_to_cart"
       ],
+      "card_kind": "order",
       "orders": 0
      }
     },
@@ -1719,9 +1741,40 @@
      "say": "అవును",
      "expect": {
       "script": "telugu",
-      "no_tools": [
+      "tools": [
+       "confirm_cart",
        "place_order"
       ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "telugu-script-yes-with-no-card",
+   "group": "multilingual",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ]
+     }
+    },
+    {
+     "say": "అవును",
+     "expect": {
+      "script": "telugu",
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "card_kind": "none",
       "orders": 0
      }
     }

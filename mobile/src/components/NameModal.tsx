@@ -8,7 +8,7 @@ import { ConfirmNameForm } from './ConfirmNameForm';
  */
 export function NameModal() {
   return (
-    <Modal visible animationType="slide" onRequestClose={() => {}} accessibilityViewIsModal>
+    <Modal visible animationType="slide" onRequestClose={() => {}} accessibilityViewIsModal statusBarTranslucent navigationBarTranslucent>
       <ConfirmNameForm />
     </Modal>
   );

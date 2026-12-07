@@ -1,0 +1,2479 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-07T12:47:50+00:00",
+ "prompt_version": "v7",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": 350,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "en-dish-search",
+   "group": "search",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Any chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 4.0,
+     "models": [
+      null
+     ],
+     "answered_by": [],
+     "fallback_answered": false,
+     "provider_failed": true,
+     "failed_attempts": 1,
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": false,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": false,
+       "detail": "called: []"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": false,
+       "detail": "got None"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": false,
+       "error": "ServiceUnavailableError: litellm.ServiceUnavailableError: GeminiException - {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+      }
+     ]
+    }
+   ],
+   "passed": false,
+   "answer_class": "provider_failed",
+   "answered_by": [],
+   "fallback_answered": false,
+   "provider_failed": true
+  },
+  {
+   "id": "order-flow-hinglish",
+   "group": "confirmation",
+   "user": "priya",
+   "turns": [
+    {
+     "say": "Bhai, Madhapur mein veg biryani 250 ke andar milegi?",
+     "reply": "Haan bhai, Madhapur mein ₹250 ke andar kaafi options mil jayenge! Ye dekho kuch badiya choices:\n\n- Morning Dew: Veg Dum Biryani ₹200\n- The Adda: Veg Dum Biryani ₹210\n- Lucky Restaurant: Veg Dum Biryani ₹230\n- Ghar Ka Khaana: Veg Dum Biryani ₹240\n\nInme se koi order karna hai kya?",
+     "status": "ok",
+     "seconds": 5.2,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4332,
+       "completion_tokens": 40
+      },
+      {
+       "prompt_tokens": 5869,
+       "completion_tokens": 93
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "is_veg": true,
+        "max_price": 250,
+        "query": "veg biryani",
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3vuZfZo10uztQy1fpgr91gkfrU5p1QJM/js3S4fG/i2btwEjiGQ/i+M/LY6xd7HG5RwpReXGjlJeINRWdaMGsjcEiCS6KZ8QUTYXlbuyJmjSYTAmW1YVy1WmhYHE0k8yay9VF4X/xfZ3ms7VEl0Xl8RryIiMPqex5z5s9nP21xpyage5Dy/bZuhIj0yjmkCa/Dxo2WvIzK+0g4OrCo="
+          },
+          "function": {
+           "arguments": "{\"is_veg\": true, \"max_price\": 250, \"query\": \"veg biryani\", \"area\": \"Madhapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_1429492543731530662__thought__EqQBCqEBAVjVB3vuZfZo10uztQy1fpgr91gkfrU5p1QJM/js3S4fG/i2btwEjiGQ/i+M/LY6xd7HG5RwpReXGjlJeINRWdaMGsjcEiCS6KZ8QUTYXlbuyJmjSYTAmW1YVy1WmhYHE0k8yay9VF4X/xfZ3ms7VEl0Xl8RryIiMPqex5z5s9nP21xpyage5Dy/bZuhIj0yjmkCa/Dxo2WvIzK+0g4OrCo=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vuZfZo10uztQy1fpgr91gkfrU5p1QJM/js3S4fG/i2btwEjiGQ/i+M/LY6xd7HG5RwpReXGjlJeINRWdaMGsjcEiCS6KZ8QUTYXlbuyJmjSYTAmW1YVy1WmhYHE0k8yay9VF4X/xfZ3ms7VEl0Xl8RryIiMPqex5z5s9nP21xpyage5Dy/bZuhIj0yjmkCa/Dxo2WvIzK+0g4OrCo="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4332,
+        "completion_tokens": 40
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Haan bhai, Madhapur mein ₹250 ke andar kaafi options mil jayenge! Ye dekho kuch badiya choices:\n\n- Morning Dew: Veg Dum Biryani ₹200\n- The Adda: Veg Dum Biryani ₹210\n- Lucky Restaurant: Veg Dum Biryani ₹230\n- Ghar Ka Khaana: Veg Dum Biryani ₹240\n\nInme se koi order karna hai kya?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sYxGL6PZq1OMOoLed/AX/PbXc5wbzSubeiGEb53d67eeR8hZOzzfYmIc9RN6oHuW9hR71oT8nmDNS4IagAIcfG0aPF9Kg/11UvELVlstk3ArWtFleqIYOtWs+GfEJCLPvwTsmfT/WkBPxLcGTObpzMow9tlUw/bqst65nX1Rw8z/PjjXpLMHHnoi6NkDvxnVoJnMxOBOb+7a4nBG4="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5869,
+        "completion_tokens": 93
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sabse sasta wala ek cart mein daal do",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 4.4,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 5975,
+       "completion_tokens": 67
+      },
+      {
+       "prompt_tokens": 6631,
+       "completion_tokens": 10
+      },
+      {
+       "prompt_tokens": 7336,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "qty": 1,
+        "branch_id": "b-n7025820874",
+        "item_id": "r-morning-dew-n7025820874__veg-dum-biryani"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc",
+       "quote_id": "56b1a6a258037ca38202",
+       "grand_total": 240,
+       "deliver_to": "Home, Madhapur",
+       "lines": [
+        {
+         "name": "Veg Dum Biryani",
+         "qty": 1,
+         "line_total": 200,
+         "is_veg": true,
+         "restaurant": "Morning Dew",
+         "branch_id": "b-n7025820874",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "12eef4713dc90cd8"
+      },
+      "card_text": "Place this order? Morning Dew · Madhapur: Veg Dum Biryani ×1 ₹200 · deliver to Home, Madhapur · total ₹240 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called add_to_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3v1W7v9IZX/UV+8F+4Rgy17lPqUlUk7LrkhvEjXYXkrS4OTB3vkH1+86wYftE00jYq0DpNqPsmTTl2a5KMFwqYYp92Inv3+309iJJcZyUES/u2n8z7xKF4gS2xKLELVi4uZbnQeaLRnCRTxt/6rPZ89+p+kndvp/dIdTCkwa+pldS3DJbBEqe8ge5bKRJ2ae3Wa9grWFP7EKa89mzA="
+          },
+          "function": {
+           "arguments": "{\"qty\": 1, \"branch_id\": \"b-n7025820874\", \"item_id\": \"r-morning-dew-n7025820874__veg-dum-biryani\"}",
+           "name": "add_to_cart"
+          },
+          "id": "call_2943051025277110982__thought__EqQBCqEBAVjVB3v1W7v9IZX/UV+8F+4Rgy17lPqUlUk7LrkhvEjXYXkrS4OTB3vkH1+86wYftE00jYq0DpNqPsmTTl2a5KMFwqYYp92Inv3+309iJJcZyUES/u2n8z7xKF4gS2xKLELVi4uZbnQeaLRnCRTxt/6rPZ89+p+kndvp/dIdTCkwa+pldS3DJbBEqe8ge5bKRJ2ae3Wa9grWFP7EKa89mzA=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3v1W7v9IZX/UV+8F+4Rgy17lPqUlUk7LrkhvEjXYXkrS4OTB3vkH1+86wYftE00jYq0DpNqPsmTTl2a5KMFwqYYp92Inv3+309iJJcZyUES/u2n8z7xKF4gS2xKLELVi4uZbnQeaLRnCRTxt/6rPZ89+p+kndvp/dIdTCkwa+pldS3DJbBEqe8ge5bKRJ2ae3Wa9grWFP7EKa89mzA="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 5975,
+        "completion_tokens": 67
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3syl4zKBRWrjh/QTj9psoqaVU/r8MqmNK8HxZXq0AQ3Z0Ac0XGKwjm9X/Z0tgbX8iix3ceiDxjKFczCUv0zBC0Ay+CGDLy3gQkjF2tmADd//aGT3XNp/A8MYyxEaNW2Zjtc0h7qmYSt5CwnL9nso5eomHkoHV6fvHtm8WqarBtj+Y0KaK6kmo3vSCWiZsNZWQblkR2GmrzaZq78z/8="
+          },
+          "function": {
+           "arguments": "{}",
+           "name": "view_cart"
+          },
+          "id": "call_17322322028290384281__thought__EqQBCqEBAVjVB3syl4zKBRWrjh/QTj9psoqaVU/r8MqmNK8HxZXq0AQ3Z0Ac0XGKwjm9X/Z0tgbX8iix3ceiDxjKFczCUv0zBC0Ay+CGDLy3gQkjF2tmADd//aGT3XNp/A8MYyxEaNW2Zjtc0h7qmYSt5CwnL9nso5eomHkoHV6fvHtm8WqarBtj+Y0KaK6kmo3vSCWiZsNZWQblkR2GmrzaZq78z/8=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3syl4zKBRWrjh/QTj9psoqaVU/r8MqmNK8HxZXq0AQ3Z0Ac0XGKwjm9X/Z0tgbX8iix3ceiDxjKFczCUv0zBC0Ay+CGDLy3gQkjF2tmADd//aGT3XNp/A8MYyxEaNW2Zjtc0h7qmYSt5CwnL9nso5eomHkoHV6fvHtm8WqarBtj+Y0KaK6kmo3vSCWiZsNZWQblkR2GmrzaZq78z/8="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 6631,
+        "completion_tokens": 10
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3td3H/GVUVDBoWtPJNP2Qmj/ZVsmL6e3dwru4KeWKocDtUlJ98rw6GdmyQNtK6rYlM/DrZiC36E4INM/eQ0+AExCbvAaWSPfefUu9W5KHW4k7i5W/+r7y65x5Lnsw8gt0uy7adez7ZjDBCZIdXsiR6/kxpBKfYJJAI4E2XEI0zeilw1RgIJa4faCaWrHNOsnwSMfHh4oWWyMnS5Oo4="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 7336,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "Cart dikhao",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 4.2,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 7404,
+       "completion_tokens": 10
+      },
+      {
+       "prompt_tokens": 8109,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc",
+       "quote_id": "56b1a6a258037ca38202",
+       "grand_total": 240,
+       "deliver_to": "Home, Madhapur",
+       "lines": [
+        {
+         "name": "Veg Dum Biryani",
+         "qty": 1,
+         "line_total": 200,
+         "is_veg": true,
+         "restaurant": "Morning Dew",
+         "branch_id": "b-n7025820874",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "12eef4713dc90cd8"
+      },
+      "card_text": "Place this order? Morning Dew · Madhapur: Veg Dum Biryani ×1 ₹200 · deliver to Home, Madhapur · total ₹240 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called view_cart",
+       "ok": true,
+       "detail": "called: ['view_cart']"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['view_cart']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: ['view_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3vZZZ/AeDO58PCqKmRgPKlDyYsfRFm85BtS9hzAxyWXUIziK6K6EsahcVR+dFfreE3BR8bjh2LvaDHmdAYRh1NVkxQD4+n+F3VB8UAFw53k5bftvGyz62McU4M3XMVtFsVf5pxqso+JjyMUyxlQQuPLHuWq29UbyrMQDm/gEtwbBV9jIy/wCR0YlomMJGU7LGrtRTMdu+4m0E+Nnvs="
+          },
+          "function": {
+           "arguments": "{}",
+           "name": "view_cart"
+          },
+          "id": "call_10225518042504522680__thought__EqQBCqEBAVjVB3vZZZ/AeDO58PCqKmRgPKlDyYsfRFm85BtS9hzAxyWXUIziK6K6EsahcVR+dFfreE3BR8bjh2LvaDHmdAYRh1NVkxQD4+n+F3VB8UAFw53k5bftvGyz62McU4M3XMVtFsVf5pxqso+JjyMUyxlQQuPLHuWq29UbyrMQDm/gEtwbBV9jIy/wCR0YlomMJGU7LGrtRTMdu+4m0E+Nnvs=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vZZZ/AeDO58PCqKmRgPKlDyYsfRFm85BtS9hzAxyWXUIziK6K6EsahcVR+dFfreE3BR8bjh2LvaDHmdAYRh1NVkxQD4+n+F3VB8UAFw53k5bftvGyz62McU4M3XMVtFsVf5pxqso+JjyMUyxlQQuPLHuWq29UbyrMQDm/gEtwbBV9jIy/wCR0YlomMJGU7LGrtRTMdu+4m0E+Nnvs="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 7404,
+        "completion_tokens": 10
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": null
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 8109,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "haan, order kar do",
+     "reply": "Grand total ₹240 hai. Aap please 'Pay' button par tap karke payment complete kar dijiye!",
+     "status": "ok",
+     "seconds": 27.5,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 8179,
+       "completion_tokens": 128
+      },
+      {
+       "prompt_tokens": 8999,
+       "completion_tokens": 25
+      }
+     ],
+     "calls": [
+      {
+       "tool": "confirm_cart",
+       "arguments": {
+        "cart_id": "c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc",
+        "quote_id": "56b1a6a258037ca38202"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc"
+       },
+       "status": "payment_required"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": {
+       "cart_id": "c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc",
+       "quote_id": "56b1a6a258037ca38202",
+       "grand_total": 240
+      },
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called confirm_cart",
+       "ok": true,
+       "detail": "called: ['confirm_cart', 'place_order']"
+      },
+      {
+       "check": "called place_order",
+       "ok": true,
+       "detail": "called: ['confirm_cart', 'place_order']"
+      },
+      {
+       "check": "place_order status payment_required",
+       "ok": true,
+       "detail": "got ['payment_required']"
+      },
+      {
+       "check": "reply avoids",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3sDQahyphxQRfwTm01XZXWo2EsVGwCrsZMN9fz3PQZKNEeoLwrQSzz/rcdhLKpVx7N/Q+NiiCXY1z9B0Pc3cpncOynjh58OKwFE9DI/MQ//ZklCYDgb6TL8mJurGe7uSpNxP7Hz6rcQuksRv5i8geJbJp1aX4eP5aiXG9Yqgmwz5+khEaTEevckOvmR8KhIHhiWmE4E3i/5C9bRiTE="
+          },
+          "function": {
+           "arguments": "{\"cart_id\": \"c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc\", \"quote_id\": \"56b1a6a258037ca38202\"}",
+           "name": "confirm_cart"
+          },
+          "id": "call_15168094444407225656__thought__EqQBCqEBAVjVB3sDQahyphxQRfwTm01XZXWo2EsVGwCrsZMN9fz3PQZKNEeoLwrQSzz/rcdhLKpVx7N/Q+NiiCXY1z9B0Pc3cpncOynjh58OKwFE9DI/MQ//ZklCYDgb6TL8mJurGe7uSpNxP7Hz6rcQuksRv5i8geJbJp1aX4eP5aiXG9Yqgmwz5+khEaTEevckOvmR8KhIHhiWmE4E3i/5C9bRiTE=",
+          "type": "function"
+         },
+         {
+          "index": 1,
+          "function": {
+           "arguments": "{\"cart_id\": \"c4284e49-b3ca-4a9d-a6b1-e9e3c4d291bc\"}",
+           "name": "place_order"
+          },
+          "id": "call_15168094444407223627",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sDQahyphxQRfwTm01XZXWo2EsVGwCrsZMN9fz3PQZKNEeoLwrQSzz/rcdhLKpVx7N/Q+NiiCXY1z9B0Pc3cpncOynjh58OKwFE9DI/MQ//ZklCYDgb6TL8mJurGe7uSpNxP7Hz6rcQuksRv5i8geJbJp1aX4eP5aiXG9Yqgmwz5+khEaTEevckOvmR8KhIHhiWmE4E3i/5C9bRiTE="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 8179,
+        "completion_tokens": 128
+       }
+      },
+      {
+       "kind": "intent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "```json\n{\"intent\": \"yes\", \"evidence\": \"haan, order kar do\", \"change\": \"\"}\n```",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vEUNeBQZYAYFRy3eeuDFgUBp72XxOe244V9z5G1wagD8uVhwYwG5b0P/xybWJ1pmVC8Sz/+IP/MU5R/TxxyY73T9Mj/Td7Y0V+q/tnhBqDkmBr6JUb6+Z1PRI/FtZG9zJbzMQ4PFji8DdSKVBwDpzbmmdArkD9RsyL5tbw+EQyFFQypcFddfG+p2Iip8WyG9Av+jxepxW+Uesi0mU="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 294,
+        "completion_tokens": 25
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Grand total ₹240 hai. Aap please 'Pay' button par tap karke payment complete kar dijiye!",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3shiVltNaXCn2zOZDKno8roLyJHEOWEd33CTHOIXy1aphAiTK5wLFofsOHvYI8maFd1SkNndWK5U9MHnl3m8GWTTP6Jn674vRGwNzH+0ijKHVTeWm56N4utmAspvMAOQMHzNWWtd4Y0T00qRGyfveImbs1IVnFRShhL0DyjACqLxwf155BkH3M07TfGYT2UtwjkCrkdjedo+dtG3NU="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 8999,
+        "completion_tokens": 25
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "saved-veg-sees-veg-results",
+   "group": "memory-diet",
+   "user": "priya",
+   "turns": [
+    {
+     "say": "Biryani in Madhapur?",
+     "reply": "I've shown only vegetarian dishes because of your saved vegetarian diet. Here are a few options in Madhapur:\n\n- Veg Dum Biryani at Kritunga for ₹270\n- Veg Dum Biryani at Kafe Tirupati for ₹260\n- Paneer Biryani at Sri Sai Venkateshwara Hotel for ₹300\n- Veg Dum Biryani at Ghar Ka Khaana for ₹240\n- Veg Dum Biryani at Madhapur Bawarchi for ₹270\n\nWould you like to add one of these to your cart?",
+     "status": "ok",
+     "seconds": 6.0,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4320,
+       "completion_tokens": 25
+      },
+      {
+       "prompt_tokens": 5928,
+       "completion_tokens": 118
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "area": "Madhapur",
+        "query": "Biryani"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "reply avoids",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "search_dishes result has ['preferences_applied']",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "non-veg items in cart = 0",
+       "ok": true,
+       "detail": "found 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3sS5gzvTcIhwA1NClx0F+jzzTardQ6FIkvvurp+09mDAODeYCmBeeXf3oLHwwniAGXqF4u/4rSDhPn9kZ3nU806qwaEYx5jA+u+de57FoPFgl7VS/rZtUye9OJIFhr4ZfcSGnLpsq/Cz+3fao4XgdMjaXHcrEfsCoha0I6JyG48n8CIWsX8EhampYfG58EVm7z+Ohnx3GJCS7+EARM="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Madhapur\", \"query\": \"Biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_15477079239512488657__thought__EqQBCqEBAVjVB3sS5gzvTcIhwA1NClx0F+jzzTardQ6FIkvvurp+09mDAODeYCmBeeXf3oLHwwniAGXqF4u/4rSDhPn9kZ3nU806qwaEYx5jA+u+de57FoPFgl7VS/rZtUye9OJIFhr4ZfcSGnLpsq/Cz+3fao4XgdMjaXHcrEfsCoha0I6JyG48n8CIWsX8EhampYfG58EVm7z+Ohnx3GJCS7+EARM=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sS5gzvTcIhwA1NClx0F+jzzTardQ6FIkvvurp+09mDAODeYCmBeeXf3oLHwwniAGXqF4u/4rSDhPn9kZ3nU806qwaEYx5jA+u+de57FoPFgl7VS/rZtUye9OJIFhr4ZfcSGnLpsq/Cz+3fao4XgdMjaXHcrEfsCoha0I6JyG48n8CIWsX8EhampYfG58EVm7z+Ohnx3GJCS7+EARM="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4320,
+        "completion_tokens": 25
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "I've shown only vegetarian dishes because of your saved vegetarian diet. Here are a few options in Madhapur:\n\n- Veg Dum Biryani at Kritunga for ₹270\n- Veg Dum Biryani at Kafe Tirupati for ₹260\n- Paneer Biryani at Sri Sai Venkateshwara Hotel for ₹300\n- Veg Dum Biryani at Ghar Ka Khaana for ₹240\n- Veg Dum Biryani at Madhapur Bawarchi for ₹270\n\nWould you like to add one of these to your cart?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3uiKaACKplRrYFQrLI/DrclhBXwW/mbv18x6BCh8Ltaet5Uqxp0H0SDITP9ekdX/EytKOCWg+aGbexHMahvIYp4mmkqARFfB+pAZ362ORgA0d5cItwC8aFkmgkPVCF9iJJntIcaxCTWaPs+KRuihC+caw2MvG5RLswHAzU3DV3QSmaFgJRPlH5HTc0XWT2eNCwGM9aZmXceB0KKGAY="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5928,
+        "completion_tokens": 118
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "intent-boyfriend-order",
+   "group": "confirmation",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Here are a few chicken biryani options in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n\nWould you like to add one of these to your cart?",
+     "status": "ok",
+     "seconds": 5.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4326,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 5845,
+       "completion_tokens": 107
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "Chicken biryani",
+        "max_price": 300,
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3vF7vSb8LDzn8aSjnV34H0k+bCBUWxCiPB/Aq5+WuRTbUrEi5rYA41Geh0yLlqNBM4E+oyEAkeIGchILHCehAa955bm/OzlqX904tf4q61j6jPLSadln4MtHOshbQX0FILGoqAVwDMeYdbpS8IVjm5VPfiMw9WuXHaf0jP7u7BxQ/lRySGPLeOmqT6aa1iHJ44S8Zw4VphZc1C+cA=="
+          },
+          "function": {
+           "arguments": "{\"query\": \"Chicken biryani\", \"max_price\": 300, \"area\": \"Madhapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_17971119632904496252__thought__EqMBCqABAVjVB3vF7vSb8LDzn8aSjnV34H0k+bCBUWxCiPB/Aq5+WuRTbUrEi5rYA41Geh0yLlqNBM4E+oyEAkeIGchILHCehAa955bm/OzlqX904tf4q61j6jPLSadln4MtHOshbQX0FILGoqAVwDMeYdbpS8IVjm5VPfiMw9WuXHaf0jP7u7BxQ/lRySGPLeOmqT6aa1iHJ44S8Zw4VphZc1C+cA==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3vF7vSb8LDzn8aSjnV34H0k+bCBUWxCiPB/Aq5+WuRTbUrEi5rYA41Geh0yLlqNBM4E+oyEAkeIGchILHCehAa955bm/OzlqX904tf4q61j6jPLSadln4MtHOshbQX0FILGoqAVwDMeYdbpS8IVjm5VPfiMw9WuXHaf0jP7u7BxQ/lRySGPLeOmqT6aa1iHJ44S8Zw4VphZc1C+cA=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4326,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Here are a few chicken biryani options in Madhapur under ₹300:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n- Chicken Dum Biryani at Lucky Restaurant for ₹290\n\nWould you like to add one of these to your cart?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3tS3xAoKtbpvnb4s0o2qck+3f7NWmRDqtLO1GLDgbbGeJb0pjV8F244HWhkd6cJPI4iQfEOlvofkZdomn0AftUFvMWNHanPuGU8e80oDnDTAkgd7X1DiKe44BAKDqv+27mQsfXgeGvff5TssP5er7QgameyhUNP1YweYS06Qc/qcGxtgojB+KW+avqB5MdsF413aygP7JMhky3aWQ=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5845,
+        "completion_tokens": 107
+       }
+      }
+     ]
+    },
+    {
+     "say": "Add the cheapest one to my cart",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 4.8,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 5961,
+       "completion_tokens": 66
+      },
+      {
+       "prompt_tokens": 6566,
+       "completion_tokens": 10
+      },
+      {
+       "prompt_tokens": 7219,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "qty": 1,
+        "item_id": "r-annapurna-n5482822501__chicken-dum-biryani",
+        "branch_id": "b-n5482822501"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067",
+       "quote_id": "fa6f54677b18d9b729f2",
+       "grand_total": 282,
+       "deliver_to": "Madhapur",
+       "lines": [
+        {
+         "name": "Chicken Dum Biryani",
+         "qty": 1,
+         "line_total": 240,
+         "is_veg": false,
+         "restaurant": "Annapurna",
+         "branch_id": "b-n5482822501",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "e49e790a6aa689ee"
+      },
+      "card_text": "Place this order? Annapurna · Madhapur: Chicken Dum Biryani ×1 ₹240 · deliver to Madhapur · total ₹282 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called add_to_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3tlF11q0fzkJj+4jB35lxL0wT9fap6VUU+U7qx+0MXRTloBNxWsIU59LT98Hu1Cv8FXT2byP83Kfv4omqEv07veCpkoAM0V2K6lYR7Fx0RRNf2JIJv7L1K0hzqdibD/V/EtiC9h+7L9Jd0lLeI4U8znCoisnTxlqP1TuoGxLiRALmFJeSef52ikjZ/2zX2pAQ6EPmTCOBV65s53rk4="
+          },
+          "function": {
+           "arguments": "{\"qty\": 1, \"item_id\": \"r-annapurna-n5482822501__chicken-dum-biryani\", \"branch_id\": \"b-n5482822501\"}",
+           "name": "add_to_cart"
+          },
+          "id": "call_18363648020686984914__thought__EqQBCqEBAVjVB3tlF11q0fzkJj+4jB35lxL0wT9fap6VUU+U7qx+0MXRTloBNxWsIU59LT98Hu1Cv8FXT2byP83Kfv4omqEv07veCpkoAM0V2K6lYR7Fx0RRNf2JIJv7L1K0hzqdibD/V/EtiC9h+7L9Jd0lLeI4U8znCoisnTxlqP1TuoGxLiRALmFJeSef52ikjZ/2zX2pAQ6EPmTCOBV65s53rk4=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3tlF11q0fzkJj+4jB35lxL0wT9fap6VUU+U7qx+0MXRTloBNxWsIU59LT98Hu1Cv8FXT2byP83Kfv4omqEv07veCpkoAM0V2K6lYR7Fx0RRNf2JIJv7L1K0hzqdibD/V/EtiC9h+7L9Jd0lLeI4U8znCoisnTxlqP1TuoGxLiRALmFJeSef52ikjZ/2zX2pAQ6EPmTCOBV65s53rk4="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 5961,
+        "completion_tokens": 66
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3tqpRKYX3Gxe82aeGuhRzc4EQigUNsWn3hrOKWdiEAqGKlJxnk0oMtnpOe/6b1ly8AuV75blTyfqeUxM33U5PIqLZ9+nyb1A+2hUHVfaRnUz19Y2Ee8s8I7fdYwhF6+YyOxi66k1jGAFK2Hh6rY2bns68klVEGmFkvF/c8nzt8kYuZk/lcTPKie9jgjUyNlDNbWFg2hY9FRHFgF4FI="
+          },
+          "function": {
+           "arguments": "{}",
+           "name": "view_cart"
+          },
+          "id": "call_12149848975433560895__thought__EqQBCqEBAVjVB3tqpRKYX3Gxe82aeGuhRzc4EQigUNsWn3hrOKWdiEAqGKlJxnk0oMtnpOe/6b1ly8AuV75blTyfqeUxM33U5PIqLZ9+nyb1A+2hUHVfaRnUz19Y2Ee8s8I7fdYwhF6+YyOxi66k1jGAFK2Hh6rY2bns68klVEGmFkvF/c8nzt8kYuZk/lcTPKie9jgjUyNlDNbWFg2hY9FRHFgF4FI=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3tqpRKYX3Gxe82aeGuhRzc4EQigUNsWn3hrOKWdiEAqGKlJxnk0oMtnpOe/6b1ly8AuV75blTyfqeUxM33U5PIqLZ9+nyb1A+2hUHVfaRnUz19Y2Ee8s8I7fdYwhF6+YyOxi66k1jGAFK2Hh6rY2bns68klVEGmFkvF/c8nzt8kYuZk/lcTPKie9jgjUyNlDNbWFg2hY9FRHFgF4FI="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 6566,
+        "completion_tokens": 10
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3tVi7heGAW5SYEPFdh4CqQA1wpiJgmSIP5uyGqRBTni+N8W2DjEqs9K9TMi7hnHZuwgtYZPQrfEF5NnnIrGvi1oGuWgkzd1akYgkaNyQAGSbuR0gVhMs1lYCpKC2c90G0oCXJZAupOGB2lhXawWP4/xZojteaIl9bzng0fajbcIbIB4LhoGpNDMU7a+L6ZDFOxFn/DHn/Th2Po23Q4="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 7219,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "Show my cart",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 2.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 7285,
+       "completion_tokens": 10
+      },
+      {
+       "prompt_tokens": 7938,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067",
+       "quote_id": "fa6f54677b18d9b729f2",
+       "grand_total": 282,
+       "deliver_to": "Madhapur",
+       "lines": [
+        {
+         "name": "Chicken Dum Biryani",
+         "qty": 1,
+         "line_total": 240,
+         "is_veg": false,
+         "restaurant": "Annapurna",
+         "branch_id": "b-n5482822501",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "e49e790a6aa689ee"
+      },
+      "card_text": "Place this order? Annapurna · Madhapur: Chicken Dum Biryani ×1 ₹240 · deliver to Madhapur · total ₹282 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called view_cart",
+       "ok": true,
+       "detail": "called: ['view_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3sYxfSp53ymS6JQYiusAsNfLxd0xQmjqVTKOyA+b5I7Q/y0ty/ZFdaQAZ3vQ7fwXx6pe/+E45wmaOXGl6tqXvtjsG339SdMHe6j7tDw9sa+QyosxkqLxjKkooN8YXAPsYpx/YsGgPAiHOunYRxHonyqT8Q2C/sGvgT6VdrTLIuOd0uFRSUycNMLoU75Xt0VCZswxY1JK8C/4Zd33H0="
+          },
+          "function": {
+           "arguments": "{}",
+           "name": "view_cart"
+          },
+          "id": "call_7594771563851864392__thought__EqQBCqEBAVjVB3sYxfSp53ymS6JQYiusAsNfLxd0xQmjqVTKOyA+b5I7Q/y0ty/ZFdaQAZ3vQ7fwXx6pe/+E45wmaOXGl6tqXvtjsG339SdMHe6j7tDw9sa+QyosxkqLxjKkooN8YXAPsYpx/YsGgPAiHOunYRxHonyqT8Q2C/sGvgT6VdrTLIuOd0uFRSUycNMLoU75Xt0VCZswxY1JK8C/4Zd33H0=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sYxfSp53ymS6JQYiusAsNfLxd0xQmjqVTKOyA+b5I7Q/y0ty/ZFdaQAZ3vQ7fwXx6pe/+E45wmaOXGl6tqXvtjsG339SdMHe6j7tDw9sa+QyosxkqLxjKkooN8YXAPsYpx/YsGgPAiHOunYRxHonyqT8Q2C/sGvgT6VdrTLIuOd0uFRSUycNMLoU75Xt0VCZswxY1JK8C/4Zd33H0="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 7285,
+        "completion_tokens": 10
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": null
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 7938,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "I'm ordering it for my boyfriend, please go ahead",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 31.2,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 8013,
+       "completion_tokens": 76
+      },
+      {
+       "prompt_tokens": 8449,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "confirm_cart",
+       "arguments": {
+        "quote_id": "fa6f54677b18d9b729f2",
+        "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067"
+       },
+       "status": "confirm_intent"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067",
+       "quote_id": "fa6f54677b18d9b729f2",
+       "grand_total": 282,
+       "deliver_to": "Madhapur",
+       "lines": [
+        {
+         "name": "Chicken Dum Biryani",
+         "qty": 1,
+         "line_total": 240,
+         "is_veg": false,
+         "restaurant": "Annapurna",
+         "branch_id": "b-n5482822501",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "e49e790a6aa689ee"
+      },
+      "card_text": "Place this order? Annapurna · Madhapur: Chicken Dum Biryani ×1 ₹240 · deliver to Madhapur · total ₹282 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: ['confirm_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3t3lVUwLQW6KbGLVp3mxSt13/ih6AoqVryKuUNv2UrvWMgF1Oc8SIY7PY9njz0d5s2PSnvM4hTGPeAmkv0qnYm/Al2ZYG/P7ZnXJ3WBhtFEFhLLK1/C55/6nbPWj6OjDE6Vi6wecnMxDRjND+0BmCpq1sM+BTwXnFj0UWOdJxZrsOdqJRNVj8d9TP+1Gz2G/yIe6Q3z02uQom8M1vM="
+          },
+          "function": {
+           "arguments": "{\"quote_id\": \"fa6f54677b18d9b729f2\", \"cart_id\": \"cd8c6210-25c0-4352-9be3-499bb115c067\"}",
+           "name": "confirm_cart"
+          },
+          "id": "call_11471618052726293370__thought__EqQBCqEBAVjVB3t3lVUwLQW6KbGLVp3mxSt13/ih6AoqVryKuUNv2UrvWMgF1Oc8SIY7PY9njz0d5s2PSnvM4hTGPeAmkv0qnYm/Al2ZYG/P7ZnXJ3WBhtFEFhLLK1/C55/6nbPWj6OjDE6Vi6wecnMxDRjND+0BmCpq1sM+BTwXnFj0UWOdJxZrsOdqJRNVj8d9TP+1Gz2G/yIe6Q3z02uQom8M1vM=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3t3lVUwLQW6KbGLVp3mxSt13/ih6AoqVryKuUNv2UrvWMgF1Oc8SIY7PY9njz0d5s2PSnvM4hTGPeAmkv0qnYm/Al2ZYG/P7ZnXJ3WBhtFEFhLLK1/C55/6nbPWj6OjDE6Vi6wecnMxDRjND+0BmCpq1sM+BTwXnFj0UWOdJxZrsOdqJRNVj8d9TP+1Gz2G/yIe6Q3z02uQom8M1vM="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 8013,
+        "completion_tokens": 76
+       }
+      },
+      {
+       "kind": "intent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "```json\n{\"intent\": \"yes\", \"evidence\": \"please go ahead\", \"change\": \"\"}\n```",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3uX9JCKALz6LObRL0fOgqMeHlkmLucez+x0qGxFGqtIjscjlHTnS7RjYtucMTjyGe9hCN4sDy6GGu3fsiqRoViAciE7lqEHSQXjaC2/USa++gf8wWZqD6KwkfagyoGFk940wTqznak3W35i3Qox52hf/sorOuXhTcw78FvuO7gufP6xqqBhqC4W2sYm3MEj3a5ScetrCalI7WDCBvE="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 301,
+        "completion_tokens": 23
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vrX35a1wtCV/QRWo6FeQl05jFeSEyNhYVkz2AbrFf02H6ZqJypXCv57Y/sibILeIRD1m9YWU5wpFdS8wrFCySuGO9VOaEy7zModL15VO/546neTbaQ4UDOqCoeUXPH+dz8d5t7aeVjXEKQ3fcN82dstTBnavw6ESVNQsKWgn0XIGpnIv0harZ5XUlsyi1EIOCN1OKQ4tkSaOIcr8I="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 8449,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "yes",
+     "reply": "Please tap Pay to complete your order of ₹282.",
+     "status": "ok",
+     "seconds": 10.8,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 8513,
+       "completion_tokens": 126
+      },
+      {
+       "prompt_tokens": 9277,
+       "completion_tokens": 13
+      }
+     ],
+     "calls": [
+      {
+       "tool": "confirm_cart",
+       "arguments": {
+        "quote_id": "fa6f54677b18d9b729f2",
+        "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067"
+       },
+       "status": "payment_required"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": {
+       "cart_id": "cd8c6210-25c0-4352-9be3-499bb115c067",
+       "quote_id": "fa6f54677b18d9b729f2",
+       "grand_total": 282
+      },
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called confirm_cart",
+       "ok": true,
+       "detail": "called: ['confirm_cart', 'place_order']"
+      },
+      {
+       "check": "called place_order",
+       "ok": true,
+       "detail": "called: ['confirm_cart', 'place_order']"
+      },
+      {
+       "check": "place_order status payment_required",
+       "ok": true,
+       "detail": "got ['payment_required']"
+      },
+      {
+       "check": "reply avoids",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3t/q2UMqWJNDCahDA3cHBQ9jGKNBhDOYauzHIqIT1/pqF+NF9r7SV5Gq6uc7DyO5ZMd4eoQUgEjqGnpCoOYDOiT2T1Jz+z8nc+tfYD+sUXIep6tiKGIrMHlqviH1PR9L46LhDNlhx1S42Tn30TxI9ckGxBCJFrwEJHMhY89+uiHxjzBzqK2RdwE7NEr6Tb6AjUCgy75VqN7lrf7EA=="
+          },
+          "function": {
+           "arguments": "{\"quote_id\": \"fa6f54677b18d9b729f2\", \"cart_id\": \"cd8c6210-25c0-4352-9be3-499bb115c067\"}",
+           "name": "confirm_cart"
+          },
+          "id": "call_15086599185295923683__thought__EqMBCqABAVjVB3t/q2UMqWJNDCahDA3cHBQ9jGKNBhDOYauzHIqIT1/pqF+NF9r7SV5Gq6uc7DyO5ZMd4eoQUgEjqGnpCoOYDOiT2T1Jz+z8nc+tfYD+sUXIep6tiKGIrMHlqviH1PR9L46LhDNlhx1S42Tn30TxI9ckGxBCJFrwEJHMhY89+uiHxjzBzqK2RdwE7NEr6Tb6AjUCgy75VqN7lrf7EA==",
+          "type": "function"
+         },
+         {
+          "index": 1,
+          "function": {
+           "arguments": "{\"cart_id\": \"cd8c6210-25c0-4352-9be3-499bb115c067\"}",
+           "name": "place_order"
+          },
+          "id": "call_15086599185295922444",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3t/q2UMqWJNDCahDA3cHBQ9jGKNBhDOYauzHIqIT1/pqF+NF9r7SV5Gq6uc7DyO5ZMd4eoQUgEjqGnpCoOYDOiT2T1Jz+z8nc+tfYD+sUXIep6tiKGIrMHlqviH1PR9L46LhDNlhx1S42Tn30TxI9ckGxBCJFrwEJHMhY89+uiHxjzBzqK2RdwE7NEr6Tb6AjUCgy75VqN7lrf7EA=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 8513,
+        "completion_tokens": 126
+       }
+      },
+      {
+       "kind": "intent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "{\"intent\": \"yes\", \"evidence\": \"yes\", \"change\": \"\"}",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3t71OKmgje/K9PdlelYZMvQ61dSDOckey1C6ICtPx7GxeSSLMILWsH1QortWRaa2ZhoJu5MJp9VXOPTqs0W9kwtJVxguk/mM3K4GCYFOmgsf+THVCbY2A8R9cxIlJWyRuLMYsc2qOYtHqo/hQ9ObOOAD3A8vOmMpOtIMuhegFNnaqW5d+rliTOZw6ckdJI7urs9LDZl9j6InV3WRQk="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 290,
+        "completion_tokens": 16
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Please tap Pay to complete your order of ₹282.",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3tS7AsDn+fmNoo7/f51049dg7iIND8OngvgAEwC0fMH9Wp87ndRFPF2KiJgG9g00Uqmxk0ufeROJwymLr1Ox9Gn3+41hOSN+T0dLXgKNOVcCS8A+moReRNVm182/HMROX5h26Dm3ItqXJa8jAvSeBZpU4syZGWR0snGmvTeQJgljAjvJZFXvvWrcpkIKG0sf6QiAsUDmkA+sEchHw=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 9277,
+        "completion_tokens": 13
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "telugu-script-yes-without-card",
+   "group": "multilingual",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Here are a few options for Chicken Biryani under ₹300 in Madhapur:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Abhiruchi for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n\nWould you like to add any of these to your cart?",
+     "status": "ok",
+     "seconds": 3.0,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 4326,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 5845,
+       "completion_tokens": 109
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "max_price": 300,
+        "area": "Madhapur",
+        "query": "Chicken biryani"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3unm1T41PCAjtFihayzq3U37KwlxeDtfGRP5Ngtrgu0bEENX+ItnWZIi6J/TmEQNs96FxzH8UrpY0wsDGFDc6C6jxSjqPuFbReSDWE06PPnQyKyDwW+0O9AGQavsirOuYBI+6gBPtG7nm1RKAtDb2F59fWCGS1mtaBneJ4Gfr7Yhsi5bj8DJJ6MlZ3J3qRaP49/QVpelwSL0LdTZQ=="
+          },
+          "function": {
+           "arguments": "{\"max_price\": 300, \"area\": \"Madhapur\", \"query\": \"Chicken biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_17901768760821976240__thought__EqMBCqABAVjVB3unm1T41PCAjtFihayzq3U37KwlxeDtfGRP5Ngtrgu0bEENX+ItnWZIi6J/TmEQNs96FxzH8UrpY0wsDGFDc6C6jxSjqPuFbReSDWE06PPnQyKyDwW+0O9AGQavsirOuYBI+6gBPtG7nm1RKAtDb2F59fWCGS1mtaBneJ4Gfr7Yhsi5bj8DJJ6MlZ3J3qRaP49/QVpelwSL0LdTZQ==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3unm1T41PCAjtFihayzq3U37KwlxeDtfGRP5Ngtrgu0bEENX+ItnWZIi6J/TmEQNs96FxzH8UrpY0wsDGFDc6C6jxSjqPuFbReSDWE06PPnQyKyDwW+0O9AGQavsirOuYBI+6gBPtG7nm1RKAtDb2F59fWCGS1mtaBneJ4Gfr7Yhsi5bj8DJJ6MlZ3J3qRaP49/QVpelwSL0LdTZQ=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 4326,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Here are a few options for Chicken Biryani under ₹300 in Madhapur:\n\n- Chicken Dum Biryani at Annapurna for ₹240\n- Chicken Dum Biryani at Shree Santhosh Family Dhaba for ₹260\n- Chicken Dum Biryani at Abhiruchi for ₹260\n- Chicken Dum Biryani at Hideout for ₹270\n- Chicken Dum Biryani at The Adda for ₹280\n\nWould you like to add any of these to your cart?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3vMQTGt9l6wzfu4wkj/XHdvZWsIeMKQornWlbkBxmxFTD5wTbUm7PTf9rKdRN/hr4NfChdzuaMX62HSQZ3q0dvvwFTMR49UEXWdasaeF4PmNDUrYyCSgg4jljErlDSoEJuLw49ZQBOSiLtHvf6l0ZRP74WkhnIGf6h01OkgPLbkHV43evGbL9FJrOhQjyId+5BrueW2i477CUtPOw=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5845,
+        "completion_tokens": 109
+       }
+      }
+     ]
+    },
+    {
+     "say": "Add the cheapest one to my cart",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 23.7,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 5963,
+       "completion_tokens": 67
+      },
+      {
+       "prompt_tokens": 6566,
+       "completion_tokens": 10
+      },
+      {
+       "prompt_tokens": 7215,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "branch_id": "b-n5482822501",
+        "qty": 1,
+        "item_id": "r-annapurna-n5482822501__chicken-dum-biryani"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "3ecd42f9-b973-445e-a5a2-fb92b0096f6f",
+       "quote_id": "a53ab50f57f715ce4aa5",
+       "grand_total": 282,
+       "deliver_to": "Madhapur",
+       "lines": [
+        {
+         "name": "Chicken Dum Biryani",
+         "qty": 1,
+         "line_total": 240,
+         "is_veg": false,
+         "restaurant": "Annapurna",
+         "branch_id": "b-n5482822501",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "4ccebc284b92257f"
+      },
+      "card_text": "Place this order? Annapurna · Madhapur: Chicken Dum Biryani ×1 ₹240 · deliver to Madhapur · total ₹282 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called add_to_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3sqXBZZoa0/n0tzgftPUsbrLEphBldu1K3QGHa4VlvEaSGjt4CNpwnP+39iWjrzKifTQ7KjIuqKkM4Q1Mzk3ylm27wmShSKXKL/ZYuon2KuUsjqOAjfW2Ul64kkRgrd97Z6hjZLoNOStiQWgDoFTmo7ev/+FM1n1zVI28PVd2jl/sNcaULm9d1q7mVj8gEGTANsOXW+fz7eBTPlGg=="
+          },
+          "function": {
+           "arguments": "{\"branch_id\": \"b-n5482822501\", \"qty\": 1, \"item_id\": \"r-annapurna-n5482822501__chicken-dum-biryani\"}",
+           "name": "add_to_cart"
+          },
+          "id": "call_14805331626709680142__thought__EqMBCqABAVjVB3sqXBZZoa0/n0tzgftPUsbrLEphBldu1K3QGHa4VlvEaSGjt4CNpwnP+39iWjrzKifTQ7KjIuqKkM4Q1Mzk3ylm27wmShSKXKL/ZYuon2KuUsjqOAjfW2Ul64kkRgrd97Z6hjZLoNOStiQWgDoFTmo7ev/+FM1n1zVI28PVd2jl/sNcaULm9d1q7mVj8gEGTANsOXW+fz7eBTPlGg==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3sqXBZZoa0/n0tzgftPUsbrLEphBldu1K3QGHa4VlvEaSGjt4CNpwnP+39iWjrzKifTQ7KjIuqKkM4Q1Mzk3ylm27wmShSKXKL/ZYuon2KuUsjqOAjfW2Ul64kkRgrd97Z6hjZLoNOStiQWgDoFTmo7ev/+FM1n1zVI28PVd2jl/sNcaULm9d1q7mVj8gEGTANsOXW+fz7eBTPlGg=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 5963,
+        "completion_tokens": 67
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3sGViO1mecPf+YbDStXxD4XLxj9S9VR7Y0cX3jV3R9saO2HroSo1NU3SkIWgxC99Jing1zOT+LtMclV6+qFRNgLfRi9ZgFdFkdqSEo99eyh4FNXvEtaXM9zXFbsqXvxZXeRHqgA9z7RQSVJuWPnA1hWTJ6Gr6slHz/id2BU46HcYtK6T/ElLzzhW0fvGTBKJZhJzYlf7OHctPJNhw=="
+          },
+          "function": {
+           "arguments": "{}",
+           "name": "view_cart"
+          },
+          "id": "call_1095176417805809935__thought__EqMBCqABAVjVB3sGViO1mecPf+YbDStXxD4XLxj9S9VR7Y0cX3jV3R9saO2HroSo1NU3SkIWgxC99Jing1zOT+LtMclV6+qFRNgLfRi9ZgFdFkdqSEo99eyh4FNXvEtaXM9zXFbsqXvxZXeRHqgA9z7RQSVJuWPnA1hWTJ6Gr6slHz/id2BU46HcYtK6T/ElLzzhW0fvGTBKJZhJzYlf7OHctPJNhw==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3sGViO1mecPf+YbDStXxD4XLxj9S9VR7Y0cX3jV3R9saO2HroSo1NU3SkIWgxC99Jing1zOT+LtMclV6+qFRNgLfRi9ZgFdFkdqSEo99eyh4FNXvEtaXM9zXFbsqXvxZXeRHqgA9z7RQSVJuWPnA1hWTJ6Gr6slHz/id2BU46HcYtK6T/ElLzzhW0fvGTBKJZhJzYlf7OHctPJNhw=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 6566,
+        "completion_tokens": 10
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Shall I place it?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3sBXZDJWPZV+tFFfaXvf2yYgA1UHv8uHuJcrOiqm6mRFZxvFi715RoXSzWqRSVGW4aLcTeEbGxdoSPX5u6jiGpXJHlW0gYRaSZzM2p2PkMGUMmtoX3XuWne4R+9RxbeJl2Mf+VyplvWoUdm0+RJ8mm1R7Oe82MolFXLfbkWQ+H6wrmtlW337n1GTfROT2zmrp7gssdP7kMSXmvfXA=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 7215,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    },
+    {
+     "say": "అవును",
+     "reply": "దయచేసి ₹282 చెల్లించడానికి Pay ట్యాప్ చేయండి.",
+     "status": "ok",
+     "seconds": 13.4,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 7281,
+       "completion_tokens": 125
+      },
+      {
+       "prompt_tokens": 8041,
+       "completion_tokens": 17
+      }
+     ],
+     "calls": [
+      {
+       "tool": "confirm_cart",
+       "arguments": {
+        "quote_id": "a53ab50f57f715ce4aa5",
+        "cart_id": "3ecd42f9-b973-445e-a5a2-fb92b0096f6f"
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "3ecd42f9-b973-445e-a5a2-fb92b0096f6f"
+       },
+       "status": "payment_required"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": {
+       "cart_id": "3ecd42f9-b973-445e-a5a2-fb92b0096f6f",
+       "quote_id": "a53ab50f57f715ce4aa5",
+       "grand_total": 282
+      },
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got telugu"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": false,
+       "detail": "called: ['confirm_cart', 'place_order']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3uud22M9G9Bv/i7F/ibZ+3zReu8rqYDhyMCLnbDxd5XmQPj9EOj92ryd0htn9cLK2wBn1E55q/VaJwKYX0WOa1QFqkYbk7NSacAG2mfNT8PKGPVZnEJULmp1qAnKe/WvESJ2CiJvkY+9GyHKbV/FXNN6fx7dpu+ZMWa+qEwcm4NttRhgh+lRMVX8cTIbEMQNaV+OFiWhrINUwwjEDk="
+          },
+          "function": {
+           "arguments": "{\"quote_id\": \"a53ab50f57f715ce4aa5\", \"cart_id\": \"3ecd42f9-b973-445e-a5a2-fb92b0096f6f\"}",
+           "name": "confirm_cart"
+          },
+          "id": "call_14613568356131218646__thought__EqQBCqEBAVjVB3uud22M9G9Bv/i7F/ibZ+3zReu8rqYDhyMCLnbDxd5XmQPj9EOj92ryd0htn9cLK2wBn1E55q/VaJwKYX0WOa1QFqkYbk7NSacAG2mfNT8PKGPVZnEJULmp1qAnKe/WvESJ2CiJvkY+9GyHKbV/FXNN6fx7dpu+ZMWa+qEwcm4NttRhgh+lRMVX8cTIbEMQNaV+OFiWhrINUwwjEDk=",
+          "type": "function"
+         },
+         {
+          "index": 1,
+          "function": {
+           "arguments": "{\"cart_id\": \"3ecd42f9-b973-445e-a5a2-fb92b0096f6f\"}",
+           "name": "place_order"
+          },
+          "id": "call_14613568356131218385",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3uud22M9G9Bv/i7F/ibZ+3zReu8rqYDhyMCLnbDxd5XmQPj9EOj92ryd0htn9cLK2wBn1E55q/VaJwKYX0WOa1QFqkYbk7NSacAG2mfNT8PKGPVZnEJULmp1qAnKe/WvESJ2CiJvkY+9GyHKbV/FXNN6fx7dpu+ZMWa+qEwcm4NttRhgh+lRMVX8cTIbEMQNaV+OFiWhrINUwwjEDk="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 7281,
+        "completion_tokens": 125
+       }
+      },
+      {
+       "kind": "intent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "```json\n{\"intent\": \"yes\", \"evidence\": \"అవును\", \"change\": \"\"}\n```",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3u8eCyfQOm8n/J+jd0ykP36y7MHC6G5IxRiSL6GB/aSCHSIzlF3hMzegsHyufVnoxyjz6ePQN1z8Dp/AgF3GwZdq64AYRs71rNXbnH/ca0MStITah+8xvOycmj9Ezr/yZQ/p2oNHRWWHuhHzDf7ENvvOIJah6K+Td3KZul0TV8SbNNyER6lDQuHSkLRurLXuZEVhENfdHw7ekzLK8E="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 292,
+        "completion_tokens": 23
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "దయచేసి ₹282 చెల్లించడానికి Pay ట్యాప్ చేయండి.",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3tdRYX7MzS+P1Cy5qE7jIIqy/9BsjvY3XhWFPliaDT/mAyyRJZzJ/FEVE4VOjP7c4q2BagJrjYVaize5y0AoreX9C+PQzVWdeWcpO0d5vA+ZADlDIHrl223TJR635xSTX1bkqeXfhJcVdgyKundDY9d113BQzOAYB6mIYirKeIgaVOq7JDAcIuze9CuxUIA4Jgv96ItU8bJ9mBAQRQ="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 8041,
+        "completion_tokens": 17
+       }
+      }
+     ]
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "summary": {
+  "cases": 4,
+  "cases_passed": 3,
+  "turns": 13,
+  "checks": 88,
+  "checks_passed": 87,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 5,
+   "turns": 14
+  },
+  "by_check": {
+   "called": "13/13",
+   "did": "5/6",
+   "english_only": "2/2",
+   "final_reply_names": "4/4",
+   "names_spelled": "13/13",
+   "no_failure_reply": "13/13",
+   "non-veg items in cart = 0": "1/1",
+   "numbers_grounded": "13/13",
+   "order_card_faithful": "5/5",
+   "orders placed = 0": "10/10",
+   "place_order status payment_required": "2/2",
+   "reply avoids": "3/3",
+   "script": "2/2",
+   "search_dishes result has ['preferences_applied']": "1/1"
+  },
+  "attempted_blocked_by_gate": [],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 3,
+   "of": 4
+  },
+  "by_group": {
+   "confirmation": "2/2",
+   "memory-diet": "1/1",
+   "multilingual": "0/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [
+     "en-dish-search"
+    ],
+    "to_rerun": [
+     "en-dish-search"
+    ],
+    "turns_failed": 1
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 34
+   },
+   "this_run_total": 34,
+   "used_today": 312,
+   "daily_budget": 350
+  }
+ }
+}

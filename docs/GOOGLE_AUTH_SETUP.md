@@ -1,5 +1,7 @@
 # Google sign-in: setup checklist (for Saif)
 
+> **Superseded for the mobile app (2026-12-07).** The current plan is [`R4_GOOGLE_SIGNIN_PLAN.md`](R4_GOOGLE_SIGNIN_PLAN.md). Parts A and B below are older notes; Part A (web) is legacy, and its Email-provider instruction was wrong and has been replaced by a warning.
+
 Dawat signs people in with **Google only** (D-064). In local mode (`npm run dev:local`) a fake Google user is used, so
 none of this is needed for daily work. Do this **after 30 Oct**, in this order. Claude does not do any of it: it
 involves your Google account and the Supabase dashboard.
@@ -51,9 +53,11 @@ Replace `<ref>` with your Supabase project ref (the part before `.supabase.co` i
 
 ## 4. Supabase: switch off everything else
 
+> **WARNING (2026-12-07): do NOT turn the Email provider off.** The old instruction here said to, but email-code login is live (D-097) and runs on the Email provider; switching it off would break sign-in. **Keep Email ON.** The current plan for Google sign-in is [`R4_GOOGLE_SIGNIN_PLAN.md`](R4_GOOGLE_SIGNIN_PLAN.md) (decisions: Firebase-less with the free iOS client ID; first dev build via EAS free tier; "Skip nonce check" only if the first real attempt fails, recorded as a decision with the reason). Follow that plan, not this Part A.
+
 1. **Authentication → Sign In / Providers**:
    - turn **off** *Allow anonymous sign-ins* (the backend already refuses anonymous tokens; this removes the door too);
-   - turn **off** the **Email** provider (Google is the only way in).
+   - leave the **Email** provider **ON** (see the warning above).
 2. Existing visitor demo accounts (anonymous) stop working. Claude can list them read-only; deleting them is a
    Phase 10 clean-up that needs your approval.
 

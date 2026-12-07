@@ -269,7 +269,11 @@ def test_no_other_code_writes_preferences():
     app = Path(__file__).resolve().parent.parent / "app"
     writer = re.compile(r"(insert\s+into|update|delete\s+from)\s+public\.user_preferences", re.I)
     found = {str(p.relative_to(app)) for p in app.rglob("*.py") if writer.search(p.read_text(encoding="utf-8"))}
-    assert found == {str(Path("tools/preferences.py")), str(Path("tools/demo.py"))}
+    # tools/account.py (D-099, delete my account) may only DELETE the account owner's own rows, never insert or update
+    assert found == {str(Path("tools/preferences.py")), str(Path("tools/demo.py")), str(Path("tools/account.py"))}
+    account = (app / "tools" / "account.py").read_text(encoding="utf-8")
+    assert re.search(r"(insert\s+into|update)\s+public\.user_preferences", account, re.I) is None
+    assert "delete from public.user_preferences where user_id = %s" in account
     demo = (app / "tools" / "demo.py").read_text(encoding="utf-8")
     assert "values (%s, %s, %s, 'seed')" in demo and "source = 'seed'" in demo       # never a chat/settings source
     assert "is_anonymous" in demo

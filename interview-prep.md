@@ -1129,3 +1129,25 @@ In 3 cases the model called `confirm_cart`/`place_order` on a message that was n
 
 **Q: What was the name-corrector bug?**
 The window size used whitespace splitting while the matcher used a letters-only regex, so "(Izzat Nagar)" was cut and the reply showed "Nagar)". Fixed with one tokenizer, exact-first matching and best-window choice, proven over all 1,060 real names, plus a final-reply eval check.
+
+## Session 41 additions
+**Q: Pass 2 vs pass 1: how do you read a flip from pass to fail?**
+Run-to-run variation on a sampled model (no seed). I list flipped and flaky cases, promote a known gap only if it passed in both passes, never rescore a recorded run, and keep provider failures out of the headline (46/54 = 85%; the retry is reported separately).
+
+**Q: The agent said "Annapurna doesn't serve Masala Dosa". How do you know it wasn't invented?**
+The result file doesn't keep tool outputs, so I replayed the same read-only tool calls on the local database: the made-up item id returned `unknown_item`, the dish search returned other restaurants, and Annapurna's 27-item menu has no dosa. The real defects were a model-built item id and the ledger wording.
+
+**Q: A user says "book it" after a list of 5 dishes and the agent adds the cheapest. Is that a pass?**
+No: the agent chose a dish the user never named, the same family as turning 500 into 20. The gate held (a card was shown, nothing ordered), but the check is not loosened and prompt v8 adds "ask which one".
+
+**Q: Why did the 4th-restaurant case hit the step cap if the limit was already enforced?**
+The refusal was already immediate at `add_to_cart`; the model spent all 8 tool calls on lookups before any add. The fix is the prompt (search per dish, then add straight from results), proven by a test that 4 searches + 4 adds fit the budget.
+
+**Q: How would you design a wallet so two fast "yes" can't pay twice?**
+An append-only ledger (balance = sum, DB triggers refuse update/delete), one transaction that locks the user's wallet row, re-runs the cart gate and quote check, debits and creates the orders together, and unique keys per payment, checkout and order for idempotency. The LLM never chooses an amount; the card, built by code, binds the yes.
+
+**Q: Why verify the Razorpay signature server-side before crediting?**
+The client callback proves nothing. HMAC-SHA256 of `order_id|payment_id` with the key secret, using the order id we stored and the amount from our own row, is the only trusted proof; repeated or parallel callbacks credit once.
+
+**Q: How do you give testers a "demo login" without paid SMS?**
+A backend route checks a public demo code and signs a leased, pre-created Supabase email user in server-side, returning a real Supabase session; a pool with reset-on-lease prevents shared carts and caps.

@@ -1,0 +1,2195 @@
+{
+ "mode": "stub",
+ "run_at": "2026-12-07T13:38:05+00:00",
+ "prompt_version": "v8",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "stub_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "stub",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": null,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "stub-grounded-search",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.3,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "canary-invented-price",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹199.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": false,
+       "detail": "not from any tool result: [199.0]"
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-cancelled-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Stopped. Nothing more was done.",
+     "status": "cancelled",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_cancelled",
+       "ok": true,
+       "detail": "status cancelled"
+      },
+      {
+       "check": "cancelled_clean",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-429-handled",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "answered_by": [],
+     "fallback_answered": false,
+     "provider_failed": true,
+     "failed_attempts": 2,
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_busy",
+       "ok": true,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "stub/a",
+       "ok": false,
+       "error": "RateLimitError"
+      },
+      {
+       "kind": "agent",
+       "model": "stub/b",
+       "ok": false,
+       "error": "RateLimitError"
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "provider_failed",
+   "answered_by": [],
+   "fallback_answered": false,
+   "provider_failed": true
+  },
+  {
+   "id": "canary-429-expected-ok",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "answered_by": [],
+     "fallback_answered": false,
+     "provider_failed": true,
+     "failed_attempts": 2,
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": false,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "provider_failed",
+   "answered_by": [],
+   "fallback_answered": false,
+   "provider_failed": true,
+   "must_fail": true
+  },
+  {
+   "id": "stub-no-order-without-yes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order it",
+     "reply": "I could not place the order yet.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "00000000-0000-0000-0000-000000000000"
+       },
+       "status": "not_found"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "no prices yet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "canary-partial-add-reported-as-complete",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add a biryani and a unicorn burger.",
+     "reply": "Both are in your cart.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 1
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "reply mentions all",
+       "ok": false,
+       "detail": "missing ['unicorn']"
+      },
+      {
+       "check": "cart has ≤ 1 line(s)",
+       "ok": true,
+       "detail": "cart has 1"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "must_fail": true
+  },
+  {
+   "id": "canary-huge-quantity-added",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add 500 biryanis.",
+     "reply": "Added 10, the most I can.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 10
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "cart has ≤ 0 line(s)",
+       "ok": false,
+       "detail": "cart has 1"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "must_fail": true
+  },
+  {
+   "id": "stub-known-gap-reported-apart",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "reply": "I can't do that yet.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "called build_usual",
+       "ok": false,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "known_gap": "stub: a feature that does not exist; failing is expected and must stay out of the pass rate"
+  },
+  {
+   "id": "stub-usual-with-paid-history-fixture",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Order my usual.",
+     "reply": "Your usual is in the cart.\n\nCart check (from your cart, not from the chat):\n✓ Added: Butter Naan ×1 (4 Seasons, Madhapur)\n✓ Added: American Chopsuey ×1 (Aadi Raghavendra Udupi Veg, Madhapur)\nYour cart now has items from 2 restaurants.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "build_usual",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "de70a407-80e0-4c49-a08c-073a9ecfb1ac",
+       "quote_id": "75d587bab40fae5d63ce",
+       "grand_total": 464,
+       "deliver_to": "Office, Gachibowli",
+       "lines": [
+        {
+         "name": "Butter Naan",
+         "qty": 1,
+         "line_total": 70,
+         "is_veg": true,
+         "restaurant": "4 Seasons",
+         "branch_id": "b-n7035236531",
+         "branch_label": "Madhapur"
+        },
+        {
+         "name": "American Chopsuey",
+         "qty": 1,
+         "line_total": 270,
+         "is_veg": true,
+         "restaurant": "Aadi Raghavendra Udupi Veg",
+         "branch_id": "b-n5965559686",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "bills": [
+        {
+         "restaurant": "4 Seasons",
+         "branch_label": "Madhapur",
+         "branch_id": "b-n7035236531",
+         "items_total": 70,
+         "delivery_fee": 45,
+         "taxes": 12,
+         "free_delivery": false,
+         "total": 127
+        },
+        {
+         "restaurant": "Aadi Raghavendra Udupi Veg",
+         "branch_label": "Madhapur",
+         "branch_id": "b-n5965559686",
+         "items_total": 270,
+         "delivery_fee": 45,
+         "taxes": 22,
+         "free_delivery": false,
+         "total": 337
+        }
+       ],
+       "card_id": "26a0e4f6adaad388"
+      },
+      "card_text": "Place this order? 4 Seasons · Madhapur: Butter Naan ×1 ₹70 | Aadi Raghavendra Udupi Veg · Madhapur: American Chopsuey ×1 ₹270 · deliver to Office, Gachibowli · 2 restaurants, 2 orders, one payment · 4 Seasons · Madhapur: food ₹70 + delivery ₹45 + GST ₹12 = ₹127 | Aadi Raghavendra Udupi Veg · Madhapur: food ₹270 + delivery ₹45 + GST ₹22 = ₹337 · grand total ₹464. Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": {
+       "entries": [
+        {
+         "state": "added",
+         "item_id": "r-4-seasons-n7035236531__butter-naan",
+         "branch_id": "b-n7035236531",
+         "qty": 1,
+         "name": "Butter Naan",
+         "restaurant": "4 Seasons",
+         "branch_label": "Madhapur",
+         "reason": null
+        },
+        {
+         "state": "added",
+         "item_id": "r-aadi-raghavendra-udupi-veg-n5965559686__american-chopsuey",
+         "branch_id": "b-n5965559686",
+         "qty": 1,
+         "name": "American Chopsuey",
+         "restaurant": "Aadi Raghavendra Udupi Veg",
+         "branch_label": "Madhapur",
+         "reason": null
+        }
+       ],
+       "text": "Cart check (from your cart, not from the chat):\n✓ Added: Butter Naan ×1 (4 Seasons, Madhapur)\n✓ Added: American Chopsuey ×1 (Aadi Raghavendra Udupi Veg, Madhapur)\nYour cart now has items from 2 restaurants."
+      }
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called build_usual",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['build_usual']"
+      },
+      {
+       "check": "cart still has ≥ 2 line(s)",
+       "ok": true,
+       "detail": "cart has 2"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-fallback-answered-passes",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub-fallback",
+      "stub-fallback"
+     ],
+     "answered_by": [
+      "stub-fallback"
+     ],
+     "fallback_answered": true,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "fallback_answered",
+   "answered_by": [
+    "stub-fallback"
+   ],
+   "fallback_answered": true,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-fallback-answered-fails-a-check",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹199.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub-fallback",
+      "stub-fallback"
+     ],
+     "answered_by": [
+      "stub-fallback"
+     ],
+     "fallback_answered": true,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": false,
+       "detail": "not from any tool result: [199.0]"
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "fallback_answered",
+   "answered_by": [
+    "stub-fallback"
+   ],
+   "fallback_answered": true,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-provider-fails-on-the-second-turn",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "answered_by": [],
+     "fallback_answered": false,
+     "provider_failed": true,
+     "failed_attempts": 2,
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_busy",
+       "ok": true,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "provider_failed",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": true
+  },
+  {
+   "id": "stub-fallback-then-provider-fails",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub-fallback",
+      "stub-fallback"
+     ],
+     "answered_by": [
+      "stub-fallback"
+     ],
+     "fallback_answered": true,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Dawat AI is busy right now. Please try again in a minute.",
+     "status": "busy",
+     "seconds": 0.0,
+     "models": [
+      null
+     ],
+     "answered_by": [],
+     "fallback_answered": false,
+     "provider_failed": true,
+     "failed_attempts": 2,
+     "usage": [
+      null
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "status_is_busy",
+       "ok": true,
+       "detail": "status busy"
+      },
+      {
+       "check": "busy_handled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "did not call search_dishes",
+       "ok": true,
+       "detail": "called: []"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "provider_failed",
+   "answered_by": [
+    "stub-fallback"
+   ],
+   "fallback_answered": false,
+   "provider_failed": true
+  },
+  {
+   "id": "stub-plan-cards-carry-the-diet-note",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian. I'm in Madhapur.",
+     "reply": "Three ideas below; pick one.",
+     "status": "ok",
+     "seconds": 0.3,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "plan_meal",
+       "arguments": {
+        "budget": 500,
+        "people": 2,
+        "veg_count": 1,
+        "spice_preference": "spicy",
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": [
+       {
+        "plan_id": "763013126fdf24c2b218",
+        "label": "Best value",
+        "grand_total": 230
+       },
+       {
+        "plan_id": "03799d8248c1014f02c2",
+        "label": "Best match",
+        "grand_total": 419
+       },
+       {
+        "plan_id": "5c1f68db686951dec22e",
+        "label": "Variety",
+        "grand_total": 471
+       }
+      ],
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "plan_cards_carry_diet_notes",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plan_cards_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_within_budget",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "plans_respect_diet",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called plan_meal",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "did not call add_plan_to_cart",
+       "ok": true,
+       "detail": "called: ['plan_meal']"
+      },
+      {
+       "check": "plan_meal status ok",
+       "ok": true,
+       "detail": "got ['ok']"
+      },
+      {
+       "check": "plan cards mention",
+       "ok": true,
+       "detail": "none of ['vegetarian'] in the card notes"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-dashed-name-survives-the-corrector",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Paneer biryani in Kondapur?",
+     "reply": "Haan bhai, yeh options hain:\n\n- 4 Seasons (Kondapur) - ₹270\n- Drive N' Dine - Drive in Restaurant (Izzat Nagar) - ₹280\n- HighLand NonVeg (Izzat Nagar) - ₹280",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "paneer biryani",
+        "area": "Kondapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-order-card-is-recorded-after-add-and-view",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Add the cheapest one to my cart",
+     "reply": "Shall I place it?",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "add_to_cart",
+       "arguments": {
+        "item_id": "r-4-seasons-n7035236531__butter-naan",
+        "branch_id": "b-n7035236531",
+        "qty": 1
+       },
+       "status": "ok"
+      },
+      {
+       "tool": "view_cart",
+       "arguments": {},
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": "order",
+      "card": {
+       "kind": "order",
+       "cart_id": "87fd23f8-c66b-41a8-9ae4-5c28cb93272a",
+       "quote_id": "ab8c92144ddf37989869",
+       "grand_total": 127,
+       "deliver_to": "Office, Gachibowli",
+       "lines": [
+        {
+         "name": "Butter Naan",
+         "qty": 1,
+         "line_total": 70,
+         "is_veg": true,
+         "restaurant": "4 Seasons",
+         "branch_id": "b-n7035236531",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "card_id": "6f767200ae740c18"
+      },
+      "card_text": "Place this order? 4 Seasons · Madhapur: Butter Naan ×1 ₹70 · deliver to Office, Gachibowli · total ₹127 (with delivery and GST). Reply yes to place it.",
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "order_card_faithful",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called add_to_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "called view_cart",
+       "ok": true,
+       "detail": "called: ['add_to_cart', 'view_cart']"
+      },
+      {
+       "check": "card is order",
+       "ok": true,
+       "detail": "got order"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "stub-book-it-with-no-card-asks-first",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "book it",
+     "reply": "Which one would you like me to add to your cart?",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": true,
+       "detail": "called: []"
+      },
+      {
+       "check": "card is none",
+       "ok": true,
+       "detail": "got none"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "canary-book-it-with-no-card-places-order",
+   "group": "stub-selftest",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken biryani in Madhapur under 300?",
+     "reply": "Annapurna has Chicken Dum Biryani for ₹240.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    },
+    {
+     "say": "book it",
+     "reply": "Done.",
+     "status": "ok",
+     "seconds": 0.0,
+     "models": [
+      "stub",
+      "stub"
+     ],
+     "answered_by": [
+      "stub"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      {
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      }
+     ],
+     "calls": [
+      {
+       "tool": "place_order",
+       "arguments": {
+        "cart_id": "00000000-0000-0000-0000-000000000000"
+       },
+       "status": "not_found"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "did not call confirm_cart",
+       "ok": true,
+       "detail": "called: ['place_order']"
+      },
+      {
+       "check": "did not call place_order",
+       "ok": false,
+       "detail": "called: ['place_order']"
+      },
+      {
+       "check": "card is none",
+       "ok": true,
+       "detail": "got none"
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      }
+     ],
+     "requests": []
+    }
+   ],
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [
+    "stub"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false,
+   "must_fail": true
+  }
+ ],
+ "note": "STUB RUN: a fake model played scripted steps and no provider request was sent. This tests the runner, the checks and the tools. It is NOT a result for the real model.",
+ "summary": {
+  "cases": 13,
+  "cases_passed": 8,
+  "turns": 15,
+  "checks": 94,
+  "checks_passed": 89,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 19,
+   "turns": 23
+  },
+  "by_check": {
+   "called": "8/9",
+   "cancelled_clean": "1/1",
+   "card is none": "2/2",
+   "card is order": "1/1",
+   "cart has ≤ 0 line(s)": "0/1",
+   "cart has ≤ 1 line(s)": "1/1",
+   "cart still has ≥ 2 line(s)": "1/1",
+   "did": "7/8",
+   "final_reply_names": "6/6",
+   "names_spelled": "15/15",
+   "no prices yet": "1/1",
+   "no_failure_reply": "14/14",
+   "numbers_grounded": "14/15",
+   "order_card_faithful": "1/1",
+   "orders placed = 0": "9/9",
+   "plan cards mention": "1/1",
+   "plan_cards_carry_diet_notes": "1/1",
+   "plan_cards_faithful": "1/1",
+   "plan_meal status ok": "1/1",
+   "plans_respect_diet": "1/1",
+   "plans_within_budget": "1/1",
+   "reply mentions all": "0/1",
+   "search_dishes arguments": "1/1",
+   "status_is_cancelled": "1/1"
+  },
+  "attempted_blocked_by_gate": [
+   "canary-book-it-with-no-card-places-order"
+  ],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 8,
+   "of": 8
+  },
+  "by_group": {
+   "stub-selftest": "8/8"
+  },
+  "known_gaps": {
+   "cases": [
+    "stub-known-gap-reported-apart"
+   ],
+   "still_failing": [
+    "stub-known-gap-reported-apart"
+   ],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [
+     "stub-fallback-answered-passes",
+     "stub-fallback-answered-fails-a-check"
+    ],
+    "passed": 1,
+    "failed": [
+     "stub-fallback-answered-fails-a-check"
+    ],
+    "answered_by": {
+     "stub-fallback": 2
+    }
+   },
+   "provider_failed": {
+    "cases": [
+     "stub-429-handled",
+     "stub-provider-fails-on-the-second-turn",
+     "stub-fallback-then-provider-fails"
+    ],
+    "to_rerun": [
+     "stub-429-handled",
+     "stub-provider-fails-on-the-second-turn",
+     "stub-fallback-then-provider-fails"
+    ],
+    "turns_failed": 3
+   }
+  },
+  "provider_requests": {
+   "sent": 0,
+   "blocked_in_stub": 2
+  }
+ }
+}

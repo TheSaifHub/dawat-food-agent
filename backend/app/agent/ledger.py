@@ -35,18 +35,26 @@ GENERIC = "couldn't be added"
 
 
 def _name_of(conn, item_id, branch_id) -> dict:
-    """Display facts from the database; empty strings when the ids are not real (the model can send anything)."""
-    row = None
+    """Display facts from the database; None where the ids are not real (the model can send anything).
+    The dish name comes from the database: through the item id, or, when the model built an id that does not exist
+    (r-annapurna__masala-dosa), through the dish id inside it, so a refused line still names the dish that was
+    attempted. The restaurant and branch come from the branch id alone, so they do not depend on the item."""
+    facts = {"name": None, "restaurant": None, "branch_label": None}
     try:
         with conn.transaction():                                # a savepoint: a bad id can't poison the caller's transaction
-            row = conn.execute("""select d.name, r.name as restaurant, b.label as branch_label
-                                  from public.menu_items m join public.dishes d using (dish_id)
-                                  left join public.branches b on b.branch_id = %s
-                                  left join public.restaurants r on r.restaurant_id = b.restaurant_id
-                                  where m.item_id = %s""", (branch_id, item_id)).fetchone()
+            row = conn.execute("""select d.name from public.menu_items m join public.dishes d using (dish_id)
+                                  where m.item_id = %s""", (item_id,)).fetchone()
+            if row is None and "__" in item_id:
+                row = conn.execute("select name from public.dishes where dish_id = %s", (item_id.split("__", 1)[1],)).fetchone()
+            facts["name"] = row["name"] if row else None
+            row = conn.execute("""select r.name as restaurant, b.label as branch_label from public.branches b
+                                  join public.restaurants r on r.restaurant_id = b.restaurant_id
+                                  where b.branch_id = %s""", (branch_id,)).fetchone()
+            if row:
+                facts["restaurant"], facts["branch_label"] = row["restaurant"], row["branch_label"]
     except Exception:                                           # a malformed id must not crash the ledger
         return {"name": None, "restaurant": None, "branch_label": None}
-    return dict(row) if row else {"name": None, "restaurant": None, "branch_label": None}
+    return facts
 
 
 def entries_from(conn, attempts: list[dict]) -> list[dict]:
@@ -104,10 +112,23 @@ def worthy(attempts: list[dict], cart_view: dict, force: bool = False) -> bool:
 
 
 def _label(e: dict) -> str:
-    who = e["restaurant"] or "unknown restaurant"
-    if e.get("branch_label"):
-        who += f", {e['branch_label']}"
-    return f"{e['name'] or 'an item'} ×{e['qty']} ({who})"
+    """The dish and, when the database knows it, where: never a made-up or placeholder restaurant."""
+    who = ", ".join(x for x in (e.get("restaurant"), e.get("branch_label")) if x)
+    return f"{e['name'] or 'an item'} ×{e['qty']}" + (f" ({who})" if who else "")
+
+
+def dedupe(entries: list[dict]) -> list[dict]:
+    """A refusal is listed once: the same dish, place, quantity and reason twice (the model retried, or built two ids
+    for one dish) is one line. 'Added' lines are never merged (two adds are two real adds)."""
+    seen, out = set(), []
+    for e in entries:
+        if e["state"] != "added":
+            key = (e["name"] or e["item_id"], e["restaurant"], e["branch_label"], e["qty"], e["reason"])
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(e)
+    return out
 
 
 def text(entries: list[dict], cart_view: dict) -> str:
@@ -126,5 +147,5 @@ def build(conn, attempts: list[dict], cart_view: dict, force: bool = False) -> d
     """The ledger for a turn, or None when it isn't worth showing. {entries, text}"""
     if not attempts or not worthy(attempts, cart_view, force):
         return None
-    entries = reconcile(entries_from(conn, attempts), cart_view)
+    entries = dedupe(reconcile(entries_from(conn, attempts), cart_view))
     return {"entries": entries, "text": text(entries, cart_view)}
