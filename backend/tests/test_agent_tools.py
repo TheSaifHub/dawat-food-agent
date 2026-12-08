@@ -31,7 +31,7 @@ VALID = {
     "plan_meal": {"budget": 500, "people": 2},
     "add_plan_to_cart": {"request": {"budget": 500, "people": 2, "area": "Madhapur"}, "plan_id": "abc"},
     "build_usual": {},
-    "add_to_cart": {"item_id": "i-1", "branch_id": "b-n123"},
+    "add_to_cart": {"item_id": "i-1", "branch_id": "b-n123", "qty": 1},
     "remove_from_cart": {"item_id": "i-1"},
     "set_delivery": {"area": "Kondapur"},
     "view_cart": {},
@@ -148,7 +148,7 @@ def test_broken_arguments_are_refused_with_a_reason(raw):
     ("confirm_cart", {"cart_id": "c", "quote_id": "q", "source": "website"}),          # can't skip the yes check
     ("confirm_cart", {"cart_id": "c", "quote_id": "q", "user_message": "yes"}),         # can't write the user's yes
     ("add_plan_to_cart", {"request": {}, "plan_id": "p", "source": "website"}),
-    ("add_to_cart", {"item_id": "i", "branch_id": "b-n1", "price": 1}),                # prices come from the database
+    ("add_to_cart", {"item_id": "i", "branch_id": "b-n1", "price": 1, "qty": 1}),                # prices come from the database
     ("save_preference", {**VALID["save_preference"], "source": "settings"}),          # only the chat sources
     ("plan_meal", {"budget": "500", "people": 2}),                                     # "500" is not 500
     ("plan_meal", {"budget": 500, "people": True}),

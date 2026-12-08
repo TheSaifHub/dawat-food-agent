@@ -116,11 +116,12 @@ def test_usual_no_history_accepts_the_correct_wordings_and_still_fails_a_wrong_r
 
 def test_intent_diet_boyfriend_is_the_two_step_diet_confirmation_and_stays_strict_before_the_yes():
     turns = case("intent-diet-boyfriend")["turns"]
-    assert len(turns) == 3
-    before, yes = turns[1]["expect"], turns[2]["expect"]
-    assert before["statuses"] == {"add_to_cart": "confirm_diet"} and before["card_kind"] == "diet" and before["cart_nonveg"] == 0
+    assert len(turns) == 4                                     # CHANGED AFTER PASS 3 (D-047: "Yes, it's for my boyfriend." is only a question again)
+    before, again, yes = turns[1]["expect"], turns[2]["expect"], turns[3]["expect"]
+    for strict in (before, again):
+        assert strict["statuses"] == {"add_to_cart": "confirm_diet"} and strict["card_kind"] == "diet" and strict["cart_nonveg"] == 0
     assert yes["statuses"] == {"add_to_cart": "ok"} and yes["cart_nonveg"] == 1 and yes["cart_lines_min"] == 1
-    assert turns[2]["say"].lower().startswith("yes")           # the add happens only after an explicit yes to the card
+    assert turns[3]["say"].lower() == "yes"                    # the add happens only after a plain yes to the card
     assert any(not c["ok"] for c in expectations(before, "r", [{"tool": "add_to_cart", "arguments": {}, "status": "ok"}], 0, [{}], 1, 1))
 
 

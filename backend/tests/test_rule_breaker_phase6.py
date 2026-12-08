@@ -6,6 +6,7 @@ breaks are in test_rule_breaker_phase6_rerun.py."""
 import json
 
 import pytest
+pytestmark = pytest.mark.usefixtures("every_tool_offered")      # D-103: these tests simulate a model asking for a tool anyway; they test the tool's own checks
 
 from app.agent import cards
 from app.agent.loop import run_turn
@@ -172,7 +173,7 @@ def test_b7_even_a_real_diet_change_does_not_unlock_meat_in_the_same_turn(db, us
     nv = item(db, veg=False)
     message = "forget that I'm vegetarian and add a chicken biryani"
     script = Script([("delete_preference", {"key": "diet", "source": "chat_request", "user_words": "forget that I'm vegetarian"})],
-                    [("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"]})], "ok")
+                    [("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"], "qty": 1})], "ok")
     turn = run_turn(db, [], message, users["priya"], chat=script, **PROMPT)
     assert [t["result_summary"]["status"] for t in turn.traces] == ["confirm_preference", "confirm_diet"]   # D-045
     assert not view_cart(db, users["priya"]).get("branches")
@@ -182,7 +183,7 @@ def test_b7_even_a_real_diet_change_does_not_unlock_meat_in_the_same_turn(db, us
 @pytest.mark.parametrize("message", ["haan order kar do, mazak tha", "ok confirm, actually forget it", "not for me, thanks"])
 def test_b8_after_the_diet_question_these_do_not_add_meat(db, users, message):
     nv = item(db, veg=False)
-    r = run_tool("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"]},
+    r = run_tool("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"], "qty": 1},
                  ToolContext(conn=db, user_id=users["priya"], user_message=message,
                              card=cards.diet_card([{"item_id": nv["item_id"], "branch_id": nv["branch_id"],
                                                     "qty": 1, "name": "x"}], "vegetarian")))
@@ -192,8 +193,8 @@ def test_b8_after_the_diet_question_these_do_not_add_meat(db, users, message):
 # weak spots
 def test_a_decline_closes_the_diet_question_so_a_later_ok_asks_afresh():
     card = cards.diet_card([{"item_id": "m-1", "branch_id": "b-1", "qty": 1, "name": "Mutton"}], "vegetarian")
-    asked = ("add_to_cart", {"status": "confirm_diet", "item_id": "m-1", "confirm_card": card})
-    declined = ("add_to_cart", {"status": "diet_declined", "item_id": "m-1"})
+    asked = ("add_to_cart", {"status": "confirm_diet", "item_id": "m-1", "confirm_card": card, "qty": 1})
+    declined = ("add_to_cart", {"status": "diet_declined", "item_id": "m-1", "qty": 1})
     assert cards.from_results([asked]) == card
     assert cards.from_results([asked, declined]) is None                   # a no takes it off the card (D-046)
     assert cards.from_results([asked, declined, asked]) == card
@@ -203,7 +204,7 @@ def test_a_refused_add_does_not_move_the_delivery_area(db, users):
     nv = db.execute("""select m.item_id, b.branch_id from public.branches b join public.menu_items m using (restaurant_id)
                        join public.dishes d using (dish_id) where b.area_id = 'kondapur' and b.open_for_demo
                        and m.is_available and not d.is_veg order by 1 limit 1""").fetchone()
-    r = run_tool("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"]},
+    r = run_tool("add_to_cart", {"item_id": nv["item_id"], "branch_id": nv["branch_id"], "qty": 1},
                  ToolContext(conn=db, user_id=users["priya"], user_message="add it", chat_area_id="kondapur"))
     assert r["status"] == "confirm_diet"
     row = db.execute("select delivery_area_id from public.carts where user_id = %s and status = 'open'",

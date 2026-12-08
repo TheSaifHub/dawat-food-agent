@@ -10,6 +10,12 @@ and a stretch of the reply is replaced only if:
   · it is close (rapidfuzz ratio ≥ 85) but not already exactly the name, ignoring case;
   · no other known restaurant name matches it as well or better (two similar names are left alone).
 Everything else, including dish names and any text in other scripts, is left as written.
+
+D-103 (pass 3, demo-500-spicy): a UNIQUE short form is expanded to the full name. "Sampradaya Ruchulu for ₹471" becomes
+"Sampradaya Ruchulu Restaurant for ₹471" when the reply's words are the first words (at least two) of exactly one restaurant
+name in the WHOLE database (`all_names`), that name is one this conversation's tool results returned, and no restaurant is
+called by the short form itself. Ambiguous short forms ("Red Bucket", "Zam Zam", "Turning Point") are left as written; so is a
+short form that is another restaurant's full name ("Paradise" when "Paradise Biryani" exists is not touched).
 """
 
 import re
@@ -65,7 +71,29 @@ def _trim(reply: str, start: int, end: int, name: str) -> tuple[int, int]:
     return start, end
 
 
-def correct_names(reply: str, tool_results: list) -> tuple[str, list[list[str]]]:
+def unique_short_forms(names: set[str], all_names) -> dict[str, str]:
+    """{normalised short form: the full name from `names`}, for every proper prefix (two words or more) that starts exactly one
+    normalised name of the whole database and is not itself a restaurant's name. Pure."""
+    words_of = lambda n: " ".join(_norm(n).split())             # words, so a double space in a real name makes no difference  # noqa: E731
+    universe = {words_of(n) for n in all_names}
+    starts: dict[str, set[str]] = {}
+    for u in universe:
+        words = u.split()
+        for k in range(2, len(words)):
+            starts.setdefault(" ".join(words[:k]), set()).add(u)
+    out = {}
+    for name in names:
+        words = _norm(name).split()
+        if len(words) != len(name.split()):                        # a lone "-" or "&" in the name: the windows would not line up
+            continue
+        for k in range(2, len(words)):
+            short = " ".join(words[:k])
+            if len(short) >= MIN_LEN and short not in universe and starts.get(short) == {words_of(name)}:
+                out[short] = name
+    return out
+
+
+def correct_names(reply: str, tool_results: list, all_names=None) -> tuple[str, list[list[str]]]:
     """Windows are made of whitespace-separated tokens, counted the SAME way for the name and for the reply, so a name
     with a lone "-", "&" or "/" ("Drive N' Dine - Drive in Restaurant"), or a leading number ("4 Seasons"), gets a window
     of exactly its own length. (Until 2026-12-06 the name was counted with split() and the reply with a letters-only
@@ -110,6 +138,23 @@ def correct_names(reply: str, tool_results: list) -> tuple[str, list[list[str]]]
         for _score, start, idx, end, written in sorted(found):
             if not idx & taken:
                 replacements.append((start, end, written, name))
+                taken |= idx
+    if all_names:                                                 # Pass 3 (D-103): a unique short form gets its full name
+        shorts = unique_short_forms(set(names), all_names)
+        for short, full in sorted(shorts.items(), key=lambda kv: -len(kv[0])):
+            k = len(short.split())
+            for i in range(len(tokens) - k + 1):
+                idx = set(range(i, i + k))
+                start, end = _trim(reply, tokens[i].start(), tokens[i + k - 1].end(), full)
+                written = reply[start:end]
+                if idx & taken or not (written[:1].isupper() or written[:1].isdigit()) or " ".join(_norm(written).split()) != short:
+                    continue
+                if (start and reply[start - 1].isalnum()) or (end < len(reply) and reply[end].isalnum()):
+                    continue
+                nxt = tokens[i + k] if i + k < len(tokens) else None
+                if end == tokens[i + k - 1].end() and nxt is not None and nxt.group()[:1].isupper():
+                    continue                                       # "Sampradaya Ruchulu Family Dhaba": the name goes on, leave it
+                replacements.append((start, end, written, full))
                 taken |= idx
     if not replacements:
         return reply, []

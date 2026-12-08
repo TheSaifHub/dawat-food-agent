@@ -5,9 +5,10 @@ import json
 import uuid
 
 import pytest
+pytestmark = pytest.mark.usefixtures("every_tool_offered")      # D-103: these tests simulate a model asking for a tool anyway; they test the tool's own checks
 
 from app.agent import cards, llm, loop
-from app.agent.loop import (BUSY_WITH_CART, MAX_TOOL_CALLS, STEP_CAP_MESSAGE, compact_result, run_turn,
+from app.agent.loop import (BUSY_WITH_CART, MAX_LOOKUPS, MAX_TOOL_CALLS, STEP_CAP_MESSAGE, compact_result, run_turn,
                             summarise)
 from app.tools import restaurants
 
@@ -117,25 +118,25 @@ def test_a_bad_call_goes_back_to_the_model_to_fix(db):
 
 
 def test_the_step_cap_stops_a_looping_model(db):
-    script = Script(*[[("search_restaurants", {"query": "Mehfil"})]] * (MAX_TOOL_CALLS + 1))
+    script = Script(*[[("search_restaurants", {"query": "Mehfil"})]] * (MAX_LOOKUPS + 1))        # D-103: lookups have their own budget
     turn = run_turn(db, [], "mehfil", None, chat=script, **PROMPT)
     assert (turn.status, turn.reply) == ("step_cap", STEP_CAP_MESSAGE)
-    assert [t["step"] for t in turn.traces] == list(range(1, MAX_TOOL_CALLS + 1))
-    assert len(script.seen) == MAX_TOOL_CALLS + 1
+    assert [t["step"] for t in turn.traces] == list(range(1, MAX_LOOKUPS + 1))
+    assert len(script.seen) == MAX_LOOKUPS + 1
     assert json.loads(turn.messages[-2]["content"])["status"] == "not_run"
     assert_well_formed(turn.messages)
 
 
-def test_a_turn_that_needs_exactly_eight_calls_still_answers(db):
-    script = Script(*[[("search_restaurants", {"query": "Mehfil"})]] * MAX_TOOL_CALLS, "Done.")
+def test_a_turn_that_needs_exactly_the_most_lookups_still_answers(db):
+    script = Script(*[[("search_restaurants", {"query": "Mehfil"})]] * MAX_LOOKUPS, "Done.")
     turn = run_turn(db, [], "mehfil", None, chat=script, **PROMPT)
-    assert (turn.status, turn.reply, len(turn.traces)) == ("ok", "Done.", MAX_TOOL_CALLS)
+    assert (turn.status, turn.reply, len(turn.traces)) == ("ok", "Done.", MAX_LOOKUPS)
 
 
 def test_many_calls_in_one_answer_are_capped_too(db):
-    script = Script([("search_restaurants", {"query": "Mehfil"})] * 11)
+    script = Script([("search_restaurants", {"query": "Mehfil"})] * (MAX_LOOKUPS + 3))
     turn = run_turn(db, [], "mehfil", None, chat=script, **PROMPT)
-    assert turn.status == "step_cap" and len(turn.traces) == MAX_TOOL_CALLS and len(script.seen) == 1
+    assert turn.status == "step_cap" and len(turn.traces) == MAX_LOOKUPS and len(script.seen) == 1
     not_run = [m for m in turn.messages if m["role"] == "tool" and '"not_run"' in m["content"]]
     assert len(not_run) == 3
     assert_well_formed(turn.messages)
@@ -151,7 +152,7 @@ def test_a_crashing_tool_is_rolled_back_alone(db, users, monkeypatch):
     before = db.execute("select value from public.user_preferences where user_id = %s and key = 'language'",
                         (users["priya"],)).fetchone()
     item = veg_item(db)
-    script = Script([("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]})],
+    script = Script([("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1})],
                     [("search_restaurants", {"query": "Mehfil"})], "Sorry, that step failed.")
     turn = run_turn(db, [], "add it and find mehfil", users["priya"], chat=script, **PROMPT)
     after = db.execute("select value from public.user_preferences where user_id = %s and key = 'language'",
@@ -190,14 +191,14 @@ def test_busy_before_anything_happened_is_the_plain_message(db):
 def test_busy_after_adding_to_the_cart_says_it_is_in_the_cart(db, users):
     item = veg_item(db)
     turn = run_turn(db, [], "add it", users["priya"], chat=Script(
-        [("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]})], BUSY), **PROMPT)
+        [("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1})], BUSY), **PROMPT)
     assert (turn.status, turn.reply) == ("busy", BUSY_WITH_CART)
     assert_well_formed(turn.messages)
 
 
 def test_busy_after_a_failed_add_is_the_plain_message(db, users):
     turn = run_turn(db, [], "add it", users["priya"], chat=Script(
-        [("add_to_cart", {"item_id": "nope", "branch_id": "b-n1"})], BUSY), **PROMPT)
+        [("add_to_cart", {"item_id": "nope", "branch_id": "b-n1", "qty": 1})], BUSY), **PROMPT)
     assert turn.reply == llm.BUSY_MESSAGE
 
 

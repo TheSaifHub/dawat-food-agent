@@ -30,6 +30,7 @@ from typing import Callable
 from jsonschema import Draft202012Validator
 from psycopg import Connection
 
+from app.pricing import MAX_QTY
 from app.planner.request import MAX_BUDGET, MAX_PEOPLE, MIN_BUDGET, MealRequest
 from app.tools import cart, dishes, history, menu, orders, planner, preferences, restaurants, usual
 from app.agent import cards, intent
@@ -53,6 +54,7 @@ class ToolContext:
     cart_locked: bool = False               # a replacement was refused this turn: no cart changes (D-044)
     cart_had_items: bool = False            # the cart had items when this turn began (D-045)
     spent: dict = field(default_factory=dict)  # diet-card quantities already added this turn (D-046)
+    offered: frozenset | None = None        # the tools this message may use (D-103, agent/offer.py); None = all (MCP, tests)
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,10 @@ BRANCH_ID = _text("A branch_id from search_restaurants, search_dishes or get_men
 ITEM_ID = _text("An item_id from get_menu, search_dishes or the cart.", 60)
 CART_ID = _text("The cart_id from view_cart.", 60)
 QTY = {"type": "integer", "minimum": 1, "maximum": 20, "description": "How many. Default 1."}
+# add_to_cart's quantity has NO maximum in what the model sees or in the schema check (D-103): the limit is code's. A model
+# that is told "20" in the schema answers a request for 500 from the schema without calling the tool, so the limit never
+# comes from a tool result (pass 3, huge-quantity). `_add_to_cart` answers an over-limit quantity with a `qty_limit` result.
+QTY_ADD = {"type": "integer", "minimum": 1, "description": "How many."}      # required (D-103): no silent default of 1
 CHAT_SOURCE = {"type": "string", "enum": list(preferences.CHAT_SOURCES), "description": (
     "chat_request: the user asks now (nothing changes; ask the question you get). chat_confirmed: their yes to it.")}
 USER_WORDS = _text("The user's own words (their request or their yes), copied exactly from their latest message.",
@@ -136,6 +142,7 @@ def _card(ctx: ToolContext, kind: str) -> dict | None:
     return ctx.card if isinstance(ctx.card, dict) and ctx.card.get("kind") == kind else None
 
 
+DIET_WAIT = " Do NOT call add_to_cart again in this turn: ask, then wait for the user's answer."
 CARD_NOTE = ("The app shows the user a card with the exact details under your reply. Ask your question in one short "
              "line in the user's language; don't repeat the card's numbers.")
 
@@ -419,6 +426,10 @@ def _set_delivery(ctx: ToolContext, a: dict) -> dict:
 def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
     if ctx.cart_locked:
         return CART_LOCKED
+    if a["qty"] > MAX_QTY:                                # D-103: the limit comes from this result, never from the model
+        return {"status": "qty_limit", "requested": a["qty"], "max_qty": MAX_QTY,
+                "message": f"Nothing was added: at most {MAX_QTY} of one item can be ordered, and the user asked for "
+                           f"{a['qty']}. Do not choose a quantity for them: say the limit and ask how many they want."}
     refused, extra = _diet_check(ctx, a)                 # the diet check first: a refused add moves nothing
     if refused is not None:
         return refused
@@ -428,7 +439,7 @@ def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
         result = {**result, **extra}
         if extra.get("diet_override"):
             key = (a["item_id"], a["branch_id"])
-            ctx.spent[key] = ctx.spent.get(key, 0) + a.get("qty", 1)
+            ctx.spent[key] = ctx.spent.get(key, 0) + a["qty"]
     if moved and isinstance(result, dict):
         result = {**result, "delivery_set_to": moved,
                   "delivery_note": f"Delivery is set to {moved['area']}, the area the user named. Mention it once."}
@@ -471,7 +482,7 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
                             "where m.item_id = %s", (a["item_id"],)).fetchone()
     if item is None or item["is_veg"]:
         return None, {}
-    qty = a.get("qty", 1)
+    qty = a["qty"]
     fresh = cards.diet_card([{"item_id": a["item_id"], "branch_id": a["branch_id"], "qty": qty, "name": item["name"]}],
                             diet)
     ask = {"status": "confirm_diet", "item": item["name"], "item_id": a["item_id"], "saved_diet": diet,
@@ -483,7 +494,7 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
     if qty > left:
         return {**ask, "message": f"Not added. The user's saved diet is {diet} and {item['name']} is not vegetarian. "
                                   f"Ask, in the user's language, naming the item: \"{DIET_QUESTION}\" {CARD_NOTE} "
-                                  "Call add_to_cart again only after they answer."}, {}
+                                  "Call add_to_cart again only after they answer." + DIET_WAIT}, {}
     said = consent(ctx.user_message, also_yes=DIET_YES)
     if said["consent"] == "no" and not only_hesitation(said):
         return {"status": "diet_declined", "item": item["name"], "item_id": a["item_id"],
@@ -494,7 +505,7 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
         # "wait, is that chicken?" added the item. (Since D-047 a classifier yes only asks once more anyway.)
         return {**ask, "asked_again": True,
                 "message": f"Not added: the user hasn't said yes yet (they hesitated or asked something). Answer "
-                           f"them, then ask again: \"{DIET_QUESTION}\" {CARD_NOTE}"}, {}
+                           f"them, then ask again: \"{DIET_QUESTION}\" {CARD_NOTE}" + DIET_WAIT}, {}
     rules = said["consent"]
     check = intent.classify(f"You've saved vegetarian. Is the {item['name']} for someone else, so I should "
                             "add it?", ctx.user_message)
@@ -505,11 +516,11 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
         return {**ask, "asked_again": True, **_intent_fields(check),
                 "message": f"Not added yet. Ask once more, naturally, in the SAME language and script as the "
                            f"user's latest message, echoing their words (\"{check['evidence']}\"): is the "
-                           f"{item['name']} for someone else? {CARD_NOTE}"}, {}
+                           f"{item['name']} for someone else? {CARD_NOTE}" + DIET_WAIT}, {}
     if not (verdict == "proceed" or rules == "yes"):
         return {**ask, "asked_again": True, **_intent_fields(check),
                 "message": f"Not added: the user's answer wasn't a clear yes or no. Ask again, in the user's "
-                           f"language: \"{DIET_QUESTION}\" {CARD_NOTE}"}, {}
+                           f"language: \"{DIET_QUESTION}\" {CARD_NOTE}" + DIET_WAIT}, {}
     return None, {"diet_override": True, **_intent_fields(check)}
 
 
@@ -569,7 +580,7 @@ _TOOL_LIST = [
          needs_user=True),
     Tool("add_to_cart",
          "Add an item to the cart (item_id and branch_id from get_menu or search_dishes).",
-         _obj({"item_id": ITEM_ID, "branch_id": BRANCH_ID, "qty": QTY}, ("item_id", "branch_id")),
+         _obj({"item_id": ITEM_ID, "branch_id": BRANCH_ID, "qty": QTY_ADD}, ("item_id", "branch_id", "qty")),
          _add_to_cart, needs_user=True),
     Tool("remove_from_cart",
          "Remove an item from the cart: qty of it, or all of it if qty is omitted.",
@@ -645,10 +656,12 @@ def _shown(schema):
     return schema
 
 
-def tool_schemas() -> list[dict]:
-    """The tool list sent with every LLM request."""
+def tool_schemas(offered: frozenset | None = None) -> list[dict]:
+    """The tool list sent with every LLM request: all tools, or only those offered on this message (D-103)."""
     out = []
     for t in _TOOL_LIST:
+        if offered is not None and t.name not in offered:
+            continue
         params = _shown(t.shown or t.parameters)
         if not params["required"]:
             del params["required"]
@@ -679,6 +692,8 @@ def run_tool(name: str, arguments, ctx: ToolContext) -> dict:
     if tool is None:
         return {"status": "unknown_tool", "message": f"There is no tool called {name!r}. Use one of: "
                                                      f"{', '.join(TOOLS)}."}
+    if ctx.offered is not None and name not in ctx.offered:
+        return {"status": "not_offered", "message": f"{name} is not available for this message of the user. Answer without it."}
     if isinstance(arguments, str):
         if len(arguments) > MAX_ARGUMENT_CHARS:
             return _refuse(f"The arguments are too long (over {MAX_ARGUMENT_CHARS} characters).")

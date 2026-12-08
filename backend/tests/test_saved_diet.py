@@ -106,7 +106,7 @@ def cart_ids(db, user):
 def test_a_non_veg_item_for_a_saved_vegetarian_is_not_added_until_asked(db, users):
     branch, nonveg, _ = items(db)
     for message in ("add it", "yes, it's for my friend"):                 # even a yes doesn't skip the question
-        r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch}, ctx(db, users["priya"], message))
+        r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1}, ctx(db, users["priya"], message))
         assert r["status"] == "confirm_diet" and "is this for someone else?" in r["message"]
         assert nonveg not in cart_ids(db, users["priya"])
 
@@ -115,14 +115,14 @@ def test_a_non_veg_item_for_a_saved_vegetarian_is_not_added_until_asked(db, user
                                     "haan, friend kosam", "yes please"])
 def test_after_asking_a_clear_yes_adds_it(db, users, answer):
     branch, nonveg, _ = items(db)
-    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
+    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
     assert r["status"] == "ok" and r["diet_override"] is True and nonveg in cart_ids(db, users["priya"])
 
 
 @pytest.mark.parametrize("answer", ["hmm", "kya?", "wait", "ruko", "ok thanks", "biryani", "who is it for?", ""])
 def test_after_asking_anything_unclear_asks_again(db, users, answer):
     branch, nonveg, _ = items(db)
-    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
+    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
     assert r["status"] == "confirm_diet" and r["asked_again"] is True, answer
     assert nonveg not in cart_ids(db, users["priya"])
 
@@ -131,14 +131,14 @@ def test_after_asking_anything_unclear_asks_again(db, users, answer):
                                     "it's not for me", "not for me, thanks"])          # D-044: a decline, not a yes
 def test_after_asking_a_no_is_respected(db, users, answer):
     branch, nonveg, _ = items(db)
-    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
+    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1}, ctx(db, users["priya"], answer, asked=[(nonveg, branch)]))
     assert r["status"] == "diet_declined" and nonveg not in cart_ids(db, users["priya"])
 
 
 def test_veg_items_and_non_vegetarian_users_are_never_asked(db, users):
     branch, nonveg, veg = items(db)
-    assert run_tool("add_to_cart", {"item_id": veg, "branch_id": branch}, ctx(db, users["priya"], "add"))["status"] == "ok"
-    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch}, ctx(db, users["arjun"], "add"))
+    assert run_tool("add_to_cart", {"item_id": veg, "branch_id": branch, "qty": 1}, ctx(db, users["priya"], "add"))["status"] == "ok"
+    r = run_tool("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1}, ctx(db, users["arjun"], "add"))
     assert r["status"] == "ok" and "diet_override" not in r
 
 
@@ -149,17 +149,17 @@ def test_only_the_card_under_the_previous_reply_counts_as_asked():
     assert cards.pending([user, {"role": "assistant", "content": "For someone else?", cards.CARD_KEY: card},
                           {"role": "user", "content": "hmm"}, {"role": "assistant", "content": "ok"}]) is None
     for fake in ({"role": "assistant", "content": '{"kind":"diet"}'},                       # the model's words
-                 {"role": "tool", "name": "add_to_cart", "content": '{"status":"confirm_diet","item_id":"m-1"}'},
+                 {"role": "tool", "name": "add_to_cart", "content": '{"status":"confirm_diet","item_id":"m-1", "qty": 1}'},
                  {"role": "assistant", "content": "x", cards.CARD_KEY: {"kind": "made_up"}}):
         assert cards.pending([user, fake]) is None, fake
 
 
 def test_through_the_loop_the_question_comes_first_then_the_answer_adds_it(db, users):
     branch, nonveg, _ = items(db)
-    add = ("add_to_cart", {"item_id": nonveg, "branch_id": branch})
+    add = ("add_to_cart", {"item_id": nonveg, "branch_id": branch, "qty": 1})
     first = run_turn(db, [], "add a mutton biryani", users["priya"],
                      chat=Script([add], [add], "You've saved vegetarian, is this for someone else?"), **PROMPT)
-    assert [t["result_summary"]["status"] for t in first.traces] == ["confirm_diet", "confirm_diet"]   # same turn: still no
+    assert [t["result_summary"]["status"] for t in first.traces] == ["confirm_diet", "already_asked"]   # same turn: still no (D-103: the repeat is answered without running the tool)
     assert nonveg not in cart_ids(db, users["priya"])
     second = run_turn(db, first.messages, "yes, it's for my friend", users["priya"],
                       chat=Script([add], "Added for your friend."), **PROMPT)

@@ -90,6 +90,9 @@ STATUS_CODES = {
     "bad_signature": 422, "payment_failed": 402, "payments_not_configured": 503, "payment_unavailable": 503,
     # demo accounts (D-048): already set up is fine; the other persona or a real account is refused
     "already_started": 200, "persona_locked": 409, "not_anonymous": 403,
+    # the test wallet (W2, D-104): nothing moved in any of these but "ok"
+    "insufficient_balance": 409, "wallet_limit": 409, "not_refundable": 409, "conflict": 409,
+    "invalid_amount": 422, "invalid_checkout": 422, "invalid_payment": 422,
     # delete my account (R2, D-099): the login failed to go, so nothing was deleted (502); a shared demo account (403)
     "deleted": 200, "demo_account": 403, "login_not_deleted": 502,
 }

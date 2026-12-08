@@ -107,6 +107,8 @@ def reconcile(entries: list[dict], cart_view: dict) -> list[dict]:
 def worthy(attempts: list[dict], cart_view: dict, force: bool = False) -> bool:
     if force and attempts:
         return True
+    if any(a.get("status") == "qty_limit" for a in attempts):      # D-103: a refused quantity always gets code's own line
+        return True
     branches = (cart_view or {}).get("branches") or []
     return len(attempts) >= 2 or (len(attempts) >= 1 and len(branches) >= 2)
 

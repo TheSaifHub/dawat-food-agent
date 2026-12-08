@@ -15,6 +15,7 @@ import inspect
 import json
 
 import pytest
+pytestmark = pytest.mark.usefixtures("every_tool_offered")      # D-103: these tests simulate a model asking for a tool anyway; they test the tool's own checks
 
 from app.agent import cards, intent
 from app.agent.llm import BUSY_MESSAGE
@@ -295,7 +296,7 @@ def test_br6_a_confirmed_cart_is_open_again_at_the_next_message(db, users, shown
 # ─── BR-7: the diet yes covers only the items asked about, in the next message ──────────────────────────
 
 def _add(item):
-    return [("add_to_cart", {"item_id": item[0], "branch_id": item[1]})]
+    return [("add_to_cart", {"item_id": item[0], "branch_id": item[1], "qty": 1})]
 
 
 def test_br7_the_yes_covers_only_the_item_asked_about(db, users):

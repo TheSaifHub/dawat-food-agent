@@ -46,7 +46,7 @@ def test_latest_area_is_the_most_recent_resolved_one_from_tool_results_only():
 def test_adding_moves_the_cart_to_the_area_named_in_chat(db, users):
     item = an_item_in(db, "kondapur")
     ctx = ToolContext(conn=db, user_id=users["priya"], user_message="add it", chat_area_id="kondapur")
-    r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]}, ctx)
+    r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1}, ctx)
     assert r["status"] == "ok" and r["delivery_set_to"] == {"area": "Kondapur", "saved_address": False}
     assert cart_delivery(db, users["priya"])["delivery_area_id"] == "kondapur"   # not her Madhapur home
     assert view_cart(db, users["priya"])["delivery"]["area_id"] == "kondapur"
@@ -57,7 +57,7 @@ def test_a_saved_address_in_that_area_is_used(db, users):
                   values (%s, 'Office', 'Test office (fictional)', 'kondapur', 17.462, 78.357, false)""", (users["priya"],))
     item = an_item_in(db, "kondapur")
     ctx = ToolContext(conn=db, user_id=users["priya"], user_message="add it", chat_area_id="kondapur")
-    r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]}, ctx)
+    r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1}, ctx)
     assert r["delivery_set_to"]["saved_address"] is True
     assert cart_delivery(db, users["priya"])["address_id"] is not None
 
@@ -66,7 +66,7 @@ def test_no_area_named_or_the_same_area_changes_nothing(db, users):
     item = an_item_in(db, "madhapur")
     for area in (None, "madhapur"):
         ctx = ToolContext(conn=db, user_id=users["priya"], user_message="add it", chat_area_id=area)
-        r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]}, ctx)
+        r = run_tool("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1}, ctx)
         assert r["status"] == "ok" and "delivery_set_to" not in r, area
     assert cart_delivery(db, users["priya"])["delivery_area_id"] == "madhapur"
 
@@ -74,7 +74,7 @@ def test_no_area_named_or_the_same_area_changes_nothing(db, users):
 def test_through_the_loop_a_search_in_kondapur_then_add_delivers_to_kondapur(db, users):
     item = an_item_in(db, "kondapur")
     script = Script([("search_dishes", {"query": "veg biryani", "area": "Kondapur"})],
-                    [("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]})], "Added!")
+                    [("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1})], "Added!")
     run_turn(db, [], "veg biryani in Kondapur, add one", users["priya"], chat=script, **PROMPT)
     assert cart_delivery(db, users["priya"])["delivery_area_id"] == "kondapur"
 

@@ -42,7 +42,18 @@ DROP = "<drop this claim>"   # pass as a claim value to leave that claim out (a 
                              # even when a test module imports this file a second time as tests.conftest)
 TEST_TIMEOUTS = "-c lock_timeout=5000 -c statement_timeout=30000"
 USER_TABLES = ("users", "user_preferences", "addresses", "carts", "cart_items", "orders", "order_items",
-               "order_status_events", "conversations", "messages", "agent_traces", "chat_daily_usage", "chat_user_daily_usage")
+               "order_status_events", "conversations", "messages", "agent_traces", "chat_daily_usage", "chat_user_daily_usage",
+               "wallets", "wallet_topups", "wallet_transactions")
+
+
+@pytest.fixture
+def every_tool_offered(monkeypatch):
+    """D-103: on a chat turn the model is offered only the tools that message could need (agent/offer.py). The gate tests that
+    simulate a model asking for a tool anyway (confirm_cart on "ok thanks") use this to test the tool's OWN checks, which stay
+    as the second layer. The first layer is tested in test_after_pass3_fixes.py."""
+    from app.agent import offer
+    from app.agent.tools import TOOLS
+    monkeypatch.setattr(offer, "offered", lambda history, user_message: frozenset(TOOLS))
 
 
 @pytest.fixture(scope="session")
@@ -120,6 +131,22 @@ def db_conn():
     # uncommitted row for 4 minutes and left a stray row behind).
     with psycopg.connect(config.DATABASE_URL, autocommit=True, options=TEST_TIMEOUTS, **CONNECT_KWARGS) as conn:
         yield conn
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_wallet_leftovers_at_the_end(request):
+    """Saif, 2026-12-08: after the whole run no wallet test user and no wallet row may remain in the local test database
+    (the race tests commit real rows and must remove them). Checked only when the wallet tests were part of the run."""
+    yield
+    if not config.DATABASE_URL or not is_local(config.DATABASE_URL):
+        return
+    if not any("wallet" in str(i.fspath) for i in request.session.items):
+        return
+    with psycopg.connect(config.DATABASE_URL, autocommit=True, options=TEST_TIMEOUTS, **CONNECT_KWARGS) as c:
+        users = c.execute("select count(*) as n from public.users where display_name like 'Wallet Race%'").fetchone()["n"]
+        rows = c.execute("select (select count(*) from public.wallet_transactions) + (select count(*) from public.wallet_topups)"
+                         " + (select count(*) from public.wallets) as n").fetchone()["n"]
+    assert users == 0 and rows == 0, f"wallet tests left behind: {users} test users, {rows} wallet rows"
 
 
 @pytest.fixture

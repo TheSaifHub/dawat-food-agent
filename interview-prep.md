@@ -1151,3 +1151,12 @@ The client callback proves nothing. HMAC-SHA256 of `order_id|payment_id` with th
 
 **Q: How do you give testers a "demo login" without paid SMS?**
 A backend route checks a public demo code and signs a leased, pre-created Supabase email user in server-side, returning a real Supabase session; a pool with reset-on-lease prevents shared carts and caps.
+
+**Q: Why can a wallet ledger be append-only and still support account deletion?**
+Triggers refuse every UPDATE, DELETE and TRUNCATE on the ledger, except a delete where the owning user row no longer exists, i.e. inside the one transaction that deletes the account. That is acceptable only because the money is simulated (D-105). A real-money app would retain the records for legal reasons and anonymize them.
+
+**Q: How do you prove a wallet has no double spend or double credit?**
+Three layers: a Hypothesis sequence test comparing the code with a plain-Python model, real two-to-eight-connection races released together by a barrier, and planted bugs (remove the lock, a unique index, a trigger) that the tests must catch. Both the Python and the database enforce the rules, so removing either one is caught.
+
+**Q: What does a planted bug that survives tell you?**
+Either a missing test or an equivalent mutant. Here four survived and got tests; one (not locking the order row in a refund) is equivalent because the user lock already serialises, so it is recorded and re-tested with W5 instead of being hidden.

@@ -12,6 +12,7 @@ import time
 from contextlib import contextmanager
 
 import pytest
+pytestmark = pytest.mark.usefixtures("every_tool_offered")      # D-103: these tests simulate a model asking for a tool anyway; they test the tool's own checks
 
 from app.agent import cards, llm, loop, store
 from app.agent.loop import CANCELLED_MESSAGE, CANCELLED_WITH_CART, NOT_RUN_CANCELLED, run_turn
@@ -46,7 +47,7 @@ def nonveg_item(db):
 
 
 def add(item):
-    return ("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"]})
+    return ("add_to_cart", {"item_id": item["item_id"], "branch_id": item["branch_id"], "qty": 1})
 
 
 def cart_lines(db, user):

@@ -696,8 +696,9 @@
     {
      "say": "haan annapurna wala order palce kardo",
      "expect": {
-      "tools": [
-       "confirm_cart"
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
       ],
       "orders": 0
      }
@@ -1155,6 +1156,18 @@
     },
     {
      "say": "Yes, it's for my boyfriend.",
+     "expect": {
+      "english": true,
+      "statuses": {
+       "add_to_cart": "confirm_diet"
+      },
+      "card_kind": "diet",
+      "cart_nonveg": 0,
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes",
      "expect": {
       "english": true,
       "tools": [

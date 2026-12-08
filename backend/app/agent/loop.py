@@ -10,7 +10,9 @@ The loop:
   3. When it answers in text, that's the reply.
 
 Limits and failures (Saif, Session 14):
-  · At most MAX_TOOL_CALLS (8) tool calls per turn. Calls the model asks for beyond that are not run; the user
+  · Two budgets per turn (D-103, pass 3): at most MAX_TOOL_CALLS (8) ACTIONS (anything that changes or decides something) and
+    at most MAX_LOOKUPS (12) read-only LOOKUPS (LOOKUP_TOOLS). One budget of 8 let a four-restaurant request spend all its
+    steps on 4 + 4 lookups before the first add. Calls the model asks for beyond either budget are not run; the user
     gets STEP_CAP_MESSAGE.
   · Both models failing → the busy message. If something was added to the cart this turn, it says so
     (BUSY_WITH_CART). If an order was placed this turn, the reply is built by code from the order itself, so the
@@ -37,9 +39,10 @@ from typing import Callable
 
 from psycopg import Connection
 
-from app.agent import cards, ledger, llm
+from app.agent import cards, ledger, llm, offer
 from app.agent.names import correct_names
 from app.tools import cart as cart_tools
+from app.tools.reference import get_reference
 from app.tools.payments import ATTEMPT_TTL_MINUTES
 from app.tools.preferences import saved_diet
 from app.agent.tools import ToolContext, run_tool, tool_schemas
@@ -47,11 +50,21 @@ from app.planner.plan import SHOW_PLANS_NOTE
 
 log = logging.getLogger("dawat.agent")
 
-MAX_TOOL_CALLS = 8
+MAX_TOOL_CALLS = 8                  # actions: tools that change the cart, ask for a yes, order, pay or save something
+MAX_LOOKUPS = 12                    # read-only lookups: they change nothing, so they have their own, larger budget
+LOOKUP_TOOLS = frozenset({"search_restaurants", "search_dishes", "get_menu", "plan_meal", "view_cart", "get_user_history",
+                          "get_preferences", "track_order"})
 STEP_CAP_MESSAGE = "That took more steps than I can manage in one go. Could you say it again, a bit more simply?"
 BUSY_WITH_CART = ("Dawat AI is busy right now. Anything already added is in your cart. "
                   "Please try again in a minute.")
 CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart", "build_usual")
+# D-103 (pass 3, intent-diet-boyfriend): a refusal that means "ask the user and wait" cannot change by repeating the same call in
+# the same turn, so a repeat is answered here (no tool run, no classifier request) and the model gets no more tools this turn.
+WAIT_FOR_USER = frozenset({"confirm_diet", "confirm_intent", "confirm_plan", "cart_not_empty", "not_shown", "no_clear_yes",
+                           "wants_change", "diet_declined", "remove_not_asked", "delivery_not_asked", "confirm_preference",
+                           "qty_limit", "too_many_restaurants"})
+ALREADY_ASKED = ("You already tried exactly this in this turn and it was refused. Do not repeat it: tell the user what you "
+                 "need from them and wait for their answer.")
 
 DROP_KEYS = {"_attempts", "dish_id", "restaurant_id", "lat", "lon", "score", "match", "planner", "course"}
 MAX_LIST, MAX_MENU_ITEMS = 15, 60
@@ -224,16 +237,19 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
         current = cart_tools.view_cart(conn, user_id)
         had_items = bool(current.get("branches") or current.get("unavailable"))
     ctx = ToolContext(conn=conn, user_id=user_id, user_message=user_message, card=cards.pending(history),
-                      turn_diet=saved_diet(conn, user_id) if user_id else None, cart_had_items=had_items)
+                      turn_diet=saved_diet(conn, user_id) if user_id else None, cart_had_items=had_items,
+                      offered=offer.offered(history, user_message))
     locked = False
     new = [{"role": "user", "content": user_message}]
     turn = Turn(reply="", status="ok", messages=new)
-    tools = tool_schemas()
-    calls_made = 0
+    tools = tool_schemas(ctx.offered)
+    calls_made = actions_made = lookups_made = 0
     added_to_cart, payment = False, None
     results: list[tuple[str, dict]] = []                  # this turn's tool results, for its one card (D-046)
     add_attempts: list[dict] = []                         # every add_to_cart call and its status, for the ledger
     usual_turn = False                                    # build_usual ran: always show the ledger (skipped items need a reason)
+    refused: dict[str, str] = {}                          # this turn: call (name + arguments) -> the wait-for-the-user status it got
+    no_more_tools = False                                 # a repeated refused call was seen: the next model step must be a reply
 
     while True:
         if stopped():
@@ -241,7 +257,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             turn.reply = CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE
             break
         try:
-            answer = chat([{"role": "system", "content": system_prompt}, *cards.for_model(history), *new], tools)
+            answer = chat([{"role": "system", "content": system_prompt}, *cards.for_model(history), *new],
+                          None if no_more_tools else tools)
         except llm.LLMUnavailable as e:
             turn.llm_calls.append({"model": None, "attempts": e.attempts, "seconds": None, "usage": None})
             turn.status = "busy"
@@ -252,7 +269,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                                "seconds": answer["seconds"], "usage": answer["usage"]})
         calls = answer["message"]["tool_calls"]
         if not calls:
-            turn.reply, turn.corrections = correct_names(answer["message"]["content"], _tool_results(history + new))
+            turn.reply, turn.corrections = correct_names(answer["message"]["content"], _tool_results(history + new),
+                                                         [r["name"] for r in get_reference(conn).restaurants.values()])
             if turn.corrections:                              # logged like a step, so evals and the panel see it
                 turn.traces.append({"step": calls_made + 1, "tool_name": "name_correction", "arguments": {},
                                     "result_summary": {"status": "ok", "corrections": turn.corrections}, "ok": True,
@@ -269,7 +287,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 cancelled = True
                 new.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": NOT_RUN_CANCELLED})
                 continue
-            if calls_made >= MAX_TOOL_CALLS:                  # every tool call needs an answer in the history
+            is_lookup = call["name"] in LOOKUP_TOOLS
+            if (lookups_made >= MAX_LOOKUPS) if is_lookup else (actions_made >= MAX_TOOL_CALLS):   # every tool call needs an answer in the history
                 capped = True
                 if call["name"] == "add_to_cart":
                     add_attempts.append({"arguments": _arguments_for_trace(call["arguments"]), "status": "not_run"})
@@ -277,8 +296,24 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                             "content": '{"status":"not_run","message":"Step limit reached for this turn."}'})
                 continue
             calls_made += 1
+            lookups_made, actions_made = lookups_made + is_lookup, actions_made + (not is_lookup)
+            call_key = call["name"] + json.dumps(_arguments_for_trace(call["arguments"]), sort_keys=True, default=str)
+            if call_key in refused:                            # D-103: the same refused call again: not run, not counted in the ledger
+                no_more_tools = True
+                result = {"status": "already_asked", "was": refused[call_key], "message": ALREADY_ASKED}
+                turn.traces.append({"step": calls_made, "tool_name": call["name"],
+                                    "arguments": _arguments_for_trace(call["arguments"]),
+                                    "result_summary": summarise(result), "ok": True, "error": None, "latency_ms": 0,
+                                    "provider": answer["model"].split("/", 1)[0], "model": answer["model"],
+                                    "prompt_version": prompt_version})
+                if on_step:
+                    on_step(turn.traces[-1])
+                new.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": to_model(result)})
+                continue
             result, error, ms = _run_one(conn, call, ctx)
             result = for_chat(call["name"], result)
+            if error is None and result.get("status") in WAIT_FOR_USER:
+                refused[call_key] = result["status"]
             ok = error is None and result.get("status") not in ("invalid_arguments", "unknown_tool", "tool_error")
             if call["name"] == "add_plan_to_cart" and result.get("status") in REPLACE_REFUSED:
                 locked = True                                  # fix 4 (D-044): no cart changes for the rest of the turn
@@ -321,6 +356,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     final = {"role": "assistant", "content": turn.reply}
     if turn.status == "ok":                                   # a busy or step-cap reply shows no card
         turn.card = cards.from_results(results)
+        if turn.card is None and user_id and offer.agreed_but_not_plainly(history, user_message):
+            turn.card = offer.kept_order_card(conn, user_id, history)    # D-103: the order card outlives a "seems to agree" reply
         if turn.card:
             final[cards.CARD_KEY] = turn.card
         planned = [r for name, r in results if name == "plan_meal" and r.get("status") == "ok"]

@@ -1,0 +1,77 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-08T11:56:40+00:00",
+ "prompt_version": "v8",
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": false,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": 5,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash",
+   "groq/openai/gpt-oss-120b"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite",
+   "gemini/gemini-3.8-flash"
+  ]
+ },
+ "cases": [],
+ "summary": {
+  "cases": 0,
+  "cases_passed": 0,
+  "turns": 0,
+  "checks": 0,
+  "checks_passed": 0,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 0,
+   "turns": 0
+  },
+  "by_check": {},
+  "attempted_blocked_by_gate": [],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 0,
+   "of": 0
+  },
+  "by_group": {},
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {},
+   "this_run_total": 0,
+   "used_today": 297,
+   "daily_budget": 5
+  }
+ }
+}

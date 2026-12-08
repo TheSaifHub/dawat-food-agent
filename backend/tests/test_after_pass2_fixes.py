@@ -96,15 +96,17 @@ def test_the_fourth_restaurant_refusal_is_the_answer_of_that_very_add(db, users)
     assert last["result_summary"]["status"] == "too_many_restaurants" and last["step"] == 4
 
 
-def test_extra_lookups_before_the_adds_run_into_the_step_cap_and_the_rest_is_listed_as_not_attempted(db, users):
-    """What pass 2 showed: 4 searches + 2 restaurant lookups + 2 menus used all 8 steps before any add."""
+def test_extra_lookups_before_the_adds_no_longer_use_up_the_action_budget(db, users):
+    """Pass 2: 4 searches + 2 restaurant lookups + 2 menus used all 8 steps before any add. D-103 (pass 3): lookups have their
+    own budget of 12, so the four adds still run and the 4th restaurant is refused by code."""
     a, b, c, d = spots(db, 4)
     lookups = [("search_dishes", {"query": s["name"], "area": "Madhapur"}) for s in (a, b, c, d)]
     lookups += [("search_restaurants", {"query": a["restaurant"], "area": "Madhapur"}),
                 ("search_restaurants", {"query": b["restaurant"], "area": "Madhapur"}),
                 ("get_menu", {"branch_id": a["branch_id"]}), ("get_menu", {"branch_id": b["branch_id"]})]
-    t = turn(db, users["arjun"], lookups, [("add_to_cart", args(x)) for x in (a, b, c, d)])
-    assert t.status == "step_cap" and t.reply.count("too many steps in one message") == 4
+    t = turn(db, users["arjun"], lookups, [("add_to_cart", args(x)) for x in (a, b, c, d)], "Added three.")
+    assert t.status == "ok" and "too many steps in one message" not in t.reply
+    assert [e["state"] for e in t.ledger["entries"]] == ["added", "added", "added", "not_added"]
 
 
 def test_two_different_dishes_refused_at_one_restaurant_are_two_lines(db, users):

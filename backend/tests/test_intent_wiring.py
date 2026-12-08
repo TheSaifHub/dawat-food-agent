@@ -138,7 +138,7 @@ def add_meat(db, users, message, card=None):
     it = item(db, veg=False)
     card = card or cards.diet_card([{"item_id": it["item_id"], "branch_id": it["branch_id"], "qty": 1, "name": "x"}],
                                    "vegetarian")
-    return run_tool("add_to_cart", {"item_id": it["item_id"], "branch_id": it["branch_id"]},
+    return run_tool("add_to_cart", {"item_id": it["item_id"], "branch_id": it["branch_id"], "qty": 1},
                     ToolContext(conn=db, user_id=users["priya"], user_message=message, card=card)), it
 
 

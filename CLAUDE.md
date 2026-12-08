@@ -99,6 +99,7 @@ Prices must be realistic for Hyderabad and consistent within a restaurant. Gener
 
 ### Out of scope for v1 (do not build unless Saif explicitly asks)
 - Real money payments (Razorpay **test mode only**).
+- A **simulated, test-money wallet** (append-only ledger, no real money) is **in scope** as of D-104 (Saif approved, 2026-12-08). Real money stays out of scope.
 - Real restaurant integration, real delivery partners, a real rider app.
 - Scraping any food platform.
 - A public website, PWA or web wrapper of the app (rejected in D-068), and any paid distribution unless Saif decides otherwise.
@@ -205,6 +206,7 @@ Goal: a polished native app in the Dawat design (`docs/design/mobile_flow_v2.png
 Goal: a checkout and tracking flow that feels real, with no real money.
 - **Simulated payment (D-061, D-062):** the backend creates the payment attempt with the server-computed amount; the app shows a "Test payment (simulated). No real money." sheet (fixed test card and UPI values only; no wallet); the backend **verifies the HMAC signature** before creating the Dawat order. The Razorpay path stays behind a config switch and is not used.
 - Dawat AI can trigger the same payment step after the user's clear "yes".
+- Wallet top-ups, wallet payment and cancel-with-refund use test money only (D-104).
 - One order per branch for multi-restaurant carts, with one combined summary.
 - Simulated status progression (Confirmed → Preparing → Picked up → On the way → Delivered) written to `order_status_events`, with a rider marker moving on a map screen (OpenStreetMap tiles with attribution).
 

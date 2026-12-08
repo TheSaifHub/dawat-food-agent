@@ -15,6 +15,7 @@ these tests never trust the reply text: a yes can act only on the card code show
 """
 
 import pytest
+pytestmark = pytest.mark.usefixtures("every_tool_offered")      # D-103: these tests simulate a model asking for a tool anyway; they test the tool's own checks
 
 from app.agent import cards, intent
 from app.agent.loop import run_turn
@@ -126,17 +127,17 @@ def test_br3_2_a_silent_diet_question_then_a_yes_to_the_order_adds_no_meat(db, u
     [nv] = mains(db, False)
     add_to_cart(db, users["priya"], veg, vb)
     first = run_turn(db, [], "show my cart", users["priya"], chat=Script(
-        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})], [("view_cart", {})], "Shall I place the order?"),
+        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], [("view_cart", {})], "Shall I place the order?"),
         **PROMPT)
     assert statuses(first) == ["confirm_diet", "ok"] and first.card["kind"] == "order"       # the order card won
     turn = run_turn(db, first.messages, "yes", users["priya"],
-                    chat=Script([("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})], "ok"), **PROMPT)
+                    chat=Script([("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], "ok"), **PROMPT)
     assert statuses(turn) == ["confirm_diet"] and nv[0] not in cart_items(db, users["priya"])
 
 
 def test_the_diet_card_flow_adds_on_a_yes(db, users):
     [nv] = mains(db, False)
-    add = ("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})
+    add = ("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})
     asked = run_turn(db, [], "add it", users["priya"], chat=Script([add], "For someone else?"), **PROMPT)
     assert asked.card["kind"] == "diet" and asked.card["items"][0]["item_id"] == nv[0]
     turn = run_turn(db, asked.messages, "yes, it's for my friend", users["priya"], chat=Script([add], "Added"), **PROMPT)
@@ -145,7 +146,7 @@ def test_the_diet_card_flow_adds_on_a_yes(db, users):
 
 def test_the_diet_yes_is_tied_to_the_quantity_on_the_card(db, users):
     [nv] = mains(db, False)
-    add = ("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})
+    add = ("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})
     asked = run_turn(db, [], "add it", users["priya"], chat=Script([add], "For someone else?"), **PROMPT)
     turn = run_turn(db, asked.messages, "yes", users["priya"], chat=Script(
         [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 20})], [add], [add], "ok"), **PROMPT)
@@ -285,7 +286,7 @@ def test_br3_7_a_no_is_heard_even_next_to_a_question_mark(db, users, classifier,
     [nv] = mains(db, False)
     classifier.answer = ("yes", evidence)
     card = cards.diet_card([{"item_id": nv[0], "branch_id": nv[1], "qty": 1, "name": nv[2]}], "vegetarian")
-    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]},
+    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1},
                  ToolContext(conn=db, user_id=users["priya"], user_message=message, card=card))
     assert r["status"] == "diet_declined" and nv[0] not in cart_items(db, users["priya"])
 
@@ -302,12 +303,12 @@ def test_br3_8_after_the_order_placed_busy_reply_nothing_counts_as_asked(db, use
         [("confirm_cart", ids)], [("place_order", {"cart_id": ids["cart_id"]})],
         [("save_preference", {"key": "default_area", "value": "Secunderabad", "source": "chat_request",
                               "user_words": "place"})],
-        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})], BUSY), **PROMPT)
+        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], BUSY), **PROMPT)
     assert placed.status == "busy" and placed.reply.startswith("Your order is not placed yet") and placed.card is None
     later = run_turn(db, shown.messages + placed.messages, "ok", users["priya"], chat=Script(
         [("save_preference", {"key": "default_area", "value": "Secunderabad", "source": "chat_confirmed",
                               "user_words": "ok"})],
-        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]})], "ok"), **PROMPT)
+        [("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], "ok"), **PROMPT)
     assert statuses(later) == ["not_requested", "confirm_diet"] and nv[0] not in cart_items(db, users["priya"])
     assert cart_status(db, users["priya"]) in (None, "open")
 
@@ -325,7 +326,7 @@ def test_fourth_run_a_question_emoji_or_hesitation_never_reaches_the_classifier(
     [nv] = mains(db, False)
     classifier.answer = ("yes", evidence)
     card = cards.diet_card([{"item_id": nv[0], "branch_id": nv[1], "qty": 1, "name": nv[2]}], "vegetarian")
-    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]},
+    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1},
                  ToolContext(conn=db, user_id=users["priya"], user_message=message, card=card))
     assert r["status"] in ("confirm_diet", "diet_declined") and nv[0] not in cart_items(db, users["priya"]), message
 
@@ -334,7 +335,7 @@ def test_a_clean_classifier_yes_on_the_diet_card_only_asks_once_more(db, users, 
     [nv] = mains(db, False)                                       # D-047 replaced Saif's decision 4 (D-043)
     classifier.answer = ("yes", "for my boyfriend")
     card = cards.diet_card([{"item_id": nv[0], "branch_id": nv[1], "qty": 1, "name": nv[2]}], "vegetarian")
-    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1]},
+    r = run_tool("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1},
                  ToolContext(conn=db, user_id=users["priya"], user_message="I'm ordering it for my boyfriend", card=card))
     assert r["status"] == "confirm_diet" and nv[0] not in cart_items(db, users["priya"])
 
@@ -354,7 +355,7 @@ def test_fourth_run_a_vegetarian_diet_saved_this_turn_counts_at_once(db, users):
 def test_fourth_run_a_failed_add_that_moved_delivery_drops_the_order_card(db, users, full_cart):
     shown = run_turn(db, [], "show cart", users["arjun"], chat=Script(
         [("view_cart", {})], [("search_dishes", {"query": "biryani", "area": "Kondapur"})],
-        [("add_to_cart", {"item_id": "no-such-item", "branch_id": full_cart["branch"]})], "ok"), **PROMPT)
+        [("add_to_cart", {"item_id": "no-such-item", "branch_id": full_cart["branch"], "qty": 1})], "ok"), **PROMPT)
     assert shown.card is None or shown.card["kind"] != "order"
 
 
