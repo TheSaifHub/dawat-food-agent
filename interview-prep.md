@@ -1160,3 +1160,21 @@ Three layers: a Hypothesis sequence test comparing the code with a plain-Python 
 
 **Q: What does a planted bug that survives tell you?**
 Either a missing test or an equivalent mutant. Here four survived and got tests; one (not locking the order row in a refund) is equivalent because the user lock already serialises, so it is recorded and re-tested with W5 instead of being hidden.
+
+**Q: After the user says "yes", how do you let them pay from a wallet without the model ever choosing the payment method?**
+The chat reply carries a payment payload (cart id, quote id, the server's total) plus wallet numbers added by code, never by the model; the app shows two buttons and the user's tap calls a route that takes only a cart id and the quote the user saw. There is no agent tool for it, a source scan pins that only the payment route calls the wallet-pay function, and a test shows the model-visible tool result contains no wallet field.
+
+**Q: How do you make "balance check + debit + order creation" safe against two fast taps and a parallel card payment?**
+One transaction takes the cart row lock, then the wallet row lock, re-runs the confirmation gate and the quote check, then creates the paid orders and ONE debit for the combined total in a savepoint; a repeat returns "already placed". Every money path uses the same order (cart, wallet, orders), and a race test releases a card refund and a wallet payment together at 0-44 ms offsets to prove there is no deadlock.
+
+**Q: Why did your card-vs-wallet race test change, and what did it teach?**
+The wallet won every round, so the "card wins" branch was never exercised. Delaying the wallet tap 0-0.6 s made it win 1 of 8 and lose 7, and the test now fails if one side never wins. A race test that only ever sees one outcome is not testing the race.
+
+**Q: How can an append-only ledger still allow account deletion?**
+The delete trigger allows a row to go only when the transaction has set a transaction-local setting naming that exact user id (or the profile row is already gone). Updates and TRUNCATE are always refused (verified with the setting open), the setting vanishes at commit, and only the account-delete module sets it, pinned by a source scan and a real-commit test. It guards against our own code paths, not against someone who controls the database connection.
+
+**Q: What did the old `pending_w8` allowance hide?**
+That deleting a user with a wallet was impossible in the production order (data committed while the profile row still exists, login deleted afterwards): the ledger refused, and its foreign keys to orders and payment attempts are checked at commit. Building the real deletion also exposed a deferred check that demanded a debit for an order deleted in the same transaction, fixed in a new migration because an applied migration is never edited.
+
+**Q: How do you know a "planted bug that survived" is equivalent and not a test gap?**
+Reason about the code path and try to make the difference observable. Reading the order count from the carts delete survived only because a test account had 3 orders and 3 carts, so the account was changed to 4 orders and 3 carts and the mutant was caught. Replacing a strict count lookup with `.get(..., 0)` stays equivalent because the foreign keys already refuse the carts delete first, and that reason is recorded next to the mutant.

@@ -468,3 +468,51 @@ def test_a_card_payment_that_turns_into_a_refund_never_deadlocks_with_a_wallet_p
             assert problems == [] and balance == 3000 - second["grand_total"] + first["grand_total"]
         finally:
             remove_user(owner)
+
+
+# ═══ W8: deleting an account that owns a wallet, with REAL commits ═══════════════════════════════════════════════
+class _LoginAdmin:
+    """Stands in for Supabase Auth: says "deleted" and records the call. The data phase before it is the real one."""
+    def __init__(self):
+        self.calls = []
+
+    def delete_user(self, user_id):
+        self.calls.append(user_id)
+        return "deleted"
+
+
+def test_deleting_an_account_with_a_wallet_commits_cleanly_and_leaves_no_allowance_behind():
+    """The production order: the data is deleted and COMMITTED while the profile row still exists (the login goes afterwards).
+    The ledger rows point at orders and payment attempts through checks made at commit, and the allowance setting must be gone with
+    the commit so the same connection can no longer delete anybody's ledger."""
+    from app.tools.account import delete_account, leftovers
+    victim, other = make_user("Wallet Race A"), make_user("Wallet Race B")
+    admin = _LoginAdmin()
+    try:
+        cart = make_confirmed_cart(victim)
+        fund(victim, 2000)
+        with connect(autocommit=True) as c:                                      # a wallet-paid order, cancelled and refunded
+            paid = wallet_pay.pay_with_wallet(c, victim, cart["cart_id"], cart["quote_id"])
+            assert paid["status"] == "ok", paid
+            assert cancel.cancel_order(c, victim, paid["orders"][0]["order_id"])["status"] == "ok"
+            c.execute("insert into public.wallet_topups (user_id, razorpay_order_id, amount) values (%s, %s, 200)", (victim, f"order_w8{victim.hex[:10]}"))
+        fund(other, 500)
+        other_before = check(other)
+        with connect() as c:                                                     # a normal transaction: commit() is a real commit
+            res = delete_account(c, victim, "DELETE", admin, commit=c.commit)
+            assert res["status"] == "deleted" and admin.calls == [victim], res
+            c.commit()
+            left = c.execute("select current_setting('dawat.deleting_account', true) as v").fetchone()["v"]
+            assert left in (None, ""), f"the allowance survived the commit: {left!r}"
+            with pytest.raises(psycopg.errors.CheckViolation):                   # so this connection can no longer delete a ledger row
+                c.execute("delete from public.wallet_transactions where user_id = %s", (other,))
+            c.rollback()
+        with connect(autocommit=True) as c:
+            assert leftovers(c, victim) == {}
+            for t in ("wallets", "wallet_topups", "wallet_transactions"):
+                assert c.execute(f"select count(*) as n from public.{t} where user_id = %s", (victim,)).fetchone()["n"] == 0
+        assert check(other) == other_before and check(other)[1] == []           # nobody else's wallet moved
+    finally:
+        with connect(autocommit=True) as c:
+            c.execute("delete from auth.users where id = %s", (victim,))
+        remove_user(other)

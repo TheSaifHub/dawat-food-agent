@@ -2,7 +2,8 @@
 
 The user id comes only from the verified token. Nothing here takes an id from a request body.
 
-What goes, in this order (the foreign keys decide it): the user's payment attempts, then their orders (which take their
+What goes, in this order (the foreign keys decide it): the user's wallet (ledger, top-ups, lock row; any test money
+left is forfeited, W8), their payment attempts, then their orders (which take their
 items and status events with them), then carts (with their items), conversations (with messages and agent traces),
 addresses, saved preferences and the per-user daily chat usage. The profile row (public.users) is NOT deleted here:
 Supabase Auth removes it when the login goes (ON DELETE CASCADE from auth.users). The shared (global) daily chat
@@ -20,6 +21,7 @@ protects the model quota.
 """
 
 import logging
+import re
 import uuid
 
 from psycopg import Connection
@@ -34,6 +36,9 @@ CONFIRM_WORD = "DELETE"
 # (and rolls back) if any row remains. A test scans the schema and fails if a table with a user_id column, or one that
 # hangs off such a table, is missing from this list.
 USER_TABLES = {
+    "wallet_transactions": "select count(*) as n from public.wallet_transactions where user_id = %s",
+    "wallet_topups": "select count(*) as n from public.wallet_topups where user_id = %s",
+    "wallets": "select count(*) as n from public.wallets where user_id = %s",
     "payment_attempts": "select count(*) as n from public.payment_attempts where user_id = %s",
     "orders": "select count(*) as n from public.orders where user_id = %s",
     "order_items": "select count(*) as n from public.order_items i join public.orders o using (order_id) where o.user_id = %s",
@@ -58,6 +63,9 @@ def leftovers(conn: Connection, user_id: uuid.UUID) -> dict[str, int]:
 
 # Deleted in this order, inside one transaction. `users` is deliberately absent: the login's deletion removes it.
 _DELETES = (
+    "delete from public.wallet_transactions where user_id = %s",     # first: its rows point at orders and payment attempts (W8)
+    "delete from public.wallet_topups where user_id = %s",
+    "delete from public.wallets where user_id = %s",
     "delete from public.payment_attempts where user_id = %s",
     "delete from public.orders where user_id = %s",
     "delete from public.carts where user_id = %s",
@@ -66,6 +74,12 @@ _DELETES = (
     "delete from public.user_preferences where user_id = %s",
     "delete from public.chat_user_daily_usage where user_id = %s",
 )
+
+
+def _table_of(sql: str) -> str:
+    """The table a delete statement names (the counts are reported by table, not by position)."""
+    found = re.search(r"delete from public\.(\w+)", sql)
+    return found.group(1) if found else sql
 
 
 def delete_account(conn: Connection, user_id: uuid.UUID, confirm: object, admin: AuthAdmin, commit=None) -> dict:
@@ -89,8 +103,10 @@ def delete_account(conn: Connection, user_id: uuid.UUID, confirm: object, admin:
         # waits for a chat turn that is running for this user (the same key as store.user_turn_lock)
         conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 46))", (str(user_id),))
         had_profile = row is not None
-        counts = [conn.execute(sql, (user_id,)).rowcount for sql in _DELETES]
-        deleted = {"payment_attempts": counts[0], "orders": counts[1], "profile": 0, "login": 0}
+        # The ledger is append-only; the database lets THIS user's rows go only when this transaction says so, for this id (0018).
+        conn.execute("select set_config('dawat.deleting_account', %s, true)", (str(user_id),))
+        counts = {_table_of(sql): conn.execute(sql, (user_id,)).rowcount for sql in _DELETES}
+        deleted = {"payment_attempts": counts["payment_attempts"], "orders": counts["orders"], "profile": 0, "login": 0}
         conn.execute("set constraints all immediate")      # run the deferred order-total checks NOW, before the commit
         left = {t: n for t, n in leftovers(conn, user_id).items() if t != "users"}
         if left:                                           # a table the delete missed: refuse and roll everything back

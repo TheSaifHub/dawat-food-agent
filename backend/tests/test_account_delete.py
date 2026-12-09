@@ -34,12 +34,14 @@ from app.api.me import auth_admin as auth_admin_dep
 from app.api.me import committer as committer_dep
 from app.auth import get_verifier
 from app.auth_admin import AuthAdminError, AuthAdminUnavailable, LocalAuthAdmin, SupabaseAuthAdmin, make_auth_admin
-from app.db import get_conn
+from app.db import CONNECT_KWARGS, get_conn
 from app.main import app
 from app.tools import account, payments
+from app.tools import cancel, wallet, wallet_pay
 from app.tools.account import USER_TABLES, delete_account, leftovers
 from app.tools.cart import add_to_cart
 from app.tools.preferences import save_preference
+from tests.conftest import TEST_TIMEOUTS
 from tests.test_orders import confirm, item, users  # noqa: F401  (fixtures used by name)
 from tests.test_payments import Fake, pay_ok, razorpay_keys  # noqa: F401  (razorpay_keys: an autouse fixture)
 
@@ -96,6 +98,24 @@ def build_account(db, user_id, *, dish_area="madhapur"):
     assert res["status"] == "ok", res
     paid = pay_ok(db, user_id, res["razorpay_order_id"], payment_id=f"pay_{uuid.uuid4().hex[:10]}")
     assert paid["status"] == "ok", paid
+    # the wallet (W8): a top-up row and its credit, a wallet-paid order that is cancelled and refunded (a ledger row pointing at an
+    # order), and a card payment that became a refund (a ledger row pointing at a payment attempt)
+    assert wallet.credit_topup(db, user_id, 1000, f"pay_topup_{user_id.hex[:10]}")["status"] == "ok"
+    db.execute("insert into public.wallet_topups (user_id, razorpay_order_id, amount) values (%s, %s, 200)", (user_id, f"order_t{user_id.hex[:10]}"))
+    assert add_to_cart(db, user_id, *biryani)["status"] == "ok"
+    assert add_to_cart(db, user_id, *sandwich)["status"] == "ok"                 # two restaurants: 2 orders from one cart (orders != carts)
+    shown = confirm(db, user_id)
+    walled = wallet_pay.pay_with_wallet(db, user_id, shown["cart_id"], shown["quote_id"])
+    assert walled["status"] == "ok", walled
+    assert cancel.cancel_order(db, user_id, walled["orders"][0]["order_id"])["status"] == "ok"
+    assert add_to_cart(db, user_id, *biryani)["status"] == "ok"
+    shown = confirm(db, user_id)
+    attempt = payments.start_payment(db, user_id, shown["cart_id"], create_order=fake)
+    assert attempt["status"] == "ok", attempt
+    db.execute("update public.payment_attempts set status = 'needs_refund', razorpay_payment_id = %s where razorpay_order_id = %s",
+               (f"pay_nr_{user_id.hex[:10]}", attempt["razorpay_order_id"]))
+    got = db.execute("select attempt_id from public.payment_attempts where razorpay_order_id = %s", (attempt["razorpay_order_id"],)).fetchone()
+    assert wallet.refund_attempt(db, user_id, got["attempt_id"])["status"] == "ok"
     assert add_to_cart(db, user_id, *biryani)["status"] == "ok"                  # a fresh open cart with an item
     assert save_preference(db, user_id, "diet", "vegetarian", source="settings")["status"] == "ok"
     conv = db.execute("insert into public.conversations (user_id) values (%s) returning conversation_id", (user_id,)).fetchone()["conversation_id"]
@@ -154,12 +174,15 @@ def bystander(db, users):  # noqa: F811
 
 def test_everything_the_user_owns_is_deleted_and_the_login_is_asked_for_once(db, victim):
     admin = DbAdmin(db)
+    owned = {t: db.execute(sql, (victim,)).fetchone()["n"] for t, sql in USER_TABLES.items()}
+    assert owned["carts"] == 3 and owned["orders"] == 4                         # different on purpose: a count read from the wrong delete shows
     res = delete_account(db, victim, "DELETE", admin)
     assert res["status"] == "deleted"
+    assert res["deleted"]["orders"] == owned["orders"] and res["deleted"]["payment_attempts"] == owned["payment_attempts"]
     assert leftovers(db, victim) == {}
     assert db.execute("select count(*) as n from auth.users where id = %s", (victim,)).fetchone()["n"] == 0
     assert admin.calls == [victim]
-    assert res["deleted"]["orders"] == 2 and res["deleted"]["payment_attempts"] == 1 and res["deleted"]["profile"] == 1
+    assert res["deleted"]["orders"] == 4 and res["deleted"]["payment_attempts"] == 2 and res["deleted"]["profile"] == 1
     assert res["deleted"]["login"] == 1
 
 
@@ -197,6 +220,110 @@ def test_the_shared_demo_accounts_cannot_be_deleted(db, users):  # noqa: F811
     res = delete_account(db, users["arjun"], "DELETE", admin)
     assert res["status"] == "demo_account" and admin.calls == [] and snapshot(db, users["arjun"]) == before
     assert counts["orders"] > 0
+
+
+# ── the wallet (W8) ───────────────────────────────────────────────────────────────────────────────────────────────
+
+def wallet_rows(db, user_id):
+    return {t: db.execute(f"select count(*) as n from public.{t} where user_id = %s", (user_id,)).fetchone()["n"]
+            for t in ("wallets", "wallet_topups", "wallet_transactions")}
+
+
+def test_the_test_account_really_has_every_kind_of_ledger_row(db, victim):
+    kinds = {r["kind"] for r in db.execute("select kind from public.wallet_transactions where user_id = %s", (victim,)).fetchall()}
+    assert {"topup", "order_payment", "refund"} <= kinds
+    refs = db.execute("""select count(*) filter (where order_id is not null) as by_order,
+                                count(*) filter (where payment_attempt_id is not null) as by_attempt
+                         from public.wallet_transactions where user_id = %s and kind = 'refund'""", (victim,)).fetchone()
+    assert refs["by_order"] == 1 and refs["by_attempt"] == 1                 # both foreign keys the ledger has are exercised
+    assert all(n > 0 for n in wallet_rows(db, victim).values())
+
+
+def test_the_whole_wallet_goes_with_the_account_and_another_users_wallet_is_untouched(db, victim, bystander):
+    other, before = snapshot(db, bystander), wallet_rows(db, bystander)
+    ledger_before = db.execute("select * from public.wallet_transactions where user_id = %s order by seq", (bystander,)).fetchall()
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"
+    assert wallet_rows(db, victim) == {"wallets": 0, "wallet_topups": 0, "wallet_transactions": 0}
+    assert wallet_rows(db, bystander) == before and snapshot(db, bystander) == other
+    assert db.execute("select * from public.wallet_transactions where user_id = %s order by seq", (bystander,)).fetchall() == ledger_before
+    assert wallet.ledger_problems(db, bystander) == [] and wallet.balance(db, bystander) > 0
+
+
+def test_a_failed_login_delete_still_leaves_no_wallet_and_a_retry_works(db, victim):
+    assert delete_account(db, victim, "DELETE", FakeAdmin(AuthAdminError("down")))["status"] == "login_not_deleted"
+    assert wallet_rows(db, victim) == {"wallets": 0, "wallet_topups": 0, "wallet_transactions": 0}
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted" and leftovers(db, victim) == {}
+
+
+def test_a_database_failure_after_the_wallet_goes_brings_the_wallet_back(db, victim):
+    """The wallet is deleted first. If a later step fails, the whole transaction rolls back and the ledger is whole again."""
+    before_rows, balance = wallet_rows(db, victim), wallet.balance(db, victim)
+    db.execute("""create function public.block_user_delete() returns trigger language plpgsql as
+                  $$ begin raise exception 'planted failure'; end $$""")
+    db.execute("create trigger block_user_delete before delete on public.addresses for each row execute function public.block_user_delete()")
+    with pytest.raises(psycopg.errors.RaiseException):
+        delete_account(db, victim, "DELETE", FakeAdmin())
+    db.execute("drop trigger block_user_delete on public.addresses")
+    assert wallet_rows(db, victim) == before_rows and wallet.balance(db, victim) == balance and wallet.ledger_problems(db, victim) == []
+
+
+def test_the_allowance_is_for_one_user_only_and_only_for_deleting(db, victim, bystander):
+    """The database lets a ledger row go only for the id named in the setting; updates stay refused (truncate: its own test below)."""
+    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():                   # no setting: refused
+        db.execute("delete from public.wallet_transactions where user_id = %s", (victim,))
+    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():                   # the setting names the OTHER user: refused
+        db.execute("select set_config('dawat.deleting_account', %s, true)", (str(bystander),))
+        db.execute("delete from public.wallet_transactions where user_id = %s", (victim,))
+    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():                   # an update is never allowed, setting or not
+        db.execute("select set_config('dawat.deleting_account', %s, true)", (str(victim),))
+        db.execute("update public.wallet_transactions set amount = amount where user_id = %s", (victim,))
+    assert wallet_rows(db, victim)["wallet_transactions"] > 0 and wallet_rows(db, bystander)["wallet_transactions"] > 0
+    with pytest.raises(psycopg.errors.CheckViolation), db.transaction():                   # the setting names the victim: the victim's rows AND
+        db.execute("select set_config('dawat.deleting_account', %s, true)", (str(victim),))   # the bystander's in one statement fail together
+        db.execute("delete from public.wallet_transactions where user_id in (%s, %s)", (victim, bystander))
+    assert wallet_rows(db, victim)["wallet_transactions"] > 0 and wallet_rows(db, bystander)["wallet_transactions"] > 0
+    with db.transaction():                                                                  # and for the victim alone it works
+        db.execute("select set_config('dawat.deleting_account', %s, true)", (str(victim),))
+        db.execute("delete from public.wallet_transactions where user_id = %s", (victim,))
+    assert wallet_rows(db, victim)["wallet_transactions"] == 0 and wallet_rows(db, bystander)["wallet_transactions"] > 0
+
+
+@pytest.mark.parametrize("setting", [None, "00000000-0000-0000-0000-000000000001"])
+def test_truncate_is_refused_even_with_the_allowance_open(db, setting):
+    """A separate connection (the test transaction has deferred events pending, and Postgres refuses TRUNCATE before our trigger runs
+    then), rolled back whatever happens. One account deletion must never be able to wipe everyone's ledger."""
+    with psycopg.connect(config.DATABASE_URL, options=TEST_TIMEOUTS, **CONNECT_KWARGS) as other:
+        try:
+            if setting:
+                other.execute("select set_config('dawat.deleting_account', %s, true)", (setting,))
+            with pytest.raises(psycopg.errors.CheckViolation, match="append-only"):
+                other.execute("truncate public.wallet_transactions")
+        finally:
+            other.rollback()
+
+
+@pytest.mark.parametrize("name", ["orders", "payment_attempts"])
+def test_a_missing_delete_line_fails_loudly_and_changes_nothing(db, victim, monkeypatch, name):
+    """If a delete statement is ever removed the delete stops with an error and rolls back; it never reports a count of 0. For these two
+    tables the foreign keys fail first (the carts delete is refused); the count lookup is a second layer with no default."""
+    before = snapshot(db, victim)
+    monkeypatch.setattr(account, "_DELETES", tuple(q for q in account._DELETES if f"public.{name} " not in q))
+    admin, commits = FakeAdmin(), []
+    with pytest.raises((KeyError, psycopg.errors.ForeignKeyViolation)):
+        delete_account(db, victim, "DELETE", admin, commit=lambda: commits.append(1))
+    assert admin.calls == [] and commits == [] and snapshot(db, victim) == before
+
+
+def test_the_setting_is_gone_after_the_delete(db, victim):
+    assert delete_account(db, victim, "DELETE", DbAdmin(db))["status"] == "deleted"
+    # set_config(..., true) is transaction-local: in the real route the commit clears it; here it is cleared when the savepoint ends
+    # because the delete ran inside one, but a fresh read must not show another account's id as "being deleted"
+    assert db.execute("select current_setting('dawat.deleting_account', true) as v").fetchone()["v"] in (None, "", str(victim))
+
+
+def test_only_the_account_delete_ever_sets_the_allowance():
+    hits = sorted(str(p.relative_to(APP)).replace("\\", "/") for p in APP.rglob("*.py") if "deleting_account" in p.read_text(encoding="utf-8"))
+    assert hits == ["tools/account.py"], hits
 
 
 # ── a half-failed delete leaves nothing broken ────────────────────────────────────────────────────────────────────
@@ -302,11 +429,8 @@ def test_the_delete_covers_every_table_that_holds_a_users_rows(db):
         owned |= children
         frontier = children
     owned = {t for t in owned if not t.startswith("pg_")}
-    # W8 (D-104) builds the wallet tables' deletion and removes this line. Until then no route writes a wallet row (W3 comes first),
-    # and this test says so out loud instead of staying red. It FAILS if a wallet table is covered by then (so the line cannot linger).
-    pending_w8 = {"wallets", "wallet_topups", "wallet_transactions"}
-    assert not (pending_w8 & set(USER_TABLES)), "W8 is done: delete the pending_w8 allowance"
-    assert owned - pending_w8 <= set(USER_TABLES), f"tables that can hold a user's rows but are not covered: {owned - pending_w8 - set(USER_TABLES)}"
+    assert {"wallets", "wallet_topups", "wallet_transactions"} <= owned           # the scan really finds the wallet tables (W8, no allowance)
+    assert owned <= set(USER_TABLES), f"tables that can hold a user's rows but are not covered: {owned - set(USER_TABLES)}"
 
 
 # ── the route ─────────────────────────────────────────────────────────────────────────────────────────────────────
