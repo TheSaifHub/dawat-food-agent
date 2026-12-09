@@ -3367,3 +3367,47 @@ Why: pass 3 showed 3 of the 6 v8 prompt rules did not hold. Hard rules move into
 **How it stays safe:** the append-only triggers still refuse every normal UPDATE, DELETE and TRUNCATE on `wallet_transactions` (tests: `test_a_ledger_row_cannot_be_updated`, `..._deleted`, `..._truncated`). The only deletion allowed is one where the user row no longer exists, i.e. inside the single transaction that deletes the account (`test_deleting_the_account_removes_the_ledger_with_it`). W8 must delete in that order, in one transaction, and update the privacy text.
 
 **Test hygiene added the same day:** wallet test cleanup deletes only a user the test created (name and `is_demo` checked, else it aborts); the scratch-database runner aborts unless `dawat_test` holds no wallet rows and only ever drops `dawat_mut`; a session-end check fails the run if any wallet test user or wallet row remains.
+
+## D-106 — Scope freeze after the wallet
+
+**Date:** 2026-12-09 · **Decided by:** Saif · **Phase:** 9/10
+
+**Decision:** after the wallet, **no new features**. Voice ordering and the simple version of the MCP server move to "future work" in the README (nothing is deleted; the MCP server code that exists stays, it is just not a release feature). Remaining order: **wallet -> eval pass 4 -> release polish -> R4 Google sign-in + EAS Update (dev build) -> deploy -> `dawat.apk` on GitHub Releases.**
+
+**Why:** the goal is a finished, honestly evaluated, installable product. Every new feature adds tests, evals and risk after the agent is frozen.
+
+**Effect on CLAUDE.md:** Phase 9 items 4 (MCP) and 5 (voice) and the "Definition of done" wording are not met by design; the README must say so plainly. CLAUDE.md text itself is not changed yet.
+
+## D-107 — Release polish decisions
+
+**Date:** 2026-12-09 · **Decided by:** Saif · **Source:** `docs/RELEASE_POLISH_PLAN.md`
+
+1. **"Simulate failed payment"** is removed from the release build and kept in dev builds.
+2. **Feedback:** by email (saif.dawat.app@gmail.com) now; GitHub Issues once the repo is public.
+3. **Map `Referer`** (OpenStreetMap tile policy) = the public GitHub repo URL, set at release.
+4. **Licence:** MIT for the code, plus notes that restaurant data is OpenStreetMap (ODbL, "© OpenStreetMap contributors") and that photos keep their own licences (credited).
+5. **expo-updates (EAS Update)** is included in the **first** public APK, because an APK without it can never receive updates.
+6. **Demo users and sample orders stay in the data but must be unreachable in the release build** (needs a test that fails if a release build can sign in as one).
+7. **First-launch welcome text:** NOT applied. Saif will read and approve the wording himself first.
+
+**Open:** a CLAUDE.md showcase-notice wording is still awaiting Saif's approval (D-104 handled only the wallet wording).
+
+## D-108 — Wallet W3 (top-up routes) and W5 (cancel, refund to the wallet)
+
+**Date:** 2026-12-09 · **Built by Claude under Saif's go (order W3 then W5)** · **Local test database only; `dawat_dev` and Supabase NOT migrated (0017 still unapplied there)**
+
+**W3, `tools/topups.py` + `api/wallet.py`:** `GET /wallet`, `POST /wallet/topup/start|simulate|verify`. Same shape as paying for a cart, on the simulated gateway (D-062); the Razorpay path uses the same code but has never been called live (W7).
+- The amount (whole rupees, 100 to 5,000; a bool, float or string is refused) is checked and **stored by the server**; `verify` has no amount parameter and the route refuses extra fields. The credit is the stored amount.
+- The signature is checked first; a bad one changes nothing. Then `wallet.credit_topup` credits once; a repeat is `already_paid`; a different payment for a paid top-up, or a payment id already credited elsewhere, is refused. Another user's top-up looks "not found".
+- Wallet maximum (₹10,000): refused before checkout opens and checked again at credit time; a payment arriving at a full wallet adds nothing and closes the top-up as `failed`.
+- **5 top-ups started per Indian calendar day** (Asia/Kolkata midnight; every started attempt counts, paid or not; reopening the same unpaid top-up is not a new one; Saif approved 5/day on 2026-12-07). The day is a choice I made: UTC would also work; say if you prefer it.
+- Starting a new top-up expires the user's older unpaid one; an expired one that was really paid still credits (the signature proves the payment).
+
+**W5, `tools/cancel.py`, `POST /orders/{id}/cancel`:** owner only, paid non-sample orders only, while the order is Placed or Confirmed (135 s, `tracking.CANCEL_BEFORE_S`). The clock is advanced under the order's lock first, so the status is the truth. One savepoint: status `cancelled`, payment status `refunded`, a `cancelled` event, the refund row for the order's own `grand_total` (read from our table; the route has no body). A repeat returns `repeat: true` and refunds once. A refund that cannot be made leaves the order untouched. Lock order everywhere: wallet first, then the order. Refunds go to the wallet whatever the payment method (Saif, decision 5). No chat cancel and no model tool (decision 9; a test pins that no agent tool name mentions cancel, refund, wallet or topup). `GET /orders/{id}` gained `cancellable_for_s`.
+- **Also in W5 (WALLET_PLAN 2.5):** a card/UPI payment that could not become an order (`needs_refund`, D-061) is now credited to the wallet once (`refunded_to_wallet`, `balance`); the HTTP status stays 409 `needs_refund`.
+
+**Existing assertions changed (all of them):** `test_api_routes.py::test_the_public_routes_are_exactly_the_browsing_ones`: private operations 20 -> 25 and five paths added; dummy bodies for the three new POST routes added. `remove_user` in `test_wallet_concurrency.py` also deletes the test user's orders before its carts. No other existing test was changed.
+
+**Tests:** `test_wallet_topups.py` (67), `test_wallet_cancel.py` (35), 9 new race tests in `test_wallet_concurrency.py` (two real connections: parallel verifies, the same payment on two users, five-a-day, parallel cancels, a cancel racing the clock at the 135 s boundary, a cancel racing a direct refund). Hypothesis model test for any sequence of top-ups.
+**Planted bugs (`mutants_wallet_topups_cancel.py`):** 51 mutants; 47 caught on the first run, 3 misses and 1 pattern that did not apply (the runner also crashed once on a non-UTF-8 byte in test output and was rerun for the rest). Result after the fixes: 50 caught, 1 equivalent. The 4 were looked at: two were real test gaps (the cancel without the wallet lock was only a deadlock risk, now raced against `refund_order`; the refund answer's balance was untested because the wallet was empty, now pre-funded) and both are now caught; one is **equivalent** and stays missed (`verify: no lock`: the top-up row is already locked FOR UPDATE, so the explicit wallet lock is defence in depth). One mutant (the UTC day) is only caught when it runs between 00:00 and 18:30 UTC, because the tests use the real clock.
+**Not done / honest limits:** nothing here touches the agent, the prompt or the app. The `needs_refund` change is new behaviour on an existing payment path. The racing-the-clock test asserts consistency, and I did not check that both outcomes (cancelled and too late) actually occurred in the runs.

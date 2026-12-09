@@ -15,6 +15,7 @@ from app.api.deps import Conn, CurrentUser, respond
 from app.pricing import MAX_QTY
 from app.tools import cart as cart_tools
 from app.tools.history import MAX_LIMIT as HISTORY_MAX, DEFAULT_LIMIT as HISTORY_DEFAULT
+from app.tools.cancel import cancel_order
 from app.tools.history import get_user_history
 from app.tools.orders import confirm_cart, payment_required, track_order
 
@@ -90,3 +91,10 @@ def history(user: CurrentUser, conn: Conn, limit: Annotated[int, Query(ge=1, le=
 @router.get("/orders/{order_id}")
 def track(user: CurrentUser, conn: Conn, order_id: Annotated[str, Path(max_length=40)]):
     return respond(track_order(conn, user.user_id, order_id))
+
+
+@router.post("/orders/{order_id}/cancel")
+def cancel(user: CurrentUser, conn: Conn, order_id: Annotated[str, Path(max_length=40)]):
+    """Cancel your own paid order while it is Placed or Confirmed; the order's own total goes back to the test wallet (W5).
+    No body: nothing the client sends can change what is refunded."""
+    return respond(cancel_order(conn, user.user_id, order_id))

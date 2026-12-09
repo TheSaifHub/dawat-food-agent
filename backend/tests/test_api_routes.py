@@ -30,7 +30,10 @@ DUMMY_BODIES = {"/cart/items": {"item_id": "x", "branch_id": "y"}, "/cart/delive
                 "/chat": {"message": "hi"},
                 "/payments/start": {"cart_id": "x"},
                 "/payments/simulate": {"razorpay_order_id": "order_x", "outcome": "success", "method": "upi", "upi_id": "success@razorpay"},
-                "/payments/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64}}
+                "/payments/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64},
+                "/wallet/topup/start": {"amount": 500},
+                "/wallet/topup/simulate": {"razorpay_order_id": "order_x", "outcome": "success", "method": "upi", "upi_id": "success@razorpay"},
+                "/wallet/topup/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64}}
 
 
 def operations():
@@ -65,11 +68,12 @@ def call(method, path, token=None, headers=None, **kw):
 def test_the_public_routes_are_exactly_the_browsing_ones():
     ops = set(operations())
     assert PUBLIC <= ops
-    assert len(ops - PUBLIC) == 20                    # the private routes: /demo/start is gone (D-064), /me/name and /me/delete (D-099) are new
+    assert len(ops - PUBLIC) == 25                    # the private routes: /demo/start is gone (D-064), /me/name and /me/delete (D-099), GET /wallet + 3 top-up routes (W3) and POST /orders/{order_id}/cancel (W5) are new
     assert {p for _, p in ops - PUBLIC} == {"/me", "/cart", "/cart/items", "/cart/items/{item_id}", "/cart/delivery",
                                            "/cart/confirm", "/cart/plan", "/orders", "/orders/{order_id}",
                                            "/me/preferences", "/me/preferences/{key}", "/chat",
-                                           "/me/addresses", "/me/name", "/me/delete", "/payments/start", "/payments/verify", "/payments/simulate"}
+                                           "/me/addresses", "/me/name", "/me/delete", "/payments/start", "/payments/verify", "/payments/simulate",
+                                           "/orders/{order_id}/cancel", "/wallet", "/wallet/topup/start", "/wallet/topup/simulate", "/wallet/topup/verify"}
 
 
 @pytest.mark.parametrize("method, path", sorted(set(operations()) - PUBLIC))

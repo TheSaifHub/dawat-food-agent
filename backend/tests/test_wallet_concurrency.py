@@ -5,6 +5,7 @@ runs one wallet call in its own transaction and commits. The rows are really COM
 test removes its user afterwards (the ledger goes with the account; local database only, D-052).
 Planted bugs: mutants_wallet_ledger.py (a version of the code without the lock must fail these)."""
 
+import hashlib
 import threading
 import uuid
 
@@ -13,7 +14,8 @@ import pytest
 
 from app import config
 from app.db import CONNECT_KWARGS
-from app.tools import wallet
+from app.payments import simulated
+from app.tools import cancel, topups, tracking, wallet
 from app.tools.users import ensure_user
 
 OPTIONS = "-c lock_timeout=8000 -c statement_timeout=30000"
@@ -36,8 +38,10 @@ def remove_user(uid):
     with connect() as c:                                     # ONE transaction: the ledger's foreign keys are checked at commit
         # Guard (Saif, 2026-12-08): delete only a user THIS test created. Anything else aborts and nothing is removed.
         row = c.execute("select display_name, is_demo from public.users where user_id = %s", (uid,)).fetchone()
-        assert row is not None and row["display_name"].startswith("Wallet Race") and not row["is_demo"],             f"refusing to delete {uid}: not a wallet-race test user"
+        assert row is not None and row["display_name"].startswith("Wallet Race") and not row["is_demo"], \
+        f"refusing to delete {uid}: not a wallet-race test user"
         c.execute("delete from public.payment_attempts where user_id = %s", (uid,))
+        c.execute("delete from public.orders where user_id = %s", (uid,))          # before the carts they point at (W5)
         c.execute("delete from public.carts where user_id = %s", (uid,))
         c.execute("delete from public.users where user_id = %s", (uid,))
         c.execute("delete from auth.users where id = %s", (uid,))
@@ -187,3 +191,143 @@ def test_a_failed_parallel_call_leaves_no_row_behind(owner):
     res = race([lambda conn: wallet.debit_order_payment(conn, owner, uuid.uuid4(), 500)] * 3)
     assert statuses(res) == ["insufficient_balance"] * 3
     assert check(owner)[0] == 100 and check(owner)[2] == 1
+
+
+# ═══ W3: top-ups ═════════════════════════════════════════════════════════════════════════════════════════════
+@pytest.fixture
+def simulated_gateway(monkeypatch):
+    monkeypatch.setattr(config, "PAYMENT_GATEWAY", "simulated")
+    monkeypatch.setattr(config, "RAZORPAY_KEY_ID", None)
+    monkeypatch.setattr(config, "RAZORPAY_KEY_SECRET", None)
+    monkeypatch.setattr(config, "PAYMENT_SIM_SECRET", hashlib.sha256(b"dawat-race-test").hexdigest())
+
+
+def open_topup(uid, amount):
+    with connect(autocommit=True) as c:
+        res = topups.start_topup(c, uid, amount)
+    assert res["status"] == "ok", res
+    return res["razorpay_order_id"]
+
+
+def signed(order_id, payment_id):
+    return order_id, payment_id, simulated.sign(order_id, payment_id)
+
+
+def test_two_parallel_verifies_of_one_top_up_credit_once(owner, simulated_gateway):
+    for i in range(ROUNDS):
+        before = check(owner)[0]
+        args = signed(open_topup(owner, 400 + i), f"pay_TEST_{i:012d}")
+        res = race([lambda conn: topups.verify_topup(conn, owner, *args)] * 3)
+        assert statuses(res) == ["already_paid", "already_paid", "ok"]
+        assert check(owner)[0] == before + 400 + i and check(owner)[1] == []
+
+
+def test_the_same_payment_on_two_users_top_ups_credits_one_of_them(two_owners, simulated_gateway):
+    a, b = two_owners
+    for i in range(ROUNDS):
+        pay = f"pay_TEST_{i + 50:012d}"
+        oa, ob = open_topup(a, 500), open_topup(b, 500)
+        res = race([lambda conn: topups.verify_topup(conn, a, *signed(oa, pay)), lambda conn: topups.verify_topup(conn, b, *signed(ob, pay))])
+        assert statuses(res) == ["conflict", "ok"]
+    assert check(a)[0] + check(b)[0] == 500 * ROUNDS
+
+
+def test_parallel_starts_never_pass_five_a_day(owner, simulated_gateway):
+    res = race([lambda conn, i=i: topups.start_topup(conn, owner, 100 + i * 100) for i in range(8)])
+    assert statuses(res).count("ok") == 5 and statuses(res).count("topup_limit") == 3
+    with connect(autocommit=True) as c:
+        assert c.execute("select count(*)::int as n from public.wallet_topups where user_id = %s", (owner,)).fetchone()["n"] == 5
+
+
+def test_parallel_starts_of_the_same_amount_open_one_top_up(owner, simulated_gateway):
+    res = race([lambda conn: topups.start_topup(conn, owner, 300)] * 4)
+    assert len({r["razorpay_order_id"] for r in res}) == 1 and sorted(r["reused"] for r in res) == [False, True, True, True]
+
+
+def test_two_top_ups_racing_for_the_last_room_only_one_fits(owner, simulated_gateway):
+    fund(owner, 9000)
+    orders = [open_topup(owner, 600)]
+    with connect(autocommit=True) as c:                       # a second top-up for the same room, opened before the first is paid
+        c.execute("update public.wallet_topups set status = 'created' where razorpay_order_id = %s", (orders[0],))
+        c.execute("""insert into public.wallet_topups (user_id, razorpay_order_id, amount) values (%s, 'order_TESTsecond', 600)""", (owner,))
+    orders.append("order_TESTsecond")
+    res = race([lambda conn, o=o, i=i: topups.verify_topup(conn, owner, *signed(o, f"pay_TEST_{i + 80:012d}")) for i, o in enumerate(orders)])
+    assert statuses(res) == ["ok", "wallet_limit"]
+    assert check(owner)[:2] == (9600, [])
+
+
+# ═══ W5: cancelling ══════════════════════════════════════════════════════════════════════════════════════════
+def make_paid_order(uid, age_s=0.0):
+    """One committed, PAID order for a wallet-race user, built with the same rows the tools write (raw SQL, one transaction)."""
+    with connect() as c:
+        item = c.execute("""select m.item_id, d.name, m.price, d.is_veg, b.branch_id from public.menu_items m
+                            join public.dishes d using (dish_id) join public.branches b using (restaurant_id) where m.is_available and b.open_for_demo
+                            order by m.item_id limit 1""").fetchone()
+        area = c.execute("select area_id from public.areas order by area_id limit 1").fetchone()["area_id"]
+        cart = c.execute("insert into public.carts (user_id, status) values (%s, 'open') returning cart_id", (uid,)).fetchone()["cart_id"]
+        c.execute("insert into public.cart_items (cart_id, item_id, branch_id, qty) values (%s, %s, %s, 1)", (cart, item["item_id"], item["branch_id"]))
+        c.execute("update public.carts set status = 'confirmed', confirmed_at = now(), confirmed_quote = %s, confirmed_total = %s where cart_id = %s",
+                  ("a" * 20, item["price"], cart))
+        order = c.execute("""insert into public.orders (checkout_id, user_id, cart_id, branch_id, items_total, delivery_fee, taxes, grand_total,
+                                                        delivery_area_id, delivery_lat, delivery_lon, payment_status, razorpay_order_id,
+                                                        razorpay_payment_id, created_at)
+                             values (%s, %s, %s, %s, %s, 0, 0, %s, %s, 17.40, 78.40, 'paid', 'order_TESTrace', %s, now() - make_interval(secs => %s))
+                             returning order_id, grand_total""",
+                          (uuid.uuid4(), uid, cart, item["branch_id"], item["price"], item["price"], area, f"pay_TEST_{uuid.uuid4().hex[:12]}",
+                           age_s)).fetchone()
+        c.execute("insert into public.order_items (order_id, item_id, dish_name, unit_price, qty, is_veg) values (%s, %s, %s, %s, 1, %s)",
+                  (order["order_id"], item["item_id"], item["name"], item["price"], item["is_veg"]))
+        c.execute("insert into public.order_status_events (order_id, status, created_at) values (%s, 'placed', now() - make_interval(secs => %s))",
+                  (order["order_id"], age_s))
+        c.execute("update public.carts set status = 'ordered' where cart_id = %s", (cart,))
+    return order["order_id"], order["grand_total"]
+
+
+def order_state(oid):
+    with connect(autocommit=True) as c:
+        o = c.execute("select status, payment_status from public.orders where order_id = %s", (oid,)).fetchone()
+        n = c.execute("select count(*)::int as n from public.wallet_transactions where order_id = %s and kind = 'refund'", (oid,)).fetchone()["n"]
+    return o["status"], o["payment_status"], n
+
+
+def test_parallel_cancels_of_one_order_refund_once(owner):
+    for _ in range(ROUNDS):
+        oid, total = make_paid_order(owner)
+        before = check(owner)[0]
+        res = race([lambda conn: cancel.cancel_order(conn, owner, oid)] * 3)
+        assert statuses(res) == ["ok", "ok-repeat", "ok-repeat"]
+        assert order_state(oid) == ("cancelled", "refunded", 1) and check(owner)[0] == before + total and check(owner)[1] == []
+
+
+def test_a_cancel_racing_the_clock_ends_in_exactly_one_consistent_state(owner):
+    """The order turns Preparing at 135 s. Cancelling at the boundary while the clock runs either cancels AND refunds, or
+    neither: never a refunded order that kept moving, never a cancelled order without its refund."""
+    outcomes = set()
+    for _ in range(ROUNDS * 2):
+        oid, total = make_paid_order(owner, age_s=tracking.CANCEL_BEFORE_S - 0.15)
+        before = check(owner)[0]
+        res = race([lambda conn: cancel.cancel_order(conn, owner, oid), lambda conn: tracking.advance(conn, owner, oid)])
+        status, payment, refunds = order_state(oid)
+        cancelled = status == "cancelled"
+        assert (payment, refunds) == (("refunded", 1) if cancelled else ("paid", 0)), (status, payment, refunds, res[0])
+        assert check(owner)[0] == before + (total if cancelled else 0) and check(owner)[1] == []
+        outcomes.add(cancelled)
+    assert outcomes <= {True, False}
+
+
+def test_a_cancel_of_someone_elses_order_does_nothing_even_in_a_race(two_owners):
+    a, b = two_owners
+    oid, _ = make_paid_order(a)
+    res = race([lambda conn: cancel.cancel_order(conn, b, oid), lambda conn: cancel.cancel_order(conn, a, oid)])
+    assert statuses(res) == ["not_found", "ok"] and order_state(oid) == ("cancelled", "refunded", 1) and check(b)[0] == 0
+
+
+def test_a_cancel_racing_a_direct_refund_never_deadlocks(owner):
+    """Every wallet call takes the wallet lock BEFORE the order row. A cancel that took the order first would deadlock with
+    wallet.refund_order (which locks wallet, then order): the database kills one of them and the test sees an exception."""
+    for _ in range(ROUNDS * 2):
+        oid, total = make_paid_order(owner)
+        res = race([lambda conn: cancel.cancel_order(conn, owner, oid), lambda conn: wallet.refund_order(conn, owner, oid)])
+        assert res[0]["status"] == "ok" and res[1]["status"] in ("not_refundable", "ok")
+        status, payment, refunds = order_state(oid)
+        assert (status, payment, refunds) == ("cancelled", "refunded", 1) and check(owner)[1] == []

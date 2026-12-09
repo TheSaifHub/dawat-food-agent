@@ -230,6 +230,7 @@ def track_order(conn: Connection, user_id: uuid.UUID, order_id: str) -> dict:
             "taxes": o["taxes"], "total": o["grand_total"], "placed_at": o["created_at"].isoformat(),
             "timeline": [{"status": e["status"], "at": e["created_at"].isoformat()} for e in events],
             "simulated_tracking": simulated,
+            "cancellable_for_s": tracking.cancellable_for(o["age"], o["status"]) if simulated else None,
             "route": {"from": {"lat": start[0], "lon": start[1]}, "to": {"lat": end[0], "lon": end[1]}},
             "rider": tracking.rider_position(o["age"], start, end) if simulated else None,
             "next_update_in_s": tracking.next_update_in(o["age"]) if simulated and o["status"] not in tracking.FINAL else None,

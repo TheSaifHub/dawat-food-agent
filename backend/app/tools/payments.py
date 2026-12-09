@@ -26,6 +26,7 @@ import uuid
 from psycopg import Connection
 
 from app.payments import gateway, simulated
+from app.tools import wallet
 from app.tools.orders import NOT_FOUND, _checkout, confirmed_cart_gate, place_order
 
 log = logging.getLogger("dawat.payments")
@@ -105,7 +106,7 @@ def verify_payment(conn: Connection, user_id: uuid.UUID, razorpay_order_id, razo
     if a["status"] == "needs_refund":
         if a["razorpay_payment_id"] != razorpay_payment_id:
             return {"status": "payment_conflict", "message": "A different payment was already recorded for this order."}
-        return _needs_refund(a["amount"])
+        return _needs_refund(conn, user_id, a)
 
     # 'created' or 'expired' (an expired attempt only means a newer one was opened or it is old): either may complete
     # the order, but only if the cart still holds the very quote and total it was opened for.
@@ -114,13 +115,13 @@ def verify_payment(conn: Connection, user_id: uuid.UUID, razorpay_order_id, razo
         # The signature is valid, so the payment happened. No order is created (the user never confirmed THIS total).
         conn.execute("""update public.payment_attempts set status = 'needs_refund', razorpay_payment_id = %s
                         where attempt_id = %s""", (razorpay_payment_id, a["attempt_id"]))
-        return _needs_refund(a["amount"])
+        return _needs_refund(conn, user_id, a)
     placed = place_order(conn, user_id, str(a["cart_id"]),
                          payment={"order_id": razorpay_order_id, "payment_id": razorpay_payment_id})
     if placed["status"] != "ok":                  # the gate re-ran inside place_order; it can only differ if a race changed it
         conn.execute("""update public.payment_attempts set status = 'needs_refund', razorpay_payment_id = %s
                         where attempt_id = %s""", (razorpay_payment_id, a["attempt_id"]))
-        return _needs_refund(a["amount"])
+        return _needs_refund(conn, user_id, a)
     conn.execute("""update public.payment_attempts set status = 'paid', razorpay_payment_id = %s, checkout_id = %s
                     where attempt_id = %s""", (razorpay_payment_id, placed["checkout_id"], a["attempt_id"]))
     return {**placed, "payment_status": "paid",
@@ -139,8 +140,18 @@ def _still_matches(conn: Connection, user_id: uuid.UUID, a: dict):
     return None, cart, current
 
 
-def _needs_refund(amount: int) -> dict:
-    return {"status": "needs_refund", "amount": amount,
+def _needs_refund(conn: Connection, user_id: uuid.UUID, a: dict) -> dict:
+    """The payment went through but no order was made: the amount goes back to the user's TEST WALLET (W5, D-104), once
+    (a repeat of the same verify finds the same refund). The answer is still `needs_refund`, so nothing downstream changes."""
+    amount = a["amount"]
+    refund = wallet.refund_attempt(conn, user_id, a["attempt_id"])
+    base = {"status": "needs_refund", "amount": amount}
+    if refund["status"] == "ok":
+        return {**base, "refunded_to_wallet": True, "balance": refund["balance"],
+                "message": f"Your test payment of ₹{amount} went through, but your cart or its prices changed before it "
+                           f"finished, so no order was placed. The ₹{amount} was added to your test wallet (balance "
+                           f"₹{refund['balance']}); no real money moved. Please check your cart and order again."}
+    return {**base, "refunded_to_wallet": False,
             "message": f"Your test payment of ₹{amount} went through, but your cart or its prices changed before it "
                        "finished, so no order was placed. In this demo the refund is simulated: nothing real was "
                        "charged. Please check your cart and order again."}

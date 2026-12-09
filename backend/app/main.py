@@ -18,6 +18,7 @@ from app.api.me import router as me_router
 from app.api.plans import router as plans_router
 from app.api.chat import router as chat_router
 from app.api.payments import router as payments_router
+from app.api.wallet import router as wallet_router
 from app.api.preferences import router as preferences_router
 from app import config, devauth
 from app.config import ALLOWED_ORIGINS
@@ -64,6 +65,7 @@ app.include_router(preferences_router)
 app.include_router(plans_router)
 app.include_router(chat_router)
 app.include_router(payments_router)
+app.include_router(wallet_router)
 
 # D-059 lock 3: the dev login's routes exist only in a server started for it (dev_server.py start, local database).
 if DEV_LOGIN:

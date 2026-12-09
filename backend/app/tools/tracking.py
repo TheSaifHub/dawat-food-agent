@@ -19,11 +19,19 @@ from psycopg import Connection
 SCHEDULE = (("confirmed", 60), ("preparing", 135), ("picked_up", 225), ("on_the_way", 270), ("delivered", 360))
 FINAL = ("delivered", "cancelled")
 PICKED_UP_S, ON_THE_WAY_S, DELIVERED_S = 225, 270, 360
+CANCEL_BEFORE_S = dict(SCHEDULE)["preparing"]      # an order can be cancelled until it starts Preparing (W5)
 
 
 def due_statuses(age_s: float) -> list[tuple[str, int]]:
     """The scheduled steps whose time has come after `age_s` seconds."""
     return [(s, off) for s, off in SCHEDULE if off <= age_s]
+
+
+def cancellable_for(age_s: float, status: str) -> int | None:
+    """Whole seconds left in which a paid order can still be cancelled; None when it can't (Preparing or later)."""
+    if status not in ("placed", "confirmed") or age_s >= CANCEL_BEFORE_S:
+        return None
+    return math.ceil(CANCEL_BEFORE_S - age_s)
 
 
 def next_update_in(age_s: float) -> int | None:
