@@ -43,6 +43,7 @@ from app.agent import cards, ledger, llm, offer
 from app.agent.names import correct_names
 from app.tools import cart as cart_tools
 from app.tools.reference import get_reference
+from app.tools import wallet_pay
 from app.tools.payments import ATTEMPT_TTL_MINUTES
 from app.tools.preferences import saved_diet
 from app.agent.tools import ToolContext, run_tool, tool_schemas
@@ -81,7 +82,7 @@ class Turn:
     corrections: list[list[str]] = field(default_factory=list)  # restaurant names fixed in the reply (D-041)
     card: dict | None = None                        # the confirmation card shown under the reply (D-046)
     plans: list[dict] | None = None                 # this turn's plan options, shown as cards in the web chat (D-058)
-    payment: dict | None = None                     # {cart_id, quote_id, grand_total}: the app shows a Pay button (D-061)
+    payment: dict | None = None                     # {cart_id, quote_id, grand_total, wallet}: the app shows the Pay buttons (D-061, W4)
     ledger: dict | None = None                      # {entries, text}: what was / wasn't added, built by code (Session 32)
 
 
@@ -326,7 +327,10 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 added_to_cart |= call["name"] in CART_ADDING_TOOLS
             if ok and call["name"] == "place_order" and result.get("status") == "payment_required":
                 payment = {"cart_id": result["cart_id"], "quote_id": result["quote_id"],
-                           "grand_total": result["grand_total"]}
+                           "grand_total": result["grand_total"],
+                           # W4: the wallet numbers for the app's two Pay buttons, built by code. They are NOT in the tool result the
+                           # model reads, so the model can neither quote nor change them; the user picks the method in the app.
+                           "wallet": wallet_pay.wallet_options(ctx.conn, ctx.user_id, result["grand_total"])}
             turn.traces.append({"step": calls_made, "tool_name": call["name"],
                                 "arguments": _arguments_for_trace(call["arguments"]),
                                 "result_summary": summarise(result), "ok": ok, "error": error, "latency_ms": ms,

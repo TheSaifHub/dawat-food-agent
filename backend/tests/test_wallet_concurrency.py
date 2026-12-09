@@ -7,6 +7,7 @@ Planted bugs: mutants_wallet_ledger.py (a version of the code without the lock m
 
 import hashlib
 import threading
+import time
 import uuid
 
 import psycopg
@@ -15,7 +16,7 @@ import pytest
 from app import config
 from app.db import CONNECT_KWARGS
 from app.payments import simulated
-from app.tools import cancel, topups, tracking, wallet
+from app.tools import cancel, payments, topups, tracking, wallet, wallet_pay
 from app.tools.users import ensure_user
 
 OPTIONS = "-c lock_timeout=8000 -c statement_timeout=30000"
@@ -339,3 +340,131 @@ def test_a_cancel_racing_a_direct_refund_never_deadlocks(owner):
         assert res[0]["status"] == "ok" and res[1]["status"] in ("not_refundable", "ok")
         status, payment, refunds = order_state(oid)
         assert (status, payment, refunds) == ("cancelled", "refunded", 1) and check(owner)[1] == []
+
+
+# ═══ W4: paying from the wallet ══════════════════════════════════════════════════════════════════════════════
+def make_confirmed_cart(uid, two=True):
+    """A committed, CONFIRMED cart for a wallet-race user, built with the real cart tools (own connection, autocommit)."""
+    from app.tools.cart import add_to_cart, set_delivery, view_cart
+    from app.tools.orders import confirm_cart
+    from tests.test_orders import item
+    with connect(autocommit=True) as c:
+        first = set_delivery(c, uid, area="Madhapur")
+        assert first["status"] == "ok", first
+        assert add_to_cart(c, uid, *item(c, "Hi-Tech Bawarchi", "Chicken Dum Biryani", "madhapur"))["status"] == "ok"
+        if two:
+            assert add_to_cart(c, uid, *item(c, "Chick King", "Paneer Tikka Sandwich", "madhapur"))["status"] == "ok"
+        cart = view_cart(c, uid)
+        assert confirm_cart(c, uid, cart["cart_id"], cart["quote_id"], source="website")["status"] == "ok"
+    return cart
+
+
+def wallet_orders(uid):
+    with connect(autocommit=True) as c:
+        rows = c.execute("select checkout_id, payment_method, payment_status, grand_total from public.orders where user_id = %s", (uid,)).fetchall()
+        debits = c.execute("select amount, checkout_id from public.wallet_transactions where user_id = %s and kind = 'order_payment'", (uid,)).fetchall()
+    return rows, debits
+
+
+def test_parallel_wallet_payments_of_one_cart_pay_once():
+    for _ in range(ROUNDS):
+        owner = make_user("Wallet Race")                                 # a fresh user per round: the ledger is append-only
+        try:
+            cart = make_confirmed_cart(owner)
+            fund(owner, 2000)
+            total = cart["grand_total"]
+            res = race([lambda conn: wallet_pay.pay_with_wallet(conn, owner, cart["cart_id"], cart["quote_id"])] * 3)
+            assert statuses(res) == ["already_placed", "already_placed", "ok"]
+            orders, debits = wallet_orders(owner)
+            assert len(orders) == 2 and len(debits) == 1 and debits[0]["amount"] == -total
+            assert {o["checkout_id"] for o in orders} == {debits[0]["checkout_id"]}
+            assert check(owner)[0] == 2000 - total and check(owner)[1] == []
+        finally:
+            remove_user(owner)
+
+
+def test_a_wallet_payment_and_another_debit_cannot_both_spend_the_last_rupees():
+    for _ in range(ROUNDS):
+        owner = make_user("Wallet Race")
+        try:
+            cart = make_confirmed_cart(owner)
+            total = cart["grand_total"]
+            fund(owner, total + 50)                                      # enough for the cart OR a 100 debit, never both
+            res = race([lambda conn: wallet_pay.pay_with_wallet(conn, owner, cart["cart_id"], cart["quote_id"]),
+                        lambda conn: wallet.debit_order_payment(conn, owner, uuid.uuid4(), 100)])
+            assert sorted(r["status"] for r in res) == ["insufficient_balance", "ok"], res
+            orders, debits = wallet_orders(owner)
+            balance, problems, _ = check(owner)
+            assert problems == []
+            if len(orders) == 2:                                         # the cart won: 50 left, the 100 debit was refused
+                assert balance == 50 and [d["amount"] for d in debits] == [-total]
+            else:                                                        # the 100 debit won: the cart was refused and is still confirmed
+                assert orders == [] and balance == total - 50 and [d["amount"] for d in debits] == [-100]
+        finally:
+            remove_user(owner)
+
+
+WALLET_TAP_DELAYS = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6)         # the wallet tap comes this many seconds after the card payment starts
+
+
+def test_a_card_payment_and_a_wallet_payment_for_one_cart_make_exactly_one_set_of_orders(simulated_gateway):
+    """The user taps the wallet button while a card payment of the same cart is finishing. One wins; the other is never charged
+    or is refunded to the wallet. Lock order (cart, then wallet) means they cannot deadlock. The wallet tap is delayed by 0 to 0.6 s so
+    that both outcomes happen; the winners are counted and the test fails if only one ever wins. The rules asserted hold for either."""
+    winners = {"wallet": 0, "card_upi": 0}
+    for delay in WALLET_TAP_DELAYS:
+        owner = make_user("Wallet Race")
+        try:
+            cart = make_confirmed_cart(owner)
+            fund(owner, 2000)
+            with connect(autocommit=True) as c:
+                started = payments.start_payment(c, owner, cart["cart_id"])
+                assert started["status"] == "ok", started
+                approved = payments.simulate_payment(c, owner, started["razorpay_order_id"], "success", "card", "4111 1111 1111 1111", None)
+            res = race([lambda conn: (time.sleep(delay), wallet_pay.pay_with_wallet(conn, owner, cart["cart_id"], cart["quote_id"]))[1],
+                        lambda conn: payments.verify_payment(conn, owner, started["razorpay_order_id"], approved["razorpay_payment_id"],
+                                                             approved["razorpay_signature"])])
+            orders, debits = wallet_orders(owner)
+            assert len(orders) == 2 and len({o["checkout_id"] for o in orders}) == 1, (res, orders)
+            method = {o["payment_method"] for o in orders}
+            assert len(method) == 1 and len(debits) == (1 if method == {"wallet"} else 0), (method, debits)
+            assert check(owner)[0] == 2000 and check(owner)[1] == []     # wallet won: the debit, then the card payment refunded; card won: no change
+            winners[next(iter(method))] += 1
+        finally:
+            remove_user(owner)
+    print(f"card vs wallet race winners: {winners}")
+    assert winners["wallet"] > 0 and winners["card_upi"] > 0, winners      # both outcomes were really exercised
+
+
+DEADLOCK_DELAYS = tuple(i * 0.004 for i in range(12)) * 2                # the wallet tap comes 0 to 44 ms after the card verify starts (the window is a few ms)
+
+
+def test_a_card_payment_that_turns_into_a_refund_never_deadlocks_with_a_wallet_payment(simulated_gateway):
+    """The hard lock-order case. A card payment was opened for the cart's FIRST summary; the user then edited the cart and
+    confirmed it again (a new quote); now the old card payment finishes (it can only become a refund: it takes the CART lock, then
+    the WALLET lock to credit the refund) while the user taps Pay from wallet for the new summary (cart lock, then wallet lock).
+    Both take the cart first, so they queue instead of deadlocking. A wallet payment that took the wallet first would deadlock here."""
+    from app.tools.cart import remove_from_cart, view_cart
+    from app.tools.orders import confirm_cart
+    for delay in DEADLOCK_DELAYS:
+        owner = make_user("Wallet Race")
+        try:
+            first = make_confirmed_cart(owner)
+            fund(owner, 3000)
+            with connect(autocommit=True) as c:
+                started = payments.start_payment(c, owner, first["cart_id"])
+                approved = payments.simulate_payment(c, owner, started["razorpay_order_id"], "success", "card", "4111 1111 1111 1111", None)
+                dropped = first["branches"][0]["items"][0]["item_id"]
+                assert remove_from_cart(c, owner, dropped)["status"] == "ok"
+                second = view_cart(c, owner)
+                assert confirm_cart(c, owner, second["cart_id"], second["quote_id"], source="website")["status"] == "ok"
+            assert second["quote_id"] != first["quote_id"]
+            res = race([lambda conn: payments.verify_payment(conn, owner, started["razorpay_order_id"], approved["razorpay_payment_id"],
+                                                             approved["razorpay_signature"]),
+                        lambda conn: (time.sleep(delay), wallet_pay.pay_with_wallet(conn, owner, second["cart_id"], second["quote_id"]))[1]])
+            assert res[0]["status"] == "needs_refund" and res[0]["refunded_to_wallet"] is True, res[0]
+            assert res[1]["status"] == "ok", res[1]
+            balance, problems, _ = check(owner)
+            assert problems == [] and balance == 3000 - second["grand_total"] + first["grand_total"]
+        finally:
+            remove_user(owner)

@@ -21,7 +21,7 @@ Events (text/event-stream):
   step   {step, tool, arguments, status, ok, latency_ms, counts}     one per tool call, live
   reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger, remaining, allowed}   card: the confirmation card to
          show under the reply (D-046), or null; the user's next yes can act only on it. plans: this turn's plan_meal
-         options as cards (D-058), or null. payment: {cart_id, quote_id, grand_total} when the user said yes to an
+         options as cards (D-058), or null. payment: {cart_id, quote_id, grand_total, wallet: {balance, covers, shortfall, ...}} when the user said yes to an
          order and it now needs paying (D-061): show a Pay button that calls POST /payments/start; or null
   error  {message}                                                   only if something crashed (details in the log)
   done   {}

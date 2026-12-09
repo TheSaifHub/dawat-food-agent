@@ -131,6 +131,13 @@ Payment from chat: after the user's "yes", the `reply` event carries `payment` (
 - `next_update_in_s`: whole seconds until the next status change, `null` when delivered or not simulated. Poll `GET /orders/{order}` about every 5 s while `rider.stage` is `on_the_way`, otherwise after `next_update_in_s` (at least 5 s). Stop when `order_status` is `delivered`.
 - Each read writes any due status events, so the timeline is the same however often or late it is read.
 
+### Paying from the test wallet (W4)
+After the user's clear yes in chat, the `reply` event's `payment` is `{cart_id, quote_id, grand_total, wallet}` where `wallet` is `{label, balance, total, covers, shortfall, balance_after, suggested_topup, min_topup, max_topup}` (built by the server, never by the model). Show TWO buttons: **Pay ₹{grand_total} from test wallet (balance ₹{balance})** (disabled, with "Add money", when `covers` is false; show `shortfall`) and **Pay by card or UPI** (the existing flow). **The user chooses the method by tapping; the chat never pays.** From the cart screen read `GET /wallet` for the balance.
+
+| Route | Body / notes |
+|---|---|
+| `POST /payments/wallet` | `{cart_id, quote_id}` exactly (the `cart_id` and `quote_id` from `payment`); **no amount** (an extra field is 422). One server transaction: the balance must cover the server's confirmed total, the orders are created **paid** (one per restaurant, one checkout), ONE debit for the combined total is written, the cart becomes ordered. 200 `{status:"ok", payment_status:"paid", payment_method:"wallet", checkout_id, orders:[{order_id, order_number, restaurant, branch_label, status, payment_status, items_total, delivery_fee, taxes, total}], grand_total, balance, label, message}`. A second tap or a repeat is 200 `already_placed` with the same orders and no second charge. Not enough money: **409 `insufficient_balance`** `{balance, total, shortfall, suggested_topup (or null), min_topup, max_topup, options:["top_up","card_upi"], cart_id, quote_id, message}`: nothing changed and the cart stays confirmed, so offer **Add money** (then try again) or **Pay by card or UPI**. Others: 409 `stale_quote` (not the confirmed summary), 409 `quote_changed` (a price moved; the cart is open again, ask again), 409 `not_confirmed`, 404 `not_found` (not this user's cart). |
+
 ### Test wallet and cancelling (W3, W5; TEST MONEY ONLY: label everything "Test wallet. No real money.")
 The balance is the sum of an append-only ledger on the server; nothing the client sends can change it. All routes need the token.
 

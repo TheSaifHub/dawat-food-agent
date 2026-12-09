@@ -530,7 +530,7 @@ def test_nothing_else_creates_orders():
     call = re.compile(r"(?<![\w])place_order\(")
     found = {str(p.relative_to(app_dir)).replace("\\", "/") for p in app_dir.rglob("*.py")
              if call.search(p.read_text(encoding="utf-8"))}
-    assert found == {"tools/orders.py", "tools/payments.py", "tools/demo.py"}, found
+    assert found == {"tools/orders.py", "tools/payments.py", "tools/wallet_pay.py", "tools/demo.py"}, found     # wallet_pay: W4
 
 
 def test_the_chat_tool_place_order_asks_for_payment_and_creates_nothing(db, users, two_restaurant_cart):
@@ -553,8 +553,10 @@ def _yes_turn(db, users, shown, final):
 def test_a_turn_that_gets_the_yes_ends_with_a_pay_payload_and_no_order(db, users, two_restaurant_cart):
     shown = view_cart(db, users["priya"])
     turn = _yes_turn(db, users, shown, "Tap Pay to finish.")
+    wallet_part = turn.payment.pop("wallet")                         # W4: the wallet numbers for the two Pay buttons (code-built)
     assert turn.status == "ok" and turn.payment == {"cart_id": shown["cart_id"], "quote_id": shown["quote_id"],
                                                     "grand_total": shown["grand_total"]}
+    assert wallet_part["total"] == shown["grand_total"] and wallet_part["balance"] == 0 and wallet_part["covers"] is False
     assert turn.card is None and order_count(db, users["priya"]) == 0
 
 

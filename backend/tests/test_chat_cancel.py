@@ -214,7 +214,9 @@ def test_a_payment_already_built_survives_a_stop(db, users, monkeypatch):
     stop = StopAfter(1)
     turn = run_turn(db, [], "order", users["priya"], chat=Script([("place_order", {"cart_id": "c-1"}), add(a)], "x"),
                     on_step=stop.on_step, should_stop=stop, **PROMPT)
+    wallet_part = turn.payment.pop("wallet")                          # W4: the wallet numbers for the Pay buttons, built by code
     assert turn.payment == {"cart_id": "c-1", "quote_id": "q-1", "grand_total": 321}
+    assert wallet_part["total"] == 321 and wallet_part["balance"] == 0 and wallet_part["covers"] is False
     assert turn.status == "cancelled" and state["n"] == 1
 
 

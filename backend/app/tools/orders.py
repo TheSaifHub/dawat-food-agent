@@ -140,17 +140,21 @@ def payment_required(conn: Connection, user_id: uuid.UUID, cart_id: str) -> dict
                        "never say the order is placed, confirmed or on its way."}
 
 
-def place_order(conn: Connection, user_id: uuid.UUID, cart_id: str, *, payment: dict | None = None) -> dict:
+def place_order(conn: Connection, user_id: uuid.UUID, cart_id: str, *, payment: dict | None = None, wallet: bool = False) -> dict:
     """CREATES the orders of a confirmed cart. Fails unless the cart is confirmed and its quote is unchanged.
 
     Not reachable from the website or the chat any more (they answer payment_required): only app.tools.payments
-    (after a verified payment, `payment` = {"order_id", "payment_id"}) and the demo accounts' sample orders call it.
-    tests/test_payments.py scans the source to keep it that way."""
+    (after a verified payment, `payment` = {"order_id", "payment_id"}), app.tools.wallet_pay (`wallet=True`, W4: the orders are
+    marked paid by the wallet and wallet_pay writes the matching ledger debit in the SAME transaction; the database refuses
+    a wallet order without one) and the demo accounts' sample orders call it. tests/test_payments.py scans the source to
+    keep it that way."""
+    assert not (payment and wallet), "an order is paid by a payment OR by the wallet, never both"
     answer, cart, current = confirmed_cart_gate(conn, user_id, cart_id)
     if answer is not None:
         return answer
     cid = cart["cart_id"]
     paid = (payment["order_id"], payment["payment_id"]) if payment else (None, None)
+    is_paid, method = bool(payment) or wallet, "wallet" if wallet else "card_upi"
 
     checkout_id = uuid.uuid4()
     d = current["delivery"]
@@ -159,10 +163,10 @@ def place_order(conn: Connection, user_id: uuid.UUID, cart_id: str, *, payment: 
         oid = conn.execute("""
             insert into public.orders (checkout_id, user_id, cart_id, branch_id, address_id, items_total, delivery_fee,
                                        taxes, grand_total, delivery_area_id, delivery_lat, delivery_lon,
-                                       payment_status, razorpay_order_id, razorpay_payment_id)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning order_id""",
+                                       payment_status, razorpay_order_id, razorpay_payment_id, payment_method)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning order_id""",
             (checkout_id, user_id, cid, b["branch_id"], d["address_id"], b["items_total"], b["delivery_fee"], b["taxes"],
-             b["total"], d["area_id"], d["lat"], d["lon"], "paid" if payment else "pending", *paid)).fetchone()["order_id"]
+             b["total"], d["area_id"], d["lat"], d["lon"], "paid" if is_paid else "pending", *paid, method)).fetchone()["order_id"]
         with conn.cursor() as cur:
             cur.executemany("""insert into public.order_items (order_id, item_id, dish_name, unit_price, qty, is_veg)
                                values (%s, %s, %s, %s, %s, %s)""",
@@ -171,7 +175,7 @@ def place_order(conn: Connection, user_id: uuid.UUID, cart_id: str, *, payment: 
         orders.append(oid)
     conn.execute("update public.carts set status = 'ordered' where cart_id = %s", (cid,))
     return {"status": "ok", **_checkout(conn, user_id, checkout_id),
-            "message": "Order placed" + (" and paid (test payment)" if payment else "; payment is pending") +
+            "message": "Order placed" + (" and paid from the test wallet" if wallet else " and paid (test payment)" if payment else "; payment is pending") +
                        ". Share the order numbers (DW…) and totals exactly as given; do not invent an ETA."}
 
 
