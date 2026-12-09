@@ -346,23 +346,56 @@ def test_the_limit_is_per_user(db, users):
     assert topups.start_topup(db, users["priya"], 600)["status"] == "ok"
 
 
-TODAY_START = "(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')"
+# The Indian day, tested with FIXED instants (the code takes the moment as a parameter), so a day-boundary bug is caught at any hour
+# the suite runs. 2026-03-10 18:30 UTC is exactly midnight starting 2026-03-11 in India.
+# EARLY: 01:30 IST on 11 March (the UTC date is still 10 March).  LATE: 15:30 IST on 11 March (UTC 10:00 on the 11th).
+EARLY = "2026-03-10 20:00:00+00"
+LATE = "2026-03-11 10:00:00+00"
+IST_MIDNIGHT = "2026-03-10 18:30:00+00"
 
 
-def test_top_ups_from_before_midnight_in_india_do_not_count_today(db, user):
-    for amount in (100, 200, 300, 400, 500):
-        start(db, user, amount)
-    db.execute(f"update public.wallet_topups set created_at = {TODAY_START} - interval '1 minute' where user_id = %s", (user,))
-    assert topups.start_topup(db, user, 600)["status"] == "ok"
-    assert topups.wallet_status(db, user)["topups_left_today"] == 4
+def started_at(db, user, stamp, amounts=(100, 200, 300, 400, 500), now=None):
+    for amount in amounts:
+        assert topups.start_topup(db, user, amount, now=now or stamp)["status"] == "ok"
+    db.execute("update public.wallet_topups set created_at = %s::timestamptz where user_id = %s", (stamp, user))
 
 
-def test_top_ups_from_the_first_moment_of_the_indian_day_count_today(db, user):
-    for amount in (100, 200, 300, 400, 500):
-        start(db, user, amount)
-    db.execute(f"update public.wallet_topups set created_at = {TODAY_START} where user_id = %s", (user,))
-    assert topups.start_topup(db, user, 600)["status"] == "topup_limit"
-    assert topups.wallet_status(db, user)["topups_left_today"] == 0
+def test_the_new_top_up_is_stamped_with_the_given_moment(db, user):
+    res = topups.start_topup(db, user, 400, now=EARLY)
+    assert res["status"] == "ok"
+    assert str(db.execute("select created_at from public.wallet_topups where user_id = %s", (user,)).fetchone()["created_at"]) .startswith("2026-03-10 20:00:00")
+
+
+def test_one_minute_before_Indian_midnight_is_yesterday(db, user):
+    """18:29 UTC on 10 March is 23:59 IST on the 10th: not today at 01:30 IST on the 11th. (A UTC-day bug counts it, the UTC date is the 10th.)"""
+    started_at(db, user, "2026-03-10 18:29:00+00", now=EARLY)
+    assert topups.wallet_status(db, user, now=EARLY)["topups_left_today"] == 5
+    assert topups.start_topup(db, user, 600, now=EARLY)["status"] == "ok"
+
+
+def test_the_first_moment_of_the_Indian_day_is_today(db, user):
+    started_at(db, user, IST_MIDNIGHT, now=EARLY)
+    assert topups.wallet_status(db, user, now=EARLY)["topups_left_today"] == 0
+    assert topups.start_topup(db, user, 600, now=EARLY)["status"] == "topup_limit"
+
+
+def test_the_evening_before_in_UTC_terms_is_still_today_in_India(db, user):
+    """19:00 UTC on 10 March is 00:30 IST on the 11th, TODAY at 15:30 IST. (A UTC-day bug, whose day began at 00:00 UTC on the 11th, calls it yesterday.)"""
+    started_at(db, user, "2026-03-10 19:00:00+00", now=LATE)
+    assert topups.wallet_status(db, user, now=LATE)["topups_left_today"] == 0
+    assert topups.start_topup(db, user, 600, now=LATE)["status"] == "topup_limit"
+
+
+def test_the_next_Indian_day_starts_fresh(db, user):
+    started_at(db, user, "2026-03-10 19:00:00+00", now=LATE)
+    assert topups.start_topup(db, user, 600, now="2026-03-11 18:30:00+00")["status"] == "ok"        # 00:00 IST on the 12th
+
+
+def test_reuse_and_expiry_follow_the_given_moment_not_the_real_clock(db, user):
+    first = topups.start_topup(db, user, 400, now=EARLY)
+    assert topups.start_topup(db, user, 400, now="2026-03-10 20:29:00+00")["reused"] is True               # 29 minutes later
+    again = topups.start_topup(db, user, 400, now="2026-03-10 20:31:00+00")                                # 31 minutes later
+    assert again["reused"] is False and again["razorpay_order_id"] != first["razorpay_order_id"]
 
 
 def test_wallet_status_shows_the_allowance_and_the_balance(db, user):

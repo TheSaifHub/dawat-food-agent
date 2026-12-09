@@ -39,24 +39,30 @@ NOT_FOUND = {"status": "not_found", "message": "No such top-up for this user."}
 SIM_FAILED = {"status": "payment_failed",
               "message": "The test payment failed. Nothing was charged and nothing was added to the wallet; you can try again."}
 
-# "today" is the Indian calendar day, because that is the user's day (Saif approved 5 a day on 2026-12-07)
-_TODAY = "date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'"
+# "today" is the Indian calendar day, because that is the user's day (Saif approved 5 a day on 2026-12-07, and the Indian day on
+# 2026-12-09). The moment it is "today" at is ONE value, `ref`, passed in: the database's now() in real use, a fixed instant in
+# the tests, so the day logic is tested at any hour (a UTC-day bug is caught whatever time the tests run).
+_TODAY = "date_trunc('day', %s::timestamptz at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'"
 
 
-def _started_today(conn: Connection, user_id: uuid.UUID) -> int:
+def _ref(conn: Connection, now) -> object:
+    return conn.execute("select coalesce(%s::timestamptz, now()) as t", (now,)).fetchone()["t"]
+
+
+def _started_today(conn: Connection, user_id: uuid.UUID, ref) -> int:
     return conn.execute(f"select count(*)::int as n from public.wallet_topups where user_id = %s and created_at >= {_TODAY}",
-                        (user_id,)).fetchone()["n"]
+                        (user_id, ref)).fetchone()["n"]
 
 
-def wallet_status(conn: Connection, user_id: uuid.UUID, limit: int = 20) -> dict:
-    """GET /wallet: the ledger view plus the top-up allowance. Read only."""
+def wallet_status(conn: Connection, user_id: uuid.UUID, limit: int = 20, *, now=None) -> dict:
+    """GET /wallet: the ledger view plus the top-up allowance. Read only. `now` is for tests (a fixed instant)."""
     view = wallet.get_wallet(conn, user_id, limit)
-    left = max(0, wallet.TOPUPS_PER_DAY - _started_today(conn, user_id))
+    left = max(0, wallet.TOPUPS_PER_DAY - _started_today(conn, user_id, _ref(conn, now)))
     return {**view, "topups_left_today": left, "topups_per_day": wallet.TOPUPS_PER_DAY}
 
 
-def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=None) -> dict:
-    """Open (or reopen) a top-up for exactly `amount` rupees. `create_order` is replaceable for tests."""
+def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=None, now=None) -> dict:
+    """Open (or reopen) a top-up for exactly `amount` rupees. `create_order` and `now` (a fixed instant) are for tests."""
     if not wallet._whole(amount) or not wallet.MIN_TOPUP <= amount <= wallet.MAX_TOPUP:
         return wallet._invalid(f"A top-up is between ₹{wallet.MIN_TOPUP} and ₹{wallet.MAX_TOPUP}.")
     try:
@@ -64,10 +70,11 @@ def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=No
     except gateway.PaymentsNotConfigured:
         return dict(NOT_CONFIGURED)
     wallet._lock(conn, user_id)                                        # two parallel starts wait here
+    ref = _ref(conn, now)
     live = conn.execute(f"""select topup_id, razorpay_order_id from public.wallet_topups
                             where user_id = %s and status = 'created' and amount = %s
-                              and created_at > now() - interval '{ATTEMPT_TTL_MINUTES} minutes'
-                            order by created_at desc limit 1""", (user_id, amount)).fetchone()
+                              and created_at > %s::timestamptz - interval '{ATTEMPT_TTL_MINUTES} minutes'
+                            order by created_at desc limit 1""", (user_id, amount, ref)).fetchone()
     if live is not None:                                               # opening the same top-up twice is harmless and not a new one
         return _answer(key, live["razorpay_order_id"], amount, live["topup_id"], reused=True)
     now = wallet.balance(conn, user_id)
@@ -75,7 +82,7 @@ def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=No
         return {"status": "wallet_limit", "balance": now, "max_balance": wallet.MAX_BALANCE,
                 "message": f"The test wallet holds at most ₹{wallet.MAX_BALANCE}. It has ₹{now}, so ₹{amount} more does not fit. "
                            "Nothing was charged."}
-    if _started_today(conn, user_id) >= wallet.TOPUPS_PER_DAY:
+    if _started_today(conn, user_id, ref) >= wallet.TOPUPS_PER_DAY:
         return {"status": "topup_limit", "per_day": wallet.TOPUPS_PER_DAY,
                 "message": f"You can add money to the test wallet {wallet.TOPUPS_PER_DAY} times a day. Try again tomorrow."}
     conn.execute("update public.wallet_topups set status = 'expired' where user_id = %s and status = 'created'", (user_id,))
@@ -87,8 +94,8 @@ def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=No
     except gateway.RazorpayError as e:
         log.warning("top-up order creation failed: %s", e)
         return dict(UNAVAILABLE)
-    conn.execute("insert into public.wallet_topups (topup_id, user_id, razorpay_order_id, amount) values (%s, %s, %s, %s)",
-                 (topup_id, user_id, made["razorpay_order_id"], amount))
+    conn.execute("insert into public.wallet_topups (topup_id, user_id, razorpay_order_id, amount, created_at) values (%s, %s, %s, %s, %s)",
+                 (topup_id, user_id, made["razorpay_order_id"], amount, ref))
     return _answer(key, made["razorpay_order_id"], amount, topup_id, reused=False)
 
 

@@ -299,20 +299,28 @@ def test_parallel_cancels_of_one_order_refund_once(owner):
         assert order_state(oid) == ("cancelled", "refunded", 1) and check(owner)[0] == before + total and check(owner)[1] == []
 
 
+CLOCK_RACE_OFFSETS = (0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6)        # seconds BEFORE the 135 s boundary the order is aged to
+CLOCK_RACE_REPEATS = 3
+
+
 def test_a_cancel_racing_the_clock_ends_in_exactly_one_consistent_state(owner):
-    """The order turns Preparing at 135 s. Cancelling at the boundary while the clock runs either cancels AND refunds, or
-    neither: never a refunded order that kept moving, never a cancelled order without its refund."""
-    outcomes = set()
-    for _ in range(ROUNDS * 2):
-        oid, total = make_paid_order(owner, age_s=tracking.CANCEL_BEFORE_S - 0.15)
+    """The order turns Preparing at 135 s. Cancelling a hair before the boundary while the clock runs either cancels AND refunds
+    (the cancel got the order lock first), or is too late and refunds nothing (the clock's Preparing was written first). Never a
+    refunded order that kept moving, never a cancelled order without its refund. The order is aged to several offsets just under
+    the boundary and the outcomes are COUNTED: the test fails if only one of them ever happens, because then it is not a race."""
+    outcomes = {"cancelled": 0, "too_late": 0}
+    for delta in CLOCK_RACE_OFFSETS * CLOCK_RACE_REPEATS:
+        oid, total = make_paid_order(owner, age_s=tracking.CANCEL_BEFORE_S - delta)
         before = check(owner)[0]
         res = race([lambda conn: cancel.cancel_order(conn, owner, oid), lambda conn: tracking.advance(conn, owner, oid)])
         status, payment, refunds = order_state(oid)
         cancelled = status == "cancelled"
         assert (payment, refunds) == (("refunded", 1) if cancelled else ("paid", 0)), (status, payment, refunds, res[0])
+        assert res[0]["status"] == ("ok" if cancelled else "not_cancellable"), res[0]
         assert check(owner)[0] == before + (total if cancelled else 0) and check(owner)[1] == []
-        outcomes.add(cancelled)
-    assert outcomes <= {True, False}
+        outcomes["cancelled" if cancelled else "too_late"] += 1
+    print(f"cancel vs clock race outcomes: {outcomes}")
+    assert outcomes["cancelled"] > 0 and outcomes["too_late"] > 0, outcomes
 
 
 def test_a_cancel_of_someone_elses_order_does_nothing_even_in_a_race(two_owners):
