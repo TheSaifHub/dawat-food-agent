@@ -72,7 +72,8 @@ export type Reply = {
   card: Card | null;
   card_text?: string | null;
   plans: PlanOption[] | null;
-  payment?: { cart_id: string; quote_id: string; grand_total: number } | null;
+  /** `wallet` is the server's view of the test wallet for this total (built by code, never by the model); only shown, never used to pay from the chat. */
+  payment?: { cart_id: string; quote_id: string; grand_total: number; wallet?: { balance: number; covers: boolean; shortfall: number } | null } | null;
   /** How many of today's Dawat AI messages this user has left (the server's number, never counted in the app). */
   remaining?: number;
   allowed?: number;

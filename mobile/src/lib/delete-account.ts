@@ -9,6 +9,7 @@ export const DELETED_LIST = [
   'Your profile: name, and the email or phone number you signed in with',
   'Your cart',
   'Your orders and their payment records',
+  'Your test wallet and its history (test money only)',
   'Your Dawat AI chats and messages',
   'Your saved preferences and addresses',
   'Your sign-in itself',

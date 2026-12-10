@@ -10,9 +10,11 @@ import { Loading } from '@/components/LoadState';
 import { VegMark } from '@/components/MenuParts';
 import { BillRow, Card, rupees } from '@/components/BillParts';
 import { TrackingMap } from '@/components/TrackingMap';
+import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
+import { WALLET_LABEL, canCancel, cancelOrder, type CancelResult } from '@/lib/wallet';
 import { STEPS, nextPollDelayMs, reachedAt, type Track } from '@/lib/orders';
-import { MIN_TARGET, colors } from '@/theme/tokens';
+import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 const RETRY_MS = 10_000;
 
@@ -25,6 +27,11 @@ export default function OrderTracking() {
   const [problem, setProblem] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const loaded = useRef(false);
+  const [reloadN, setReloadN] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [result, setResult] = useState<CancelResult | null>(null);
+  const cancelInFlight = useRef(false);
 
   // Polls while the screen is in view and stops when it is not (and when the order is delivered or not simulated).
   useFocusEffect(
@@ -52,8 +59,24 @@ export default function OrderTracking() {
         live = false;
         if (timer) clearTimeout(timer);
       };
-    }, [orderNo, request]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- reloadN is a counter: bumping it re-reads the order after a cancel
+    }, [orderNo, request, reloadN]),
   );
+
+  // The user confirmed. No body is sent (the refund is the order's own total, worked out by the server); the answer's numbers are shown
+  // as they come, and the order is read again so the status on screen is the server's.
+  async function doCancel() {
+    if (!order || cancelInFlight.current) return;
+    cancelInFlight.current = true;
+    setCancelling(true);
+    const r = await cancelOrder(request, order.order_id);
+    cancelInFlight.current = false;
+    setCancelling(false);
+    setConfirming(false);
+    setResult(r);
+    haptic(r.kind === 'cancelled' ? 'success' : 'failure');
+    setReloadN((n) => n + 1);
+  }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const header = (
@@ -87,6 +110,7 @@ export default function OrderTracking() {
   }
 
   const cancelled = order.order_status === 'cancelled';
+  const cancellable = canCancel(order);
   const current = STEPS.findIndex((s) => s.status === order.order_status);
   return (
     <Screen>
@@ -101,6 +125,42 @@ export default function OrderTracking() {
           {order.simulated_tracking ? 'Demo: progress is simulated.' : 'Progress is not simulated for this order.'}
         </AppText>
       </Tile>
+
+      {result?.kind === 'cancelled' ? (
+        <Tile
+          fill="sage"
+          title="Order cancelled"
+          subtitle={result.repeat ? 'This order was already cancelled. Nothing more was changed.' : `${rupees(result.refund)} was added to your test wallet, which now has ${rupees(result.balance)}. Test money: no real money moved.`}
+        />
+      ) : null}
+      {result && result.kind !== 'cancelled' ? (
+        <View style={{ backgroundColor: colors.coralTint, borderRadius: radii.sm, padding: 12 }} accessibilityLiveRegion="polite">
+          <AppText weight={600}>{result.message}</AppText>
+        </View>
+      ) : null}
+      {cancelled && !result ? (
+        <Card>
+          <AppText weight={700}>This order was cancelled.</AppText>
+          {order.payment_status === 'refunded' ? <AppText>{`${rupees(order.total)} went back to your test wallet. ${WALLET_LABEL}`}</AppText> : null}
+        </Card>
+      ) : null}
+      {cancellable && !confirming ? (
+        <Card>
+          <AppText weight={700}>Changed your mind?</AppText>
+          <AppText variant="caption" color={colors.muted}>
+            {`You can cancel until the restaurant starts preparing. The ${rupees(order.total)} you paid goes back to your test wallet. ${WALLET_LABEL}`}
+          </AppText>
+          <Button label="Cancel this order" accessibilityLabel={`Cancel order ${order.order_number}`} variant="secondary" onPress={() => { setResult(null); setConfirming(true); }} />
+        </Card>
+      ) : null}
+      {cancellable && confirming ? (
+        <Card>
+          <AppText weight={800}>{`Cancel order ${order.order_number}?`}</AppText>
+          <AppText>{`${rupees(order.total)} will be added to your test wallet. This cannot be undone. ${WALLET_LABEL}`}</AppText>
+          <Button label="Yes, cancel order" loading={cancelling} disabled={cancelling} onPress={() => void doCancel()} />
+          <Button label="Keep my order" variant="secondary" disabled={cancelling} onPress={() => setConfirming(false)} />
+        </Card>
+      ) : null}
 
       <Card>
         <AppText weight={800} variant="title">Progress</AppText>
@@ -119,7 +179,7 @@ export default function OrderTracking() {
         })}
       </Card>
 
-      <TrackingMap from={order.route.from} to={order.route.to} rider={order.rider ? { lat: order.rider.lat, lon: order.rider.lon } : null} />
+      {cancelled ? null : <TrackingMap from={order.route.from} to={order.route.to} rider={order.rider ? { lat: order.rider.lat, lon: order.rider.lon } : null} />}
 
       <Card>
         <AppText weight={800} variant="title">Your order</AppText>

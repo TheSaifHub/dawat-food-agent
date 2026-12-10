@@ -19,6 +19,10 @@ describe('what it says', () => {
     const s = section('What Dawat stores about you').toLowerCase();
     for (const w of ['name', 'email', 'phone', 'orders', 'chats', 'cart', 'preferences', 'addresses']) expect(s).toContain(w);
   });
+  test('it names the test wallet: its balance and history of top-ups, payments and refunds', () => {
+    const s = section('What Dawat stores about you').toLowerCase();
+    for (const w of ['test wallet', 'balance', 'history', 'top-ups', 'payments', 'refunds']) expect(s).toContain(w);
+  });
   test('it says why, and that chat text goes to an AI service', () => {
     const s = section('Why');
     expect(s).toMatch(/only to run the app/i);
@@ -31,6 +35,11 @@ describe('what it says', () => {
     for (const w of ['menus', 'prices', 'orders', 'payments', 'tracking', 'simulated', 'no real money']) expect(s).toContain(w);
     expect(s).toContain('openstreetmap');
   });
+  test('it says the wallet is test money only and cannot be paid out or turned into real money', () => {
+    const s = section('This is a demo');
+    expect(s).toMatch(/test wallet holds test money only/i);
+    expect(s).toMatch(/cannot be paid out or turned into real money/i);
+  });
   test('it tells people not to type real card details into the chat', () => {
     expect(section('This is a demo')).toMatch(/do not type real card details/i);
   });
@@ -39,8 +48,8 @@ describe('what it says', () => {
     expect(s).toContain('Profile');
     expect(s).toContain('Delete my account');
     expect(s).toContain(CONFIRM_WORD);
-    for (const w of ['profile', 'cart', 'orders', 'payment records', 'chats', 'preferences', 'addresses', 'sign-in']) expect(s.toLowerCase()).toContain(w);
-    expect(DELETED_LIST.length).toBeGreaterThanOrEqual(6);
+    for (const w of ['profile', 'cart', 'orders', 'payment records', 'test wallet', 'chats', 'preferences', 'addresses', 'sign-in']) expect(s.toLowerCase()).toContain(w);
+    expect(DELETED_LIST.length).toBeGreaterThanOrEqual(7);
   });
   test('it promises nothing the app cannot keep: no "encrypted", "secure", "anonymous", "never shared", "GDPR"', () => {
     for (const w of [/encrypt/i, /\bsecure\b/i, /anonym/i, /never (be )?shared/i, /gdpr/i, /guarantee/i]) expect(all).not.toMatch(w);

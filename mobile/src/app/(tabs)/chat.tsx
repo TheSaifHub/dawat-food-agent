@@ -95,7 +95,7 @@ function ChatScreen() {
                 <Bubble m={m} />
                 {m.card ? <CardView card={m.card} cardText={m.cardText} active={active} onAnswer={submit} /> : null}
                 {m.plans && m.plans.length > 0 ? <PlanOptions plans={m.plans} active={active} onPick={(label) => submit(`Go with ${label}`)} /> : null}
-                {m.payment ? <PaymentNote total={m.payment.grand_total} onPay={() => router.push('/payment')} /> : null}
+                {m.payment ? <PaymentNote total={m.payment.grand_total} wallet={m.payment.wallet} onPay={() => router.push('/payment')} /> : null}
                 <StepsSummary steps={m.steps} />
               </FadeIn>
             );

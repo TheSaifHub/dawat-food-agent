@@ -720,6 +720,18 @@ describe('cards: the answer is a plain "Yes" or "No" in the chat, nothing else',
     expect(chatCalls).toHaveLength(1); // and it sent no chat message either
   });
 
+  test('a payment reply with the server\'s wallet numbers shows them in the note; the chat still pays nothing and calls no wallet route', async () => {
+    await open();
+    happyTurn(REPLY({ text: 'Confirmed.', payment: { cart_id: 'c1', quote_id: 'q1', grand_total: 314, wallet: { balance: 200, covers: false, shortfall: 130 } } }));
+    await typeAndSend('yes');
+    expect(await screen.findByText(/Your test wallet has ₹200, which is ₹130 short\./)).toBeTruthy();
+    expect(screen.getByText(/Test wallet\. No real money\./)).toBeTruthy();
+    const before = calls.length;
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay ₹314' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/payment');
+    expect(calls.slice(before).filter((c) => /\/payments|\/wallet|\/orders|\/cart\/confirm/.test(c.path))).toHaveLength(0);
+  });
+
   test('the thinking panel shows while a turn runs, says Waking up on a cold start, and folds into a summary after', async () => {
     await open();
     let s!: Stream;

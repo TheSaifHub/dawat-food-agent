@@ -185,6 +185,7 @@ describe("the rules (pure)", () => {
       "cart",
       "orders",
       "payment",
+      "wallet",
       "chat",
       "preferences",
       "addresses",

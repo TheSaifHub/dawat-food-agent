@@ -66,7 +66,7 @@ export function orderGroups(h: History | null | undefined): CheckoutGroup[] {
     }));
 }
 
-/** The words for the six statuses the app shows. Anything else is not guessed at. */
+/** The words for the statuses the app shows (the six steps, and Cancelled since the test wallet's cancel, W5). Anything else is not guessed at. */
 const STATUS_WORDS: Record<string, string> = {
   placed: 'Placed',
   confirmed: 'Confirmed',
@@ -74,6 +74,7 @@ const STATUS_WORDS: Record<string, string> = {
   picked_up: 'Picked up',
   on_the_way: 'On the way',
   delivered: 'Delivered',
+  cancelled: 'Cancelled',
 };
 export const statusLabel = (s: string): string => STATUS_WORDS[s] ?? 'Status unavailable';
 

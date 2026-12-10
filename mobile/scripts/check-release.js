@@ -12,9 +12,14 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
   // R1 (Session 38): the email login's local fake and its labels. Only the REAL email login may be in a release build.
   'Local demo', 'no email is sent', 'email/verify', 'email/start',
   // Session 39: Google sign-in is not built (R4), so its non-working button must not ship.
-  'Continue with Google', "Google sign-in isn't set up yet"];
+  'Continue with Google', "Google sign-in isn't set up yet",
+  // W6 (2026-12-10): no payment-gateway key or secret may ever be inside the app. The gateway's public key id reaches the phone
+  // only in a server answer; a key in the bundle would be readable by anyone.
+  'rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY'];
 // ...and the real email-code login MUST be there (it talks to Supabase Auth), so a release can never quietly lose it.
-const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email'];
+const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email',
+  // W6: the test wallet is part of the release: its routes and its "test money" label must be in the bundle.
+  '/wallet/topup/start', '/wallet/topup/verify', '/payments/wallet', 'Test wallet. No real money.'];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
 
 const r = spawnSync('npx', ['expo', 'export', '--platform', 'android', '--output-dir', out], {
@@ -55,7 +60,7 @@ if (hits.length) {
   process.exit(1);
 }
 if (missing.length) {
-  console.error('THE REAL EMAIL LOGIN IS MISSING FROM THE RELEASE BUNDLE (not found: ' + missing.join(', ') + ')');
+  console.error('SOMETHING THE RELEASE MUST CONTAIN IS MISSING FROM THE BUNDLE (the real email login or the test wallet; not found: ' + missing.join(', ') + ')');
   process.exit(1);
 }
-console.log('OK: no dev-login code in the release bundle, and the real email login is there.');
+console.log('OK: no dev-login code and no gateway key in the release bundle; the real email login and the test wallet are there.');

@@ -9,6 +9,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     lines: [
       'Your name, and the email address or phone number you sign in with.',
       'Your cart, your orders and their (simulated) payment records.',
+      'Your test wallet: its balance and its history of test top-ups, payments and refunds.',
       'Your chats with Dawat AI, and how many messages you have sent today.',
       'Preferences and addresses you save.',
     ],
@@ -25,6 +26,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'This is a demo',
     lines: [
       'Menus, prices, orders, payments and delivery tracking are all simulated. No real money moves and no food is delivered.',
+      'The test wallet holds test money only. It cannot be paid out or turned into real money.',
       'Restaurant names and locations come from OpenStreetMap contributors. Dawat is not connected to any restaurant.',
       'Please do not type real card details, passwords or other private information into the chat.',
     ],
@@ -33,7 +35,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'Deleting your data',
     lines: [
       'Go to Profile, then Delete my account. You type DELETE to confirm.',
-      'This permanently removes your profile, cart, orders, payment records, chats, preferences, addresses and your sign-in. It cannot be undone.',
+      'This permanently removes your profile, cart, orders, payment records, test wallet, chats, preferences, addresses and your sign-in. It cannot be undone.',
     ],
   },
 ];

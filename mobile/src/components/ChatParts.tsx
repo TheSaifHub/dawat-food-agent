@@ -13,6 +13,7 @@ import { billGroups, type BillGroup } from '@/lib/cardbills';
 import { haptic } from '@/lib/haptics';
 import { parseMarkdown, plainMarkdown } from '@/lib/markdown';
 import type { ChatMessage } from '@/lib/chat-context';
+import { WALLET_LABEL } from '@/lib/wallet';
 
 /** The words a card button sends. Exactly these two, whatever the label says. */
 export const YES = 'Yes';
@@ -315,11 +316,19 @@ export function PlanOptions({ plans, active, onPick }: { plans: PlanOption[]; ac
 }
 
 /** The reply said the user's yes needs payment. The button only opens the payment screen: the app pays nothing from here. */
-export function PaymentNote({ total, onPay }: { total: number; onPay: () => void }) {
+export function PaymentNote({ total, onPay, wallet }: { total: number; onPay: () => void; wallet?: { balance: number; covers: boolean; shortfall: number } | null }) {
   return (
     <View style={{ alignSelf: 'stretch', backgroundColor: colors.sage, borderRadius: radii.md, padding: 14, gap: 8 }}>
       <AppText weight={800}>Confirmed: {rupees(total)}</AppText>
       <AppText>Next: pay with a test payment. No real money moves, and nothing is ordered until you pay.</AppText>
+      {wallet ? (
+        <AppText accessibilityLabel={`${WALLET_LABEL} The test wallet has ${rupees(wallet.balance)}.`}>
+          {wallet.covers
+            ? `Your test wallet has ${rupees(wallet.balance)}, enough for this order. You choose how to pay on the next screen.`
+            : `Your test wallet has ${rupees(wallet.balance)}, which is ${rupees(wallet.shortfall)} short. On the next screen you can add money or pay by card or UPI.`}{' '}
+          {WALLET_LABEL}
+        </AppText>
+      ) : null}
       <Button label={`Pay ${rupees(total)}`} onPress={onPay} />
     </View>
   );

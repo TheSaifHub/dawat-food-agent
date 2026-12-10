@@ -1178,3 +1178,33 @@ That deleting a user with a wallet was impossible in the production order (data 
 
 **Q: How do you know a "planted bug that survived" is equivalent and not a test gap?**
 Reason about the code path and try to make the difference observable. Reading the order count from the carts delete survived only because a test account had 3 orders and 3 carts, so the account was changed to 4 orders and 3 carts and the mutant was caught. Replacing a strict count lookup with `.get(..., 0)` stays equivalent because the foreign keys already refuse the carts delete first, and that reason is recorded next to the mutant.
+
+
+## Session 44 (2026-12-10) - wallet in the app, checkup, Razorpay plan
+
+**Q: A user's wallet history shows +530 with no payment of 530. Is the refund wrong, and how did you decide?**
+No. I joined every ledger row to its order and to the payment attempt. The +530 was the refund of an order paid by card/UPI and then cancelled: card payments never touch the wallet, so there is no matching debit, and refunds always go to the wallet by design. I confirmed three things in the database: the refund equals the order's own total and the attempt amount, each order has exactly one refund (also enforced by a unique index), and the ledger sums to the balance. The real defect was the history not showing the order number, which is why the Razorpay plan adds it.
+
+**Q: Why does the app never compute a balance, refund or shortfall?**
+Money numbers are the server's, so the app has nothing to get wrong or fake: it shows the balance, refund, shortfall and "now has" figures from the reply. The one exception is choosing which fixed top-up amounts to offer (a room check), documented and pinned by a test, and the server checks the real limit again.
+
+**Q: Your Profile crashed on an "ok" answer. What does that teach about trusting responses?**
+A status of ok does not mean the body has the fields the screen needs. A shared shape check (`isWalletView`) now decides: a malformed answer becomes an error with Try again, never a crash and never a made-up zero balance. The full suite found it because an unrelated test double returned an empty body.
+
+**Q: How do you test a long, real-time flow such as "status moves on the clock" and "cancel refused once Preparing"?**
+Run it on the real clock over real HTTP and poll: Placed at 0 s, Confirmed first seen at 63.6 s, Preparing at 136.3 s against a 60 s / 135 s schedule, then assert the cancel is refused with no refund and no balance change. Meanwhile the script runs the other checks (top-up limits, card order) so the wait is not wasted.
+
+**Q: How do you prove a deleted account leaves nothing behind?**
+Query every table that has a `user_id` column plus `users` and `auth.users` by user id and by email, and expect an empty result; also check the old token is refused and that logging in again gives an empty account. Cleanup of the test accounts is proved the same way.
+
+**Q: How will real Razorpay checkout work in Expo Go and an APK without a native SDK?**
+Razorpay's `checkout.js` inside a WebView (already a dependency): the backend creates the order with the amount from our database and returns only the order id and public key; the page posts back the three values; the backend checks the HMAC and then fetches the payment from Razorpay and requires captured, our order id, the stored amount and INR before any money moves. Nothing the WebView sends is trusted, and the app never sends an amount.
+
+**Q: How do you make one gateway payment count only once, even across two features?**
+Per-table unique indexes already protect top-ups and cart payments separately, but the same payment id could be used once for each. A small claim table keyed by payment id closes that, with a per-user lock to serialise parallel verifies and a two-connection race test where exactly one wins.
+
+**Q: What if the app dies after the user paid?**
+A reconcile call when the wallet or payment screen opens asks Razorpay for captured payments on this user's open orders and runs the same fetch-and-verify, so money taken is applied exactly once; a webhook does the same in production and needs a public URL, so it is a deploy-time step.
+
+**Q: Why create the gateway order when the user taps Pay, not when the screen opens?**
+Opening the screen created an order and a `created` attempt even for wallet payments (orphans found in the dev database). With a real gateway that is a real order per screen visit. The screen only needs the cart total and wallet balance to render.

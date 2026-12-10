@@ -2,6 +2,11 @@ import subprocess, sys, pathlib
 SRC = pathlib.Path('.').resolve() / 'src'
 P = "lib/privacy.ts"
 M = [
+ ("wallet not listed as stored", P, "      'Your test wallet: its balance and its history of test top-ups, payments and refunds.',\n", ""),
+ ("wallet history not mentioned", P, "its balance and its history of test top-ups, payments and refunds.", "its balance."),
+ ("wallet money claim removed", P, "      'The test wallet holds test money only. It cannot be paid out or turned into real money.',\n", ""),
+ ("wallet claim softened", P, "It cannot be paid out or turned into real money.", "It is not much money."),
+ ("delete list forgets the wallet", P, "payment records, test wallet, chats", "payment records, chats"),
  ("email no longer mentioned", P, "the email address or phone number you sign in with", "the way you sign in"),
  ("phone no longer mentioned", P, "email address or phone number", "email address"),
  ("orders not mentioned", P, "Your cart, your orders and their (simulated) payment records.", "Your cart."),
@@ -14,7 +19,7 @@ M = [
  ("card-details warning removed", P, "      'Please do not type real card details, passwords or other private information into the chat.',\n", ""),
  ("delete instructions removed", P, "      'Go to Profile, then Delete my account. You type DELETE to confirm.',\n", ""),
  ("delete word wrong", P, "You type DELETE to confirm.", "You type YES to confirm."),
- ("delete list shortened", P, "profile, cart, orders, payment records, chats, preferences, addresses and your sign-in", "profile and cart"),
+ ("delete list shortened", P, "profile, cart, orders, payment records, test wallet, chats, preferences, addresses and your sign-in", "profile and cart"),
  ("overclaim: encrypted", P, "'We do not sell your data, show ads or run analytics.',", "'We do not sell your data, show ads or run analytics. Everything is encrypted.',"),
  ("overclaim: never shared", P, "'We do not sell your data, show ads or run analytics.',", "'We do not sell your data, show ads or run analytics. It is never shared.',"),
  ("a fifth section added", P, "export const PRIVACY_TITLE", "PRIVACY_SECTIONS_EXTRA; export const PRIVACY_TITLE"),

@@ -12,6 +12,7 @@ M = [
  ("the confirm word changed", L, "export const CONFIRM_WORD = 'DELETE';", "export const CONFIRM_WORD = 'delete';"),
  ("the body carries a user id", L, "export const deleteBody = () => ({ confirm: CONFIRM_WORD });", "export const deleteBody = () => ({ confirm: CONFIRM_WORD, user_id: 'u1' });"),
  ("the list forgets the orders", L, "  'Your orders and their payment records',\n", ""),
+ ("the list forgets the test wallet", L, "  'Your test wallet and its history (test money only)',\n", ""),
  ("the list forgets the chats", L, "  'Your Dawat AI chats and messages',\n", ""),
  ("the list forgets the sign-in", L, "  'Your sign-in itself',\n", ""),
  ("the list forgets preferences", L, "  'Your saved preferences and addresses',\n", ""),

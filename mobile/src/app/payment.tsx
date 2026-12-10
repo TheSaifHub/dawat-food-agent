@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { Chip } from '@/components/Chip';
+import { AddMoneySheet } from '@/components/AddMoneySheet';
+import { InstrumentPicker, firstOf } from '@/components/InstrumentPicker';
 import { Tile } from '@/components/Tile';
 import { Loading } from '@/components/LoadState';
 import { Card, TotalTile, rupees } from '@/components/BillParts';
@@ -13,9 +14,12 @@ import { useCart } from '@/lib/cart';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
 import { INSTRUMENTS, TEST_NOTICE, payAndVerify, startPayment, type Instrument, type Method, type PaidOrder, type Start } from '@/lib/payments';
+import { WALLET_LABEL, loadWallet, payFromWallet, type WalletView } from '@/lib/wallet';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
-type Stage = { s: 'loading' } | { s: 'blocked'; message: string } | { s: 'ready'; start: Start } | { s: 'paid'; orders: PaidOrder[]; total: number };
+type Stage = { s: 'loading' } | { s: 'blocked'; message: string } | { s: 'ready'; start: Start } | { s: 'paid'; orders: PaidOrder[]; total: number; via: 'card' | 'wallet'; balance: number | null };
+/** The test wallet beside the card: loading, readable, or not reachable (the card path never depends on it). */
+type WalletState = { s: 'loading' } | { s: 'ok'; wallet: WalletView } | { s: 'unavailable' };
 
 /**
  * The simulated checkout sheet. The amount is the one the server returned when the payment was opened; this screen
@@ -29,9 +33,12 @@ export default function PaymentScreen() {
   const [fresh, setFresh] = useState(false);
   const [method, setMethod] = useState<Method>('card');
   const [picked, setPicked] = useState<Instrument>(INSTRUMENTS[0]);
-  const [busy, setBusy] = useState<'success' | 'failure' | null>(null);
+  const [busy, setBusy] = useState<'success' | 'failure' | 'wallet' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [refund, setRefund] = useState(false);
+  const [wallet, setWallet] = useState<WalletState>({ s: 'loading' });
+  const [adding, setAdding] = useState(false);
+  const [suggested, setSuggested] = useState<number | null>(null);
   const inFlight = useRef(false);
   const started = useRef(false);
 
@@ -51,6 +58,15 @@ export default function PaymentScreen() {
     }
     void startPayment(request, cart.cart_id).then((r) => setStage(r.ok ? { s: 'ready', start: r.start } : { s: 'blocked', message: r.message }));
   }, [fresh, loading, cart, request]);
+
+  const readWallet = async () => {
+    const w = await loadWallet(request, 1);
+    setWallet(w.ok ? { s: 'ok', wallet: w.wallet } : { s: 'unavailable' });
+  };
+  useEffect(() => {
+    void loadWallet(request, 1).then((w) => setWallet(w.ok ? { s: 'ok', wallet: w.wallet } : { s: 'unavailable' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on open
+  }, []);
 
   const toCart = () => router.replace('/cart');
   // Once paid, the checkout screens (cart review, payment) are finished: every way out pops them off the stack, so Back
@@ -74,12 +90,37 @@ export default function PaymentScreen() {
     setBusy(null);
     haptic(r.kind === 'paid' ? 'success' : 'failure');
     if (r.kind === 'paid') {
-      setStage({ s: 'paid', orders: r.orders, total: r.grandTotal });
+      setStage({ s: 'paid', orders: r.orders, total: r.grandTotal, via: 'card', balance: null });
       void refresh(); // the server emptied the cart
     } else {
       setMessage(r.message);
       setRefund(r.kind === 'refund');
     }
+  }
+
+  // The user tapped "Pay from test wallet". The body is the cart id and the confirmed quote id, never an amount; whether the
+  // wallet covers it is decided by the server (what is shown here is only what the server last said).
+  async function payWallet() {
+    if (stage.s !== 'ready' || inFlight.current) return; // one payment request at a time
+    inFlight.current = true;
+    setBusy('wallet');
+    setMessage(null);
+    setRefund(false);
+    const r = await payFromWallet(request, stage.start.cart_id, stage.start.quote_id);
+    inFlight.current = false;
+    setBusy(null);
+    haptic(r.kind === 'paid' ? 'success' : 'failure');
+    if (r.kind === 'paid') {
+      setStage({ s: 'paid', orders: r.orders, total: r.grandTotal, via: 'wallet', balance: Number.isFinite(r.balance) ? r.balance : null });
+      void refresh();
+      return;
+    }
+    setMessage(r.message);
+    if (r.kind === 'short') {
+      setSuggested(r.suggested);
+      void readWallet();
+    }
+    setRefund(r.kind === 'changed'); // "Back to cart"
   }
 
   const header = (
@@ -121,7 +162,15 @@ export default function PaymentScreen() {
       <Screen>
         {header}
         {notice}
-        <Tile fill="sage" title={`Paid: ${rupees(stage.total)}`} subtitle="Your order is placed. This was a test payment and no real money moved.">
+        <Tile
+          fill="sage"
+          title={`Paid: ${rupees(stage.total)}`}
+          subtitle={
+            stage.via === 'wallet'
+              ? `Your order is placed. Paid from the test wallet${stage.balance !== null ? `, which now has ${rupees(stage.balance)}` : ''}. Test money: no real money moved.`
+              : 'Your order is placed. This was a test payment and no real money moved.'
+          }
+        >
           {stage.orders.map((o) => (
             <View key={o.order_id} style={{ gap: 6, marginTop: 6 }}>
               <AppText weight={700}>
@@ -136,39 +185,42 @@ export default function PaymentScreen() {
     );
   }
 
-  const list = INSTRUMENTS.filter((i) => i.method === method);
   return (
     <Screen>
       {header}
       {notice}
       <TotalTile total={stage.start.amount_rupees} label="Amount to pay" />
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Chip label="Card" selected={method === 'card'} onPress={() => { setMethod('card'); setPicked(INSTRUMENTS.find((i) => i.method === 'card')!); }} />
-        <Chip label="UPI" selected={method === 'upi'} onPress={() => { setMethod('upi'); setPicked(INSTRUMENTS.find((i) => i.method === 'upi')!); }} />
-      </View>
-      <Card>
-        <AppText weight={700}>Choose a test {method === 'card' ? 'card' : 'UPI id'}</AppText>
-        {list.map((i) => (
-          <Pressable
-            key={i.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: picked.id === i.id }}
-            accessibilityLabel={`${i.label}, ${i.hint}`}
-            onPress={() => setPicked(i)}
-            style={{ minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: 10 }}
-          >
-            <Ionicons name={picked.id === i.id ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.navy} />
-            <View style={{ flex: 1 }}>
-              <AppText weight={600}>{i.label}</AppText>
-              <AppText variant="caption" color={colors.muted}>{i.hint}</AppText>
-            </View>
-          </Pressable>
-        ))}
+      {wallet.s === 'ok' ? (
+        <Card>
+          <AppText weight={800}>Test wallet</AppText>
+          <AppText accessibilityLabel={`Test wallet balance: ${rupees(wallet.wallet.balance)}`}>Balance {rupees(wallet.wallet.balance)}</AppText>
+          <AppText variant="caption" color={colors.muted}>
+            {WALLET_LABEL}
+          </AppText>
+          {wallet.wallet.balance >= stage.start.amount_rupees ? (
+            <Button label={`Pay ${rupees(stage.start.amount_rupees)} from test wallet`} loading={busy === 'wallet'} disabled={busy !== null} onPress={() => void payWallet()} />
+          ) : (
+            <>
+              <AppText weight={600}>{`The test wallet has ${rupees(wallet.wallet.balance)}, which is less than ${rupees(stage.start.amount_rupees)}.`}</AppText>
+              <Button label={suggested !== null ? `Add ${rupees(suggested)} to the test wallet` : 'Add money'} variant="secondary" disabled={busy !== null} onPress={() => setAdding(true)} />
+            </>
+          )}
+        </Card>
+      ) : null}
+      {wallet.s === 'unavailable' ? (
         <AppText variant="caption" color={colors.muted}>
-          Only these fixed test values work. No card details are typed, saved or sent.
+          The test wallet is not available right now. You can still pay by card or UPI.
         </AppText>
-      </Card>
+      ) : null}
+      {wallet.s === 'ok' ? (
+        <AddMoneySheet visible={adding} wallet={wallet.wallet} initialAmount={suggested} onClose={() => setAdding(false)} onAdded={() => { setSuggested(null); setMessage(null); void readWallet(); }} />
+      ) : null}
+
+      <AppText variant="title" weight={800} accessibilityRole="header">
+        Pay by card or UPI
+      </AppText>
+      <InstrumentPicker method={method} picked={picked} onMethod={(m) => { setMethod(m); setPicked(firstOf(m)); }} onPick={setPicked} />
 
       {message ? (
         <View style={{ backgroundColor: colors.coralTint, borderRadius: radii.sm, padding: 12, gap: 8 }} accessibilityLiveRegion="polite">

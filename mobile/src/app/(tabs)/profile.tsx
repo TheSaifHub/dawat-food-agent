@@ -11,8 +11,11 @@ import { OsmCredit } from '@/components/OsmCredit';
 import { PhotoCredits } from '@/components/PhotoCredits';
 import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card } from '@/components/BillParts';
+import { WalletHistory, WalletTile } from '@/components/WalletParts';
+import { AddMoneySheet } from '@/components/AddMoneySheet';
 import { useSession } from '@/lib/session';
 import { useUserLoad } from '@/lib/userload';
+import { isWalletView, type WalletView } from '@/lib/wallet';
 import {
   PREF_KEYS,
   PREF_OPTIONS,
@@ -33,8 +36,10 @@ type Answer = { status?: string; message?: string };
 function Profile() {
   const { state, signOut, request } = useSession();
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const prefs = useUserLoad<Prefs>('/me/preferences', ['ok']);
   const addresses = useUserLoad<Addresses>('/me/addresses');
+  const wallet = useUserLoad<WalletView>('/wallet?limit=20', ['ok']);
   const name = state.status === 'signedIn' ? state.me.display_name : '';
   const how = state.status === 'signedIn' ? signInLine(state.me) : null;
 
@@ -56,6 +61,7 @@ function Profile() {
       onRefresh={() => {
         prefs.reload();
         addresses.reload();
+        wallet.reload();
       }}
     >
       <AppText variant="display" weight={800} accessibilityRole="header">
@@ -82,6 +88,23 @@ function Profile() {
             </View>
           </View>
         </Card>
+      ) : null}
+
+      <AppText variant="title" weight={800} accessibilityRole="header">
+        Test wallet
+      </AppText>
+      {wallet.status === 'loading' ? <Loading slow={wallet.slow} /> : null}
+      {wallet.status === 'error' ? <ErrorBox message={wallet.message} onRetry={wallet.reload} /> : null}
+      {wallet.status === 'ok' && !isWalletView(wallet.data) ? <ErrorBox message="The wallet didn't load. Please try again." onRetry={wallet.reload} /> : null}
+      {wallet.status === 'ok' && isWalletView(wallet.data) ? (
+        <>
+          <WalletTile wallet={wallet.data} onAdd={() => setAdding(true)} />
+          <AddMoneySheet visible={adding} wallet={wallet.data} onClose={() => setAdding(false)} onAdded={() => wallet.reload()} />
+          <AppText variant="title" weight={700} accessibilityRole="header">
+            Recent wallet activity
+          </AppText>
+          <WalletHistory transactions={wallet.data.transactions} />
+        </>
       ) : null}
 
       <AppText variant="title" weight={800} accessibilityRole="header">

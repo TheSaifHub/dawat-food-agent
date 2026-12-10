@@ -44,11 +44,11 @@ The sections above were written for the legacy web frontend. For the mobile app 
 
 | Design element | Screen | Why not | What it would need |
 |---|---|---|---|
-| "Wallet (simulated)" payment option | Payment | Only fixed test card and UPI test values are accepted by `/payments/simulate`. | A wallet method in the simulated gateway, with its own test rules. |
+| "Wallet (simulated)" payment option | Payment | **Built (W3-W6, D-104, D-111, 2026-12-10).** The test wallet is an append-only ledger on the server; the app shows it on Profile, tops it up with the simulated gateway, pays from it on the Payment screen, and cancels back into it. Test money only. | Nothing more. (Razorpay hosted checkout, W7, is still to come and is separate.) |
 | "Payment methods" row | Profile | There are no saved payment methods and none should be stored. | Nothing recommended; the row is hidden. |
 | Notification bell | Home | No notifications feature or endpoint. | A notification model and a push service. |
 | Favourite hearts | Restaurant header | No favourites table or route. | `POST/DELETE /me/favourites` plus a list route. |
-| "Cancelled" order status | Orders | The simulated progression has no cancelled state and there is no cancel route. | A cancel route, a status event and a refund record. |
+| "Cancelled" order status | Orders | **Built (W5-W6, D-111, 2026-12-10).** `POST /orders/{id}/cancel` while an order is Placed or Confirmed; the refund goes to the test wallet. The app shows Cancelled in the Orders list and on the order screen. | Nothing more. |
 | "Online" under Dawat AI | Chat header | No presence concept; claiming it would be invented. | Nothing; the label is dropped. |
 | Delivery time or ETA, star ratings | Menu, tracking | Never provided and not to be invented (CLAUDE.md). | Nothing. |
 | Real food photos | Cards, menu | No copyrighted images; placeholders or illustrations until Saif decides on free licensed photos with credit. | A licensing decision and an image field per dish. |

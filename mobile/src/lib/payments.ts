@@ -60,7 +60,7 @@ export type PayResult =
 const DECLINED = "The test payment didn't go through. Nothing was charged and no order was placed. You can try again.";
 
 /** The simulate body: exactly these fields. Card: the card number only. UPI: the UPI id only. Never an amount. */
-export function simulateBody(start: Start, instrument: Instrument, outcome: 'success' | 'failure') {
+export function simulateBody(start: Pick<Start, 'razorpay_order_id'>, instrument: Instrument, outcome: 'success' | 'failure') {
   return {
     razorpay_order_id: start.razorpay_order_id,
     outcome,

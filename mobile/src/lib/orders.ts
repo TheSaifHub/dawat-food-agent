@@ -25,6 +25,8 @@ export type Track = {
   route: { from: LatLon; to: LatLon };
   rider: (LatLon & { stage: 'picked_up' | 'on_the_way' | 'delivered' }) | null;
   next_update_in_s: number | null;
+  /** Whole seconds in which a paid order can still be cancelled; null when it can't (Preparing or later, or not simulated). Server's number. */
+  cancellable_for_s?: number | null;
 };
 
 export const STEPS: { status: OrderStatus; label: string }[] = [

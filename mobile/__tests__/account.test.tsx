@@ -133,7 +133,7 @@ describe('the pure helpers', () => {
   });
   test('statusLabel words the six statuses and never invents one', () => {
     expect(['placed', 'confirmed', 'preparing', 'picked_up', 'on_the_way', 'delivered'].map(statusLabel)).toEqual(['Placed', 'Confirmed', 'Preparing', 'Picked up', 'On the way', 'Delivered']);
-    expect(statusLabel('cancelled')).toBe('Status unavailable');
+    expect(statusLabel('cancelled')).toBe('Cancelled'); // changed 2026-12-10 (W6): cancelling exists now (W5)
     expect(statusLabel('whatever')).toBe('Status unavailable');
   });
   test('placedLabel, orderHref, prefBody, prefPath', () => {
@@ -286,13 +286,13 @@ describe('the Orders tab', () => {
     expect(text()).not.toMatch(/cancel/i);
   });
 
-  test('an order the server calls cancelled is shown as "Status unavailable", not as a Cancelled status', async () => {
+  test('an order the server calls cancelled is shown as Cancelled (changed 2026-12-10, W6: cancelling exists now)', async () => {
     routes['GET /orders'] = () => ({ status: 200, body: HISTORY({ at: '2026-10-16T10:00:00+00:00', orders: [ORDER(7, { order_status: 'cancelled' })] }) });
     const S = OrdersScreen();
     await render(wrap(<S />));
     await screen.findByText('#DW7');
-    expect(screen.getByText('Status unavailable')).toBeTruthy();
-    expect(text()).not.toMatch(/cancel/i);
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(text()).not.toContain('Status unavailable');
   });
 
   test('a failed load shows the message with a retry, and retry loads again', async () => {
@@ -436,7 +436,7 @@ describe('the Profile tab', () => {
     const S = ProfileScreen();
     await render(wrap(<S />));
     await screen.findByText('Asha Rao');
-    expect(text()).not.toMatch(/payment method|wallet|notification|favourite|favorite|cancel|rating|\bETA\b/i);
+    expect(text()).not.toMatch(/payment method|notification|favourite|favorite|cancel|rating|\bETA\b/i);
   });
 
   test('Edit diet: choosing a value PUTs {value} only, then reads the list again', async () => {
