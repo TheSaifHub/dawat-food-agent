@@ -1208,3 +1208,30 @@ A reconcile call when the wallet or payment screen opens asks Razorpay for captu
 
 **Q: Why create the gateway order when the user taps Pay, not when the screen opens?**
 Opening the screen created an order and a `created` attempt even for wallet payments (orphans found in the dev database). With a real gateway that is a real order per screen visit. The screen only needs the cart total and wallet balance to render.
+
+
+## Session 45 (2026-12-17) - shipping v1: release hygiene, migrations, cold starts
+
+**Q: How do you make sure test-payment code never ships in the release APK?**
+The card, UPI and Add-money modules are required only through inline `__DEV__ ? require(...) : null`, so Metro drops them from a production bundle. A `check:release` script then scans the exported production bundle for 26 forbidden strings (test cards, `success@razorpay`, "Simulate failed payment", `/payments/simulate`, `/wallet/topup`) and 5 required ones, so a regression fails the build instead of reaching users. The backend adds a second lock: with `ENV=production` those routes return 404.
+
+**Q: Why 404 and not 403 for the simulate routes in production?**
+A 403 admits the route exists and is merely forbidden. 404 makes it look absent, which gives an attacker nothing to probe, and tests cover both modes.
+
+**Q: How do you grant a welcome credit exactly once in an append-only wallet?**
+The balance is a sum of ledger rows, never a stored number. The grant locks the wallet row, checks for an existing `demo_credit` row, and appends one only if none exists, so retries and races cannot double-credit. It runs only when the user row was actually created (`insert ... on conflict do nothing returning`), and tests set the amount to 0 so other suites stay unaffected.
+
+**Q: How did you apply production migrations safely?**
+Backup first with `pg_dump` at a version at least the server's, proved readable with `pg_restore --list`; then migrate in plan mode to confirm exactly 0017-0019 were pending and nothing was edited or unknown; then apply with one transaction per file; then verify ledger hashes against the local files, RLS, the append-only triggers, and row counts for every table before and after (only the migrations table changed).
+
+**Q: How do you handle a free host that sleeps?**
+The app retries idempotent GETs a few times and the gate shows "Waking up the Dawat server" with an automatic retry; writes are never retried because a repeat could double-charge. A scheduled workflow pings `/health/db` (SELECT 1, no data, rate limited) every few days to keep the backend and the database project from idling.
+
+**Q: Why does an Android-only app not need CORS origins?**
+CORS is enforced by browsers. A native app sends no `Origin` header, so the allowed-origins list only matters for web clients. It still refuses `*` and defaults to localhost, so it can never be left open by accident.
+
+**Q: What do you do after rotating secrets?**
+Update them in the one place each lives, then prove each works with a read-only call that prints only ok or failed (DB `SELECT 1`, an admin list, a model list that uses no quota), and scrub old commented-out keys. Secrets that the server alone needs, such as the payment signing secret, live only on the host.
+
+**Q: What does `EXPO_PUBLIC_` mean for secrets?**
+Those values are embedded in the app bundle and readable by anyone, so only the API URL, the Supabase URL and the publishable key may use that prefix. Service keys stay on the backend.
