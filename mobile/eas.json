@@ -20,7 +20,8 @@
       },
       "env": {
         "EXPO_PUBLIC_DAWAT_DEV_LOGIN": "1"
-      }
+      },
+      "channel": "development"
     }
   }
 }
