@@ -3,7 +3,8 @@ import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession, type Session } from '@/lib/session';
 import { CartProvider } from '@/lib/cart';
-import { INSTRUMENTS, TEST_NOTICE, simulateBody } from '@/lib/payments';
+import { TEST_NOTICE } from '@/lib/payments';
+import { INSTRUMENTS, simulateBody } from '@/lib/cardPayments';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');

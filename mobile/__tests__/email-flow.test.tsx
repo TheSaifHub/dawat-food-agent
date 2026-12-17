@@ -26,6 +26,8 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(async (k: string, v: string) => void mockStore.set(k, v)),
   deleteItemAsync: jest.fn(async (k: string) => void mockStore.delete(k)),
 }));
+// These suites start from Home: the one-time welcome screen (__tests__/intro.test.tsx, intro-gate.test.tsx) is already seen.
+jest.mock('@/lib/intro', () => ({ ...jest.requireActual('@/lib/intro'), readIntroSeen: async () => true }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => {}),
   notificationAsync: jest.fn(async () => {}),

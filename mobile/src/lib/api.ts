@@ -27,6 +27,9 @@ export type ApiOptions = {
   /** Called once if the request is still running after `slowAfterMs` (default 4 s): "Waking up Dawat AI…". */
   onSlow?: () => void;
   slowAfterMs?: number;
+  /** Extra tries when the server is waking up (see api()). Default: 2 for a GET, 0 for anything that writes. */
+  retries?: number;
+  retryDelayMs?: number;
 };
 
 export const DEFAULT_TIMEOUT_MS = 70_000;
@@ -51,7 +54,29 @@ export function errorMessage(status: number, data: unknown): string {
   return status >= 500 ? MESSAGES.server : "That didn't work. Please check and try again.";
 }
 
+/** Render's free server sleeps and needs up to a minute to wake: a GET that got no answer (or a gateway 502/503/504 while it wakes) is tried again, never a crash. */
+export const WAKE_RETRIES = 2;
+export const WAKE_RETRY_DELAY_MS = 5_000;
+/** The defaults api() uses. A test that checks one failure answer sets `wakePolicy.retries = 0` (jest.setup.ts does); the app never changes it. */
+export const wakePolicy = { retries: WAKE_RETRIES, delayMs: WAKE_RETRY_DELAY_MS };
+const isWaking = (r: ApiResult<unknown>): boolean => !r.ok && (r.kind === 'network' || r.kind === 'timeout' || (r.kind === 'http' && [502, 503, 504].includes(r.status)));
+
+/**
+ * One request. Reads (GET) are retried while the server wakes up (WAKE_RETRIES times, WAKE_RETRY_DELAY_MS apart); a write is NEVER retried
+ * here, so an order, a payment or a cart change cannot happen twice. Pass `retries: 0` to turn it off (a write ignores `retries`). A caller's abort is never retried.
+ */
 export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<ApiResult<T>> {
+  const retries = (options.method ?? 'GET') === 'GET' ? (options.retries ?? wakePolicy.retries) : 0; // a write is never retried, whatever is asked
+  let r = await apiOnce<T>(path, options);
+  for (let i = 0; i < retries && isWaking(r) && !options.signal?.aborted; i++) {
+    await new Promise((res) => setTimeout(res, options.retryDelayMs ?? wakePolicy.delayMs));
+    if (options.signal?.aborted) break;
+    r = await apiOnce<T>(path, options);
+  }
+  return r;
+}
+
+async function apiOnce<T = unknown>(path: string, options: ApiOptions = {}): Promise<ApiResult<T>> {
   const { method = 'GET', body, token, signal, timeoutMs = DEFAULT_TIMEOUT_MS, onSlow } = options;
   const controller = new AbortController();
   let timedOut = false;

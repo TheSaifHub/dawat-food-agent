@@ -1,5 +1,5 @@
 import type { ApiResult } from '@/lib/api';
-import { INSTRUMENTS } from '@/lib/payments';
+import { INSTRUMENTS, payTopup, startTopup } from '@/lib/cardPayments';
 import {
   KIND_LABELS,
   TOPUP_AMOUNTS,
@@ -10,10 +10,8 @@ import {
   loadWallet,
   offeredAmounts,
   payFromWallet,
-  payTopup,
   signedRupees,
   spokenRupees,
-  startTopup,
   whenLabel,
 } from '@/lib/wallet';
 

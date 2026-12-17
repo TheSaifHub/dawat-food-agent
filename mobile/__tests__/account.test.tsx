@@ -241,7 +241,7 @@ describe('the Orders tab', () => {
     expect(text()).not.toContain('₹120'); // never a total made from the lines
     expect(text().indexOf('DW1042')).toBeLessThan(text().indexOf('DW1030'));
     expect(screen.getAllByText('2 × Sambar')).toHaveLength(2);
-    expect(screen.getByText('Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant.')).toBeTruthy();
+    expect(screen.getByText('Showcase app: menus, prices, orders and payments are simulated.')).toBeTruthy();
   });
 
   test('with no orders it offers example requests; tapping one opens Dawat AI with that text', async () => {
@@ -415,7 +415,7 @@ describe('the Profile tab', () => {
     expect(screen.getByText('Home · Default')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /address/i })).toBeNull();
     expect(screen.getByText('© OpenStreetMap contributors')).toBeTruthy();
-    expect(screen.getByText('Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant.')).toBeTruthy();
+    expect(screen.getByText('Showcase app: menus, prices, orders and payments are simulated.')).toBeTruthy();
   });
 
   test('About Dawat: the Photo credits sit right after the OpenStreetMap credit, before Sign out', async () => {

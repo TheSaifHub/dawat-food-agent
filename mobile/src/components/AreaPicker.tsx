@@ -3,7 +3,7 @@ import { FlatList, KeyboardAvoidingView, Modal, Pressable, TextInput, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { Loading, ErrorBox } from './LoadState';
-import { DemoBanner } from './DemoBanner';
+import { ShowcaseNote } from './ShowcaseNote';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import { useLoad, type Area } from '@/lib/browse';
 import type { PickedArea } from '@/lib/area';
@@ -28,7 +28,7 @@ export function AreaPicker({ visible, onClose, onPick }: { visible: boolean; onC
     // navigation bars make the window start at the top of the screen, which is what KeyboardAvoidingView measures from.
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }} edges={['top', 'left', 'right', 'bottom']}>
-        <DemoBanner />
+        <ShowcaseNote />
         <KeyboardAvoidingView testID="area-keyboard" style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
         <View style={{ padding: 16, gap: 12, flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

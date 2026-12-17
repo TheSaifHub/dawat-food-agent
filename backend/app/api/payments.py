@@ -5,7 +5,7 @@ POST /payments/start   {cart_id}  → the Razorpay order for the confirmed cart'
 POST /payments/verify  {razorpay_order_id, razorpay_payment_id, razorpay_signature}  (exactly the three values
                                     Razorpay's checkout hands back) → verifies the signature, then creates the orders.
 POST /payments/simulate {razorpay_order_id, outcome: success|failure, method: card|upi, card_number | upi_id}
-                                    → the SIMULATED gateway's checkout step (only when PAYMENT_GATEWAY=simulated): fixed
+                                    → the SIMULATED gateway's checkout step (only when PAYMENT_GATEWAY=simulated, and 404 when ENV=production): fixed
                                     test card/UPI values only; success returns the three values for /verify.
 POST /payments/wallet   {cart_id, quote_id}  → pay the confirmed cart from the TEST WALLET (W4): one transaction, orders created paid,
                                     one debit. The user taps this; the chat never does. No amount is accepted, ever.
@@ -14,11 +14,11 @@ Bodies are strict (extra fields refused). The flow and every refusal are describ
 
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import Field, StrictStr
 
 from app.api.cart import Body, Id
-from app.api.deps import Conn, CurrentUser, respond
+from app.api.deps import Conn, CurrentUser, not_in_production, respond
 from app.tools import payments, wallet_pay
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -48,7 +48,7 @@ class SimulatePayment(Body):
     upi_id: Annotated[StrictStr | None, Field(max_length=60)] = None
 
 
-@router.post("/simulate")
+@router.post("/simulate", dependencies=[Depends(not_in_production)])
 def simulate(user: CurrentUser, conn: Conn, body: SimulatePayment):
     return respond(payments.simulate_payment(conn, user.user_id, body.razorpay_order_id, body.outcome, body.method,
                                              body.card_number, body.upi_id), write=True)

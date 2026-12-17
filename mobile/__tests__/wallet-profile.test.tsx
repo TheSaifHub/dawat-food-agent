@@ -98,7 +98,7 @@ describe('the wallet on Profile', () => {
     expect(screen.getAllByText(WALLET_LABEL).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByLabelText(`Test wallet balance: ₹777. ${WALLET_LABEL}`)).toBeTruthy();
     const t = text();
-    const order = ['Refund for a cancelled order', 'Paid for an order', 'Added money', 'Starter test credit'].map((s) => t.indexOf(s));
+    const order = ['Refund for a cancelled order', 'Paid for an order', 'Added money', 'Welcome credit'].map((s) => t.indexOf(s));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order); // the server's order is kept
   });

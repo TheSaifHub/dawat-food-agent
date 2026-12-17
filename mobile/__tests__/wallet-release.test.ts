@@ -14,20 +14,40 @@ const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true })
 
 describe('the release scanner covers the wallet', () => {
   test('it reads its two lists (a pattern that matched nothing would pass silently)', () => {
-    expect(listOf('MARKERS').length).toBeGreaterThanOrEqual(15);
-    expect(listOf('REQUIRED').length).toBeGreaterThanOrEqual(7);
+    expect(listOf('MARKERS').length).toBeGreaterThanOrEqual(25);
+    expect(listOf('REQUIRED').length).toBeGreaterThanOrEqual(5);
   });
   test('no payment-gateway key or secret may be in a release bundle', () => {
     const forbidden = listOf('MARKERS');
     for (const m of ['rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY']) expect(forbidden).toContain(m);
   });
-  test('the wallet routes and the test-money label must be in a release bundle', () => {
+  test('the wallet payment route and the test-money label must be in a release bundle', () => {
     const required = listOf('REQUIRED');
-    for (const m of ['/wallet/topup/start', '/wallet/topup/verify', '/payments/wallet', 'Test wallet. No real money.']) expect(required).toContain(m);
+    for (const m of ['/payments/wallet', 'Test wallet. No real money.']) expect(required).toContain(m);
+  });
+  test('v1 is wallet-only: the card / UPI and top-up strings are forbidden in a release bundle (and are not required)', () => {
+    const forbidden = listOf('MARKERS');
+    for (const m of ['success@razorpay', 'failure@razorpay', 'Simulate failed payment', '4111 1111 1111 1111', '/payments/simulate', '/wallet/topup', 'top-ups left today'])
+      expect(forbidden).toContain(m);
+    for (const m of listOf('REQUIRED')) expect(m).not.toMatch(/topup|simulate/);
+  });
+  test('every forbidden card marker really exists in the dev-only source (so the scan is not guarding a typo)', () => {
+    const all = walk(path.join(root, 'src')).map((f) => fs.readFileSync(f, 'utf8') as string).join('\n');
+    for (const m of ['success@razorpay', 'failure@razorpay', 'Simulate failed payment', '4111 1111 1111 1111', '/payments/simulate', '/wallet/topup', 'top-ups left today']) expect(all).toContain(m);
+  });
+  test('the card modules are only ever required inline under __DEV__ (payment screen, Profile), never imported at the top', () => {
+    const own = /lib\/cardPayments\.ts|components\/(InstrumentPicker|AddMoneySheet)\.tsx/;
+    for (const f of walk(path.join(root, 'src')).filter((x: string) => /\.tsx?$/.test(x))) {
+      const rel = path.relative(root, f).replace(/\\/g, '/');
+      if (own.test(rel)) continue;
+      const t = fs.readFileSync(f, 'utf8') as string;
+      expect(t).not.toMatch(/^import (?!type)[^\n]*['"]@\/(lib\/cardPayments|components\/(InstrumentPicker|AddMoneySheet))['"]/m);
+      if (/require\('@\/(lib\/cardPayments|components\/(InstrumentPicker|AddMoneySheet))'\)/.test(t)) expect(t).toMatch(/__DEV__ \? require\(/);
+    }
   });
   test('every REQUIRED wallet marker really exists in the source it guards (so a release cannot fail for a typo)', () => {
     const all = walk(path.join(root, 'src')).map((f) => fs.readFileSync(f, 'utf8') as string).join('\n');
-    for (const m of ['/wallet/topup/start', '/wallet/topup/verify', '/payments/wallet', 'Test wallet. No real money.']) expect(all).toContain(m);
+    for (const m of ['/payments/wallet', 'Test wallet. No real money.']) expect(all).toContain(m);
   });
   test('the existing dev-login and email-login rules are still there', () => {
     expect(listOf('MARKERS')).toEqual(expect.arrayContaining(['dawat-dev-login-marker', '/dev/auth', 'DevLoginPanel', 'phone/verify', 'email/start']));

@@ -143,6 +143,7 @@ export function SessionProvider({ children, timeoutMs = DEFAULT_TIMEOUT_MS }: { 
       setState({ status: 'loading', slow: false });
       const r = await callRenewing((t) =>
         api<Me>('/me', {
+          retries: 0, // the Gate retries by itself while it shows "Waking up the Dawat server" (one place, one count)
           token: t ?? token,
           timeoutMs,
           onSlow: () => mine === gen.current && setState((s) => (s.status === 'loading' ? { status: 'loading', slow: true } : s)),

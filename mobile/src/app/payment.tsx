@@ -5,17 +5,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { AddMoneySheet } from '@/components/AddMoneySheet';
-import { InstrumentPicker, firstOf } from '@/components/InstrumentPicker';
 import { Tile } from '@/components/Tile';
 import { Loading } from '@/components/LoadState';
 import { Card, TotalTile, rupees } from '@/components/BillParts';
 import { useCart } from '@/lib/cart';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
-import { INSTRUMENTS, TEST_NOTICE, payAndVerify, startPayment, type Instrument, type Method, type PaidOrder, type Start } from '@/lib/payments';
+import { TEST_NOTICE, startPayment, type PaidOrder, type Start } from '@/lib/payments';
+import type { Instrument, Method } from '@/lib/cardPayments';
 import { WALLET_LABEL, loadWallet, payFromWallet, type WalletView } from '@/lib/wallet';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
+
+// v1 ships wallet-only (W7, the Razorpay checkout, is not built). The card / UPI path, its fixed test values, the failed-payment
+// button and Add money live in modules that are required ONLY in a development build. Each condition is written inline on purpose:
+// Metro then removes the branch and the modules from a release bundle, and `npm run check:release` fails if any of it is found.
+/* eslint-disable @typescript-eslint/no-require-imports -- on purpose, see above */
+const card: typeof import('@/lib/cardPayments') | null = __DEV__ ? require('@/lib/cardPayments') : null;
+const InstrumentPicker: typeof import('@/components/InstrumentPicker').InstrumentPicker | null = __DEV__ ? require('@/components/InstrumentPicker').InstrumentPicker : null;
+const AddMoneySheet: typeof import('@/components/AddMoneySheet').AddMoneySheet | null = __DEV__ ? require('@/components/AddMoneySheet').AddMoneySheet : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 type Stage = { s: 'loading' } | { s: 'blocked'; message: string } | { s: 'ready'; start: Start } | { s: 'paid'; orders: PaidOrder[]; total: number; via: 'card' | 'wallet'; balance: number | null };
 /** The test wallet beside the card: loading, readable, or not reachable (the card path never depends on it). */
@@ -32,7 +40,7 @@ export default function PaymentScreen() {
   const [stage, setStage] = useState<Stage>({ s: 'loading' });
   const [fresh, setFresh] = useState(false);
   const [method, setMethod] = useState<Method>('card');
-  const [picked, setPicked] = useState<Instrument>(INSTRUMENTS[0]);
+  const [picked, setPicked] = useState<Instrument | null>(card ? card.INSTRUMENTS[0] : null);
   const [busy, setBusy] = useState<'success' | 'failure' | 'wallet' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [refund, setRefund] = useState(false);
@@ -81,11 +89,11 @@ export default function PaymentScreen() {
   const back = () => (paid ? toOrders() : router.canGoBack() ? router.back() : toCart());
 
   async function pay(outcome: 'success' | 'failure') {
-    if (stage.s !== 'ready' || inFlight.current) return; // one payment request at a time
+    if (!card || !picked || stage.s !== 'ready' || inFlight.current) return; // one payment request at a time
     inFlight.current = true;
     setBusy(outcome);
     setMessage(null);
-    const r = await payAndVerify(request, stage.start, picked, outcome);
+    const r = await card.payAndVerify(request, stage.start, picked, outcome);
     inFlight.current = false;
     setBusy(null);
     haptic(r.kind === 'paid' ? 'success' : 'failure');
@@ -203,24 +211,32 @@ export default function PaymentScreen() {
           ) : (
             <>
               <AppText weight={600}>{`The test wallet has ${rupees(wallet.wallet.balance)}, which is less than ${rupees(stage.start.amount_rupees)}.`}</AppText>
-              <Button label={suggested !== null ? `Add ${rupees(suggested)} to the test wallet` : 'Add money'} variant="secondary" disabled={busy !== null} onPress={() => setAdding(true)} />
+              {AddMoneySheet ? (
+                <Button label={suggested !== null ? `Add ${rupees(suggested)} to the test wallet` : 'Add money'} variant="secondary" disabled={busy !== null} onPress={() => setAdding(true)} />
+              ) : (
+                <AppText color={colors.muted}>Take something out of your cart, or cancel an order to get its test money back, then try again.</AppText>
+              )}
             </>
           )}
         </Card>
       ) : null}
       {wallet.s === 'unavailable' ? (
         <AppText variant="caption" color={colors.muted}>
-          The test wallet is not available right now. You can still pay by card or UPI.
+          {card ? 'The test wallet is not available right now. You can still pay by card or UPI.' : 'The test wallet is not available right now. Nothing was charged. Please try again in a moment.'}
         </AppText>
       ) : null}
-      {wallet.s === 'ok' ? (
+      {wallet.s === 'ok' && AddMoneySheet ? (
         <AddMoneySheet visible={adding} wallet={wallet.wallet} initialAmount={suggested} onClose={() => setAdding(false)} onAdded={() => { setSuggested(null); setMessage(null); void readWallet(); }} />
       ) : null}
 
-      <AppText variant="title" weight={800} accessibilityRole="header">
-        Pay by card or UPI
-      </AppText>
-      <InstrumentPicker method={method} picked={picked} onMethod={(m) => { setMethod(m); setPicked(firstOf(m)); }} onPick={setPicked} />
+      {card && InstrumentPicker && picked ? (
+        <>
+          <AppText variant="title" weight={800} accessibilityRole="header">
+            Pay by card or UPI
+          </AppText>
+          <InstrumentPicker method={method} picked={picked} onMethod={(m) => { setMethod(m); setPicked(card.INSTRUMENTS.find((i) => i.method === m) ?? null); }} onPick={setPicked} />
+        </>
+      ) : null}
 
       {message ? (
         <View style={{ backgroundColor: colors.coralTint, borderRadius: radii.sm, padding: 12, gap: 8 }} accessibilityLiveRegion="polite">
@@ -229,8 +245,12 @@ export default function PaymentScreen() {
         </View>
       ) : null}
 
-      <Button label={`Pay ${rupees(stage.start.amount_rupees)}`} loading={busy === 'success'} disabled={busy !== null} onPress={() => pay('success')} />
-      <Button label="Simulate failed payment" variant="secondary" loading={busy === 'failure'} disabled={busy !== null} onPress={() => pay('failure')} />
+      {card ? (
+        <>
+          <Button label={`Pay ${rupees(stage.start.amount_rupees)}`} loading={busy === 'success'} disabled={busy !== null} onPress={() => pay('success')} />
+          <Button label="Simulate failed payment" variant="secondary" loading={busy === 'failure'} disabled={busy !== null} onPress={() => pay('failure')} />
+        </>
+      ) : null}
       <AppText variant="caption" color={colors.muted}>
         {TEST_NOTICE}
       </AppText>

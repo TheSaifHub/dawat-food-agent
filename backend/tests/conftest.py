@@ -28,6 +28,7 @@ except UnsafeTestDatabase as _e:
     pytest.exit(str(_e), returncode=2)
 os.environ["DATABASE_URL"] = _TEST_DSN or ""
 os.environ["DAWAT_TEST_RUN"] = "1"
+os.environ["WELCOME_CREDIT_RUPEES"] = "0"   # release v1 welcome credit: off for the suite; test_welcome_credit.py turns it on per test
 # D-053: the reference copy checks its version stamp on every use in tests, so a menu change made inside a test's
 # rolled-back transaction is seen by that test, and its undoing by the next one.
 os.environ["REFERENCE_CHECK_S"] = "0"

@@ -3,3 +3,10 @@
 import { configure } from '@testing-library/react-native';
 
 configure({ asyncUtilTimeout: 4000 });
+
+// The cold-start retry (lib/api.ts) is silenced for every suite: a test that scripts one failed GET expects exactly one failure.
+// __tests__/api-wake.test.ts turns it back on for its own checks.
+import { wakePolicy } from '@/lib/api';
+
+wakePolicy.retries = 0;
+wakePolicy.delayMs = 1;

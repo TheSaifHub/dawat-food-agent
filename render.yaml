@@ -39,6 +39,10 @@ services:
         value: "100"
       - key: CHAT_USER_DAILY_CAP
         value: "12"
+      - key: ENV                      # production: /payments/simulate and /wallet/topup/* answer 404 (the simulated gateway's test routes)
+        value: production
+      - key: WELCOME_CREDIT_RUPEES    # v1 is wallet-only: every new account gets this much test money once ("Welcome credit"). Wallet max stays 10000
+        value: "2000"
       - key: LLM_MIDDLE_ENABLED
         value: "1"
     # NEVER set on Render: TEST_DATABASE_URL, DAWAT_TEST_RUN, RAZORPAY_* (unused), any EXPO_PUBLIC_* (those belong to the app build).

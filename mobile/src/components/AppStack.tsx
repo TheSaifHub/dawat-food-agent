@@ -27,6 +27,7 @@ export function AppStack({ state }: { state: SessionState }) {
       <Stack.Screen name="welcome" options={{ presentation: 'modal' }} />
       {/* The privacy notice is plain text, for guests too, and is linked from the log-in screen. Never guarded. */}
       <Stack.Screen name="privacy" />
+      <Stack.Screen name="intro" />
     </Stack>
   );
 }

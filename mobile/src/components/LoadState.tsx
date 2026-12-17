@@ -16,7 +16,7 @@ export function Loading({ slow, shape = 'rows' }: { slow: boolean; shape?: LoadS
     <View
       style={{ gap: 12, paddingVertical: 8 }}
       accessible
-      accessibilityLabel={slow ? 'Waking up Dawat AI. This can take up to a minute.' : 'Loading'}
+      accessibilityLabel={slow ? 'Waking up the Dawat server, this can take up to a minute...' : 'Loading'}
       accessibilityLiveRegion="polite"
     >
       <SkeletonGroup>
@@ -47,9 +47,9 @@ export function Loading({ slow, shape = 'rows' }: { slow: boolean; shape?: LoadS
       </SkeletonGroup>
       {slow ? (
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <AppText weight={600}>Waking up Dawat AI…</AppText>
+          <AppText weight={600} style={{ textAlign: 'center' }}>Waking up the Dawat server, this can take up to a minute...</AppText>
           <AppText variant="caption" color={colors.muted} style={{ textAlign: 'center' }}>
-            The free server sleeps when nobody uses it. This can take up to a minute.
+            The free server sleeps when nobody uses it. Dawat keeps trying by itself.
           </AppText>
         </View>
       ) : null}

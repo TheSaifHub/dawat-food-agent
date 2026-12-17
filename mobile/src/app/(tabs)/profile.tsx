@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import Constants from 'expo-constants';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
@@ -12,7 +13,6 @@ import { PhotoCredits } from '@/components/PhotoCredits';
 import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card } from '@/components/BillParts';
 import { WalletHistory, WalletTile } from '@/components/WalletParts';
-import { AddMoneySheet } from '@/components/AddMoneySheet';
 import { useSession } from '@/lib/session';
 import { useUserLoad } from '@/lib/userload';
 import { isWalletView, type WalletView } from '@/lib/wallet';
@@ -32,6 +32,11 @@ import { colors } from '@/theme/tokens';
 import { forAccount } from '@/components/LoginRequired';
 
 type Answer = { status?: string; message?: string };
+
+// v1 is wallet-only: Add money (and its fixed test cards) is required only in a development build; see payment.tsx.
+/* eslint-disable @typescript-eslint/no-require-imports -- on purpose: Metro removes the branch from a release bundle */
+const AddMoneySheet: typeof import('@/components/AddMoneySheet').AddMoneySheet | null = __DEV__ ? require('@/components/AddMoneySheet').AddMoneySheet : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 function Profile() {
   const { state, signOut, request } = useSession();
@@ -98,8 +103,8 @@ function Profile() {
       {wallet.status === 'ok' && !isWalletView(wallet.data) ? <ErrorBox message="The wallet didn't load. Please try again." onRetry={wallet.reload} /> : null}
       {wallet.status === 'ok' && isWalletView(wallet.data) ? (
         <>
-          <WalletTile wallet={wallet.data} onAdd={() => setAdding(true)} />
-          <AddMoneySheet visible={adding} wallet={wallet.data} onClose={() => setAdding(false)} onAdded={() => wallet.reload()} />
+          <WalletTile wallet={wallet.data} onAdd={AddMoneySheet ? () => setAdding(true) : undefined} />
+          {AddMoneySheet ? <AddMoneySheet visible={adding} wallet={wallet.data} onClose={() => setAdding(false)} onAdded={() => wallet.reload()} /> : null}
           <AppText variant="title" weight={700} accessibilityRole="header">
             Recent wallet activity
           </AppText>
@@ -149,8 +154,10 @@ function Profile() {
         About Dawat
       </AppText>
       <AppText variant="caption" color={colors.muted}>
-        Dawat is a demo project. Menus, prices, orders and payments are simulated. Restaurant names and locations are from OpenStreetMap.
+        Dawat is a showcase app. Restaurant names and locations are real, from OpenStreetMap. Menus, prices, orders and payments are simulated, no food is delivered and no real money is charged. Dawat is not affiliated with any restaurant.
       </AppText>
+      <AppText variant="caption" color={colors.muted}>{`Version ${Constants.expoConfig?.version ?? ''}`}</AppText>
+      <Button label="Read the welcome note again" variant="secondary" onPress={() => router.push('/intro' as Href) /* typed routes regenerate when Metro next starts */} />
       <Button label="Privacy" accessibilityLabel="Read the privacy notice" variant="secondary" onPress={() => router.push('/privacy')} />
       <OsmCredit />
       <PhotoCredits />

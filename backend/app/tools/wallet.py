@@ -188,6 +188,20 @@ def reset_demo_wallet(conn: Connection, user_id: uuid.UUID, starter: int = START
     return {"status": "ok", **done}
 
 
+# ─── the welcome credit (release v1) ─────────────────────────────────────────────────────────────────────────────
+def grant_welcome_credit(conn: Connection, user_id: uuid.UUID, amount: int = STARTER_CREDIT) -> dict:
+    """One-time starter test money for a brand-new account (v1 ships wallet-only). Idempotent: an account that already has
+    a `demo_credit` row (this one, or the demo pool's) is never credited again, however often this is called or raced."""
+    if not _whole(amount) or not 0 < amount <= MAX_BALANCE:
+        return _invalid("The welcome credit is a whole number of rupees up to the wallet maximum.")
+    _lock(conn, user_id)
+    seen = conn.execute("select txn_id, amount from public.wallet_transactions where user_id = %s and kind = 'demo_credit' "
+                        "order by seq limit 1", (user_id,)).fetchone()
+    if seen:
+        return {"status": "ok", "repeat": True, "txn_id": str(seen["txn_id"]), "amount": seen["amount"], "balance": balance(conn, user_id)}
+    return {"status": "ok", "repeat": False, **_append(conn, user_id, amount, "demo_credit")}
+
+
 # ─── reading ─────────────────────────────────────────────────────────────────────────────────────────────────────
 def get_wallet(conn: Connection, user_id: uuid.UUID, limit: int = 20) -> dict:
     rows = conn.execute("""select txn_id, amount, kind, balance_after, created_at from public.wallet_transactions

@@ -15,11 +15,14 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
   'Continue with Google', "Google sign-in isn't set up yet",
   // W6 (2026-12-10): no payment-gateway key or secret may ever be inside the app. The gateway's public key id reaches the phone
   // only in a server answer; a key in the bundle would be readable by anyone.
-  'rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY'];
+  'rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY',
+  // v1 ships wallet-only (2026-12-17): no fixed test cards or UPI ids, no failed-payment button, no card/UPI or top-up routes, no Add money.
+  'success@razorpay', 'failure@razorpay', 'Simulate failed payment', '4111 1111 1111 1111', '4000 0000 0000 0002', 'Pay by card or UPI',
+  '/payments/simulate', '/wallet/topup', 'top-ups left today'];
 // ...and the real email-code login MUST be there (it talks to Supabase Auth), so a release can never quietly lose it.
 const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email',
-  // W6: the test wallet is part of the release: its routes and its "test money" label must be in the bundle.
-  '/wallet/topup/start', '/wallet/topup/verify', '/payments/wallet', 'Test wallet. No real money.'];
+  // v1: paying from the test wallet is the only payment, so its route and its label must be in the bundle.
+  '/payments/wallet', 'Test wallet. No real money.'];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
 
 const r = spawnSync('npx', ['expo', 'export', '--platform', 'android', '--output-dir', out], {

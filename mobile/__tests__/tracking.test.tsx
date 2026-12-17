@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/lib/session';
 import { MIN_POLL_MS, STEPS, nextPollDelayMs, projectPoints, reachedAt, type Track } from '@/lib/orders';
-import { MAP_CONTACT, MAP_USER_AGENT, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, leafletHtml } from '@/lib/osm';
+import { MAP_BASE_URL, MAP_CONTACT, MAP_USER_AGENT, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, leafletHtml } from '@/lib/osm';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
@@ -107,6 +107,7 @@ describe('the plain map and the tile page', () => {
     expect(html).toContain('attributionControl: true');
     expect(html).not.toMatch(/prefetch|preload|saveAs|offline/i);
     expect(MAP_USER_AGENT).toMatch(/^DawatDemoApp\//);
+    expect(MAP_BASE_URL).toBe('https://github.com/TheSaifHub/dawat-food-agent'); // the real repository, not a placeholder (Referer for OSM tiles)
   });
   test('the tile User-Agent carries a real contact address (the OSM tile policy asks for one), not a placeholder', () => {
     expect(MAP_CONTACT).toBe('saif.dawat.app@gmail.com');

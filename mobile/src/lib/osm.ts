@@ -9,8 +9,8 @@ export const LEAFLET_VERSION = '1.9.4';
 export const LEAFLET_CSS = `https://cdnjs.cloudflare.com/ajax/libs/leaflet/${LEAFLET_VERSION}/leaflet.css`;
 export const LEAFLET_JS = `https://cdnjs.cloudflare.com/ajax/libs/leaflet/${LEAFLET_VERSION}/leaflet.js`;
 
-/** The page's address for the WebView, so tile requests carry a Referer. Replace with the app's real address when deployed. */
-export const MAP_BASE_URL = 'https://dawat-demo.example/';
+/** The page's address for the WebView, so tile requests carry a Referer: the project's public repository (read from .git/config, 2026-12-17). */
+export const MAP_BASE_URL = 'https://github.com/TheSaifHub/dawat-food-agent';
 /** The contact address in the User-Agent: the tile policy asks for a real way to reach whoever runs the app. (Saif, 2026-12-02) */
 export const MAP_CONTACT = 'saif.dawat.app@gmail.com';
 /** Identifies this app to the tile server (generic library defaults are blocked), with a real contact. */

@@ -14,8 +14,14 @@ describe('build configuration', () => {
     expect(p.android.buildType).toBe('apk');
     expect(p.developmentClient).toBeUndefined();
     expect(JSON.stringify(p)).not.toMatch(/DEV_LOGIN/);
-    expect(p.autoIncrement).toBe('versionCode');
-  });
+    // v1.0.0 is versionCode 1 (set by hand in app.json; every later build bumps it by hand, nothing rewrites it).
+    expect(p.autoIncrement).toBeUndefined();
+    expect(p.channel).toBe('production');
+    expect(p.distribution).toBe('internal');
+    // The public values come from the EAS "production" environment (set in the dashboard), never from this file.
+    expect(p.environment).toBe('production');
+    expect(p.env).toBeUndefined();
+    expect(JSON.stringify(p)).not.toMatch(/EXPO_PUBLIC|supabase|https?:/i);  });
   test('the development profile is a separate development client and is the only one with the dev login', () => {
     expect(eas.build.development.developmentClient).toBe(true);
     expect(eas.build.development.env.EXPO_PUBLIC_DAWAT_DEV_LOGIN).toBe('1');
@@ -27,9 +33,19 @@ describe('build configuration', () => {
     expect(JSON.stringify(eas)).not.toMatch(/secret|password|token|keystore/i);
   });
   test('package name, version and version code are set', () => {
-    expect(app.android.package).toBe('com.dawat.app');
-    expect(app.version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(Number.isInteger(app.android.versionCode)).toBe(true);
+    expect(app.name).toBe('Dawat AI');
+    expect(app.android.package).toBe('com.saifibrahim.dawatai'); // permanent: it can never change after the first install
+    expect(app.version).toBe('1.0.0');
+    expect(app.android.versionCode).toBe(1);
+  });
+  test('updates: expo-updates is installed, the runtime version follows the app version, only the permissions we use', () => {
+    expect(app.runtimeVersion).toEqual({ policy: 'appVersion' });
+    expect(app.plugins).toContain('expo-updates');
+    const pkg = read('package.json').dependencies;
+    expect(pkg['expo-updates']).toMatch(/^\d/);
+    expect(pkg['react-native-webview']).toMatch(/^\d/);
+    expect(app.android.permissions.sort()).toEqual(['android.permission.INTERNET', 'android.permission.VIBRATE']);
+    expect(app.android.blockedPermissions).toEqual(expect.arrayContaining(['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.RECORD_AUDIO']));
   });
   test('the icon, adaptive icon and splash files exist and are square PNGs of the same size', () => {
     const splash = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-splash-screen')[1];

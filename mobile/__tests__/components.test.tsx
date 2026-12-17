@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Tile } from '@/components/Tile';
 import { Pill } from '@/components/Pill';
-import { DEMO_BANNER_TEXT, DemoBanner } from '@/components/DemoBanner';
+import { SHOWCASE_NOTE, ShowcaseNote } from '@/components/ShowcaseNote';
 import { AppText } from '@/components/AppText';
 import { TabBar, tabLabel, type TabBarProps } from '@/components/TabBar';
 import { colors, fontFamilies } from '@/theme/tokens';
@@ -75,11 +75,11 @@ describe('Pill', () => {
   });
 });
 
-describe('DemoBanner', () => {
-  test('shows the exact demo notice', async () => {
-    await render(<DemoBanner />);
-    expect(screen.getByText(DEMO_BANNER_TEXT)).toBeTruthy();
-    expect(DEMO_BANNER_TEXT).toBe('Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant.');
+describe('ShowcaseNote', () => {
+  test('is the small honest line that replaced the yellow banner', async () => {
+    await render(<ShowcaseNote />);
+    expect(screen.getByText(SHOWCASE_NOTE)).toBeTruthy();
+    expect(SHOWCASE_NOTE).toBe('Showcase app: menus, prices, orders and payments are simulated.');
   });
 });
 

@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Chip } from './Chip';
 import { Card } from './BillParts';
-import { INSTRUMENTS, type Instrument, type Method } from '@/lib/payments';
+import { INSTRUMENTS, type Instrument, type Method } from '@/lib/cardPayments';
 import { MIN_TARGET, colors } from '@/theme/tokens';
 
 /**

@@ -95,7 +95,7 @@ Prices must be realistic for Hyderabad and consistent within a restaurant. Gener
 - **Attribution required:** "© OpenStreetMap contributors" on every screen that shows a map or restaurant data (the demo footer line), in the Profile "About Dawat" screen, and in the README.
 - **No scraping** Zomato, Swiggy or any other platform. **No Google Places API** (needs billing, restricts storage).
 - **No fake ratings or reviews** attached to real restaurant names.
-- A visible **demo banner** on every app screen: "Demo project. Menus, prices and orders are simulated. Not affiliated with any restaurant."
+- **Showcase note (replaces the yellow demo banner; Saif-approved 2026-12-17, D-112):** Every screen shows the small showcase note; a one-time welcome screen explains what is real and what is simulated (re-openable from Profile).
 
 ### Out of scope for v1 (do not build unless Saif explicitly asks)
 - Real money payments (Razorpay **test mode only**).
@@ -197,7 +197,7 @@ Goal: a polished native app in the Dawat design (`docs/design/mobile_flow_v2.png
   - Plan options are selectable cards; confirmation cards come from the backend. **Card buttons send exactly "Yes" or "No" through the chat** (whatever the label says); they never call confirm or place-order directly.
 - **Guests (D-088):** Home, the restaurant list and menus work without login; Dawat AI, Cart, Orders and Profile show "Log in to continue"; "Add" opens the login screen and runs after login.
 - **Never faked:** the app sends no price, user id or `source`; totals come from the server; no ETAs, ratings or invented features. Design elements the backend lacks (Wallet, Payment methods, notification bell, favourite hearts, Cancelled status, "Online" presence) are left out or disabled and listed in `NEEDS_BACKEND.md`.
-- **Every screen:** demo banner; OpenStreetMap attribution on map screens; "Waking up Dawat AI…" for backend cold starts; loading and error states.
+- **Every screen:** the small showcase note, and a one-time welcome screen that explains what is real and what is simulated (re-openable from Profile); OpenStreetMap attribution on map screens; "Waking up Dawat AI…" for backend cold starts; loading and error states.
 - **Accessibility:** 44pt touch targets, `accessibilityLabel` on icon buttons, readable contrast, dynamic text sizes, safe areas, Android back button.
 - Food images: no copyrighted photos. Placeholders or illustrations; free licensed photos only with credit and Saif's decision.
 - Rules: `docs/MOBILE_RULES.md`. Plan: `docs/MOBILE_PLAN.md`. Modules M0–M8.
@@ -319,7 +319,7 @@ Generate `final-interview-prep.md` — a comprehensive, rigorous Q&A covering th
 - **Secrets:** API keys only in `.env` / hosting env vars — never in code, notebooks, logs, commits or the app bundle (`EXPO_PUBLIC_*` values are embedded in the app and readable by anyone; only public values like the API URL and the Supabase publishable key may use that prefix). Auth tokens live in `expo-secure-store`.
 - **Security basics:** server-side price computation, Razorpay signature verification, Supabase RLS, input validation on every route, no secrets in agent traces shown in the UI.
 - **Free tier only:** respect Overpass, Nominatim, Gemini and Groq usage limits; cache aggressively; never loop API calls.
-- **Licensing and ethics:** OpenStreetMap attribution; no scraping; no fake ratings on real restaurants; demo banner always visible; no real personal data in demo accounts.
+- **Licensing and ethics:** OpenStreetMap attribution; no scraping; no fake ratings on real restaurants; showcase note always visible; no real personal data in demo accounts.
 - **Environment:** pinned dependencies, kept up to date as they change.
 - **Repo structure:** keep it consistent across sessions.
 

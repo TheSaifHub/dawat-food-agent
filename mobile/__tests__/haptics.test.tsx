@@ -46,6 +46,9 @@ let mockPay: jest.Mock;
 jest.mock('@/lib/payments', () => ({
   ...jest.requireActual('@/lib/payments'),
   startPayment: async () => ({ ok: true, start: { razorpay_order_id: 'o1', amount_rupees: 417, gateway: 'sim', cart_id: 'c1', quote_id: 'q1' } }),
+}));
+jest.mock('@/lib/cardPayments', () => ({
+  ...jest.requireActual('@/lib/cardPayments'),
   payAndVerify: (...a: unknown[]) => mockPay(...a),
 }));
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DemoBanner } from './DemoBanner';
+import { ShowcaseNote } from './ShowcaseNote';
 import { AppText } from './AppText';
 import { usePullRefresh } from '@/lib/pull';
 import { KEYBOARD_BEHAVIOR, useKeyboardOpen } from '@/lib/keyboard';
@@ -19,7 +19,7 @@ type Props = {
   scrollTopSignal?: number;
 };
 
-/** Every screen sits in this: safe areas, the demo banner, a "Local data" badge in dev. */
+/** Every screen sits in this: safe areas, the small showcase note, a "Local data" badge in dev. */
 export function Screen({ children, scroll = true, onRefresh, footer, clearBottom = false, scrollTopSignal = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -33,7 +33,7 @@ export function Screen({ children, scroll = true, onRefresh, footer, clearBottom
   const content = [styles.content, { paddingBottom: keyboardOpen ? 12 : Math.max(32, insets.bottom + 16) }];
   return (
     <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-      <DemoBanner />
+      <ShowcaseNote />
       {__DEV__ ? (
         <View style={styles.local} accessible accessibilityLabel="Local development: local data">
           <AppText variant="caption" weight={600} color={colors.white}>

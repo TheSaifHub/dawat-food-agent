@@ -3,7 +3,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession, type Session } from '@/lib/session';
 import { PendingProvider } from '@/lib/pending';
 import { WALLET_LABEL } from '@/lib/wallet';
-import { INSTRUMENTS, TEST_NOTICE } from '@/lib/payments';
+import { TEST_NOTICE } from '@/lib/payments';
+import { INSTRUMENTS } from '@/lib/cardPayments';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');

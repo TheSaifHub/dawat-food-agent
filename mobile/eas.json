@@ -6,15 +6,21 @@
   "build": {
     "apk": {
       "distribution": "internal",
-      "autoIncrement": "versionCode",
-      "android": { "buildType": "apk" },
-      "env": {}
+      "channel": "production",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      }
     },
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_DAWAT_DEV_LOGIN": "1" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DAWAT_DEV_LOGIN": "1"
+      }
     }
   }
 }

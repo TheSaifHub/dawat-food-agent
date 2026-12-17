@@ -6,9 +6,9 @@ import { colors } from '@/theme/tokens';
 
 const TEXT: Record<Health, string> = {
   checking: 'Checking Dawat AI…',
-  waking: 'Waking up Dawat AI…',
+  waking: 'Waking up the Dawat server, this can take up to a minute...',
   ok: 'Backend connected',
-  down: "Can't reach Dawat AI. Check that the backend is running and the USB link is set up.",
+  down: "Can't reach Dawat AI yet. The server may be waking up; try again in a moment.",
 };
 
 /** Calls GET /health once. Dot colour is never the only signal: the words say the state. */

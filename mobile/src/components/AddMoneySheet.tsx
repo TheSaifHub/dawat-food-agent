@@ -9,8 +9,9 @@ import { InstrumentPicker, firstOf } from './InstrumentPicker';
 import { rupees } from './BillParts';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
-import { INSTRUMENTS, TEST_NOTICE, type Instrument, type Method } from '@/lib/payments';
-import { WALLET_LABEL, offeredAmounts, payTopup, startTopup, type WalletView } from '@/lib/wallet';
+import { TEST_NOTICE } from '@/lib/payments';
+import { INSTRUMENTS, payTopup, startTopup, type Instrument, type Method } from '@/lib/cardPayments';
+import { WALLET_LABEL, offeredAmounts, type WalletView } from '@/lib/wallet';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type Done = { amount: number; balance: number };

@@ -10,6 +10,8 @@ import uuid
 
 from psycopg import Connection
 
+from app import config
+
 DEFAULT_DISPLAY_NAME = "Dawat user"
 NAME_MAX = 60
 _ZERO_WIDTH_OK = {"‌", "‍"}        # joiners that Telugu, Hindi and Urdu names need to be spelled correctly
@@ -49,10 +51,14 @@ def ensure_user(conn: Connection, user_id: uuid.UUID, display_name: str | None =
     rename a user: only confirm_name() does that.
     Returns None if the account no longer exists: a deleted user's token stays valid until it expires.
     """
-    conn.execute("""insert into public.users (user_id, display_name)
+    created = conn.execute("""insert into public.users (user_id, display_name)
                     select id, %s from auth.users where id = %s
-                    on conflict (user_id) do nothing""",
-                 ((display_name or DEFAULT_DISPLAY_NAME)[:NAME_MAX], user_id))
+                    on conflict (user_id) do nothing returning is_demo""",
+                 ((display_name or DEFAULT_DISPLAY_NAME)[:NAME_MAX], user_id)).fetchone()
+    if created is not None and not created["is_demo"] and config.WELCOME_CREDIT_RUPEES > 0:
+        # v1 ships wallet-only: a brand-new account starts with test money (one time; a ledger row "demo_credit", shown as "Welcome credit").
+        from app.tools.wallet import grant_welcome_credit
+        grant_welcome_credit(conn, user_id, config.WELCOME_CREDIT_RUPEES)
     row = conn.execute("select user_id, display_name, is_demo, name_confirmed from public.users where user_id = %s",
                        (user_id,)).fetchone()
     if row is None:

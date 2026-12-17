@@ -20,7 +20,7 @@ from app.main import app
 from tests.test_orders import item
 
 client = TestClient(app)
-PUBLIC = {("get", "/health"), ("get", "/areas"), ("get", "/restaurants"), ("get", "/dishes"),
+PUBLIC = {("get", "/health"), ("get", "/health/db"), ("get", "/areas"), ("get", "/restaurants"), ("get", "/dishes"),
           ("get", "/branches/{branch_id}/menu"), ("post", "/plans"),
           ("get", "/areas/{area_id}/home"), ("get", "/areas/{area_id}/restaurants"),
           ("get", "/branches/{branch_id}")}

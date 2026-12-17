@@ -85,6 +85,19 @@ CHAT_USER_DAILY_CAP = int(blank_to_none(os.getenv("CHAT_USER_DAILY_CAP")) or DEF
 RAZORPAY_KEY_ID = blank_to_none(os.getenv("RAZORPAY_KEY_ID"))
 RAZORPAY_KEY_SECRET = blank_to_none(os.getenv("RAZORPAY_KEY_SECRET"))
 
+# Where this server runs. "production" (set on Render) switches off the simulated-gateway test routes (/payments/simulate and
+# /wallet/topup/*): they answer 404, as if they did not exist. Anything else (unset, "development", "test") leaves them on.
+ENV = (blank_to_none(os.getenv("ENV")) or "development").lower()
+
+
+def is_production() -> bool:
+    return ENV == "production"
+
+
+# v1 ships wallet-only: every brand-new (non-demo) account gets this much test money once, as a ledger row shown as
+# "Welcome credit". 0 turns it off (the test suite sets 0 so existing balance assertions stay exact; its own tests set it).
+WELCOME_CREDIT_RUPEES = int(blank_to_none(os.getenv("WELCOME_CREDIT_RUPEES")) or 2000)
+
 # D-062: which payment gateway the payment routes use. "simulated" (the default) is a local stand-in that needs no
 # account and no keys: same routes, same HMAC check, test payment ids, fixed test card/UPI values only.
 # "razorpay" is the real test-mode path (D-061), kept for later. Anything else = payments not configured.

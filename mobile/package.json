@@ -1,7 +1,7 @@
 {
   "name": "dawat-mobile",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "main": "expo-router/entry",
   "scripts": {
     "start": "node scripts/start-local.js",
@@ -27,6 +27,7 @@
     "expo-splash-screen": "58.0.14",
     "expo-status-bar": "58.0.5",
     "expo-system-ui": "58.0.7",
+    "expo-updates": "58.0.24",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

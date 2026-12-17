@@ -31,7 +31,7 @@ describe('Loading skeletons', () => {
     await render(<Loading slow={false} shape="cards" />);
     expect(await screen.findByLabelText('Loading')).toBeTruthy();
     expect(screen.queryByText(/₹|\d/)).toBeNull();
-    expect(screen.queryByText('Waking up Dawat AI…')).toBeNull();
+    expect(screen.queryByText('Waking up the Dawat server, this can take up to a minute...')).toBeNull();
   });
 
   test('every shape renders and hides its shapes from screen readers', async () => {
@@ -46,8 +46,8 @@ describe('Loading skeletons', () => {
   test('after 4 s (slow) it says Waking up Dawat AI and announces it', async () => {
     mockMotion(true);
     await render(<Loading slow shape="rows" />);
-    expect(await screen.findByText('Waking up Dawat AI…')).toBeTruthy();
-    expect(screen.getByLabelText(/Waking up Dawat AI/)).toBeTruthy();
+    expect(await screen.findByText('Waking up the Dawat server, this can take up to a minute...')).toBeTruthy();
+    expect(screen.getByLabelText(/Waking up the Dawat server/)).toBeTruthy();
   });
 });
 

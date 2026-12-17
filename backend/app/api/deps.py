@@ -15,11 +15,19 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 
+from app import config
 from app.auth import AuthUser, mask_email, mask_phone, optional_user, require_user, sign_in_method
 from app.db import get_conn
 from app.tools.users import ensure_user
 
 log = logging.getLogger("dawat.api")
+
+
+def not_in_production() -> None:
+    """Route-level guard for the simulated gateway's test routes: in production they do not exist (404, not 403), whoever asks.
+    Declared in `dependencies=[...]` so it runs before sign-in and before the body is read."""
+    if config.is_production():
+        raise HTTPException(404, "Not Found")
 
 # scope="function": the connection is committed (or rolled back) BEFORE the response is sent. With FastAPI's default
 # ("request") the commit runs after sending, so a commit that failed would already have been reported as success,

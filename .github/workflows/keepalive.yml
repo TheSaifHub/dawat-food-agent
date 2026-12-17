@@ -1,0 +1,39 @@
+# Keeps the free Supabase project from pausing for inactivity (and wakes the free Render server) by calling GET /health/db,
+# which runs `select 1` and returns {"status":"ok"} (no data, no sign-in needed). It is rate-limited on the server.
+# Needs ONE repository VARIABLE (Settings -> Secrets and variables -> Actions -> Variables): RENDER_URL, for example
+# https://dawat-backend.onrender.com   (https, no trailing path). No secret is used.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"      # every third day, 06:17 UTC (the day-of-month restarts each month, so the longest gap is 3 days)
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call /health/db (90 s timeout, one retry)
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          set -u
+          case "${RENDER_URL:-}" in
+            https://*) ;;
+            *) echo "RENDER_URL is not set to an https:// address (repository variable)."; exit 1 ;;
+          esac
+          url="${RENDER_URL%/}/health/db"
+          for attempt in 1 2; do
+            echo "attempt $attempt"
+            if body=$(curl --silent --show-error --fail --max-time 90 "$url"); then
+              echo "$body"
+              case "$body" in *'"status":"ok"'*) echo "database answered"; exit 0 ;; esac
+              echo "unexpected answer"
+            fi
+            [ "$attempt" = 1 ] && sleep 20
+          done
+          echo "the server or the database did not answer twice"
+          exit 1
