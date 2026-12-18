@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/lib/session';
+import { useWebViewportFit } from '@/lib/viewport';
 import { AreaProvider } from '@/lib/area';
 import { CartProvider } from '@/lib/cart';
 import { ChatProvider } from '@/lib/chat-context';
@@ -27,6 +28,7 @@ import {
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  useWebViewportFit(); // browser build only; does nothing on a phone
   const [loaded, error] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,

@@ -8,7 +8,7 @@
 //   - sign-out wipes it (memory and keystore); a different user signing in never inherits a previous user's area.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from './storage';
 import { useSession } from './session';
 
 const KEY = 'dawat.area';
@@ -54,7 +54,7 @@ export function AreaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     const mine = wiped.current;
-    SecureStore.getItemAsync(KEY)
+    storage.getItemAsync(KEY)
       .then((raw) => {
         if (!live || wiped.current !== mine) return;
         const stored = parseArea(raw);
@@ -78,21 +78,21 @@ export function AreaProvider({ children }: { children: ReactNode }) {
     if (userId !== null) lastUser.current = userId;
     if (justSignedIn && areaRef.current) {
       // a guest's pick carries over to the account that just logged in, and is saved for them now
-      SecureStore.setItemAsync(KEY, JSON.stringify(areaRef.current)).catch(() => {});
+      storage.setItemAsync(KEY, JSON.stringify(areaRef.current)).catch(() => {});
     }
     if (!signedOut && !changed) return;
     lastUser.current = null;
     wiped.current += 1;
     areaRef.current = null;
     setAreaState(null); // back to "nothing picked" when the owner changes
-    SecureStore.deleteItemAsync(KEY).catch(() => {});
+    storage.deleteItemAsync(KEY).catch(() => {});
   }, [userId, signedOut]);
 
   const setArea = useCallback((a: PickedArea) => {
     areaRef.current = a;
     setAreaState(a);
     // Only a signed-in user's pick is stored; a guest's stays in memory.
-    if (userRef.current !== null) SecureStore.setItemAsync(KEY, JSON.stringify(a)).catch(() => {});
+    if (userRef.current !== null) storage.setItemAsync(KEY, JSON.stringify(a)).catch(() => {});
   }, []);
 
   const value = useMemo(() => ({ area, ready, setArea }), [area, ready, setArea]);

@@ -23,47 +23,50 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
 const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email',
   // v1: paying from the test wallet is the only payment, so its route and its label must be in the bundle.
   '/payments/wallet', 'Test wallet. No real money.'];
-const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
+// The Android bundle (the APK) and the web bundle (the iPhone web app) must both be clean: same markers, same required strings.
+for (const platform of ['android', 'web']) {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
 
-const r = spawnSync('npx', ['expo', 'export', '--platform', 'android', '--output-dir', out], {
-  shell: true,
-  stdio: ['ignore', 'ignore', 'inherit'],
-  env: { ...process.env, EXPO_PUBLIC_DAWAT_DEV_LOGIN: '1', CI: '1' },
-});
-if (r.status !== 0) {
-  console.error('Release export failed; nothing was checked.');
-  process.exit(2);
-}
-
-function* walk(dir) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) yield* walk(p);
-    else yield p;
+  const r = spawnSync('npx', ['expo', 'export', '--platform', platform, '--output-dir', out], {
+    shell: true,
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, EXPO_PUBLIC_DAWAT_DEV_LOGIN: '1', CI: '1' },
+  });
+  if (r.status !== 0) {
+    console.error(`Release export (${platform}) failed; nothing was checked.`);
+    process.exit(2);
   }
-}
 
-let files = 0;
-let bytes = 0;
-const hits = [];
-const found = new Set();
-for (const f of walk(out)) {
-  const buf = fs.readFileSync(f);
-  files += 1;
-  bytes += buf.length;
-  const text = buf.toString('latin1');
-  for (const m of MARKERS) if (text.includes(m)) hits.push(`${m}  in  ${path.relative(out, f)}`);
-  for (const m of REQUIRED) if (text.includes(m)) found.add(m);
+  function* walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) yield* walk(p);
+      else yield p;
+    }
+  }
+
+  let files = 0;
+  let bytes = 0;
+  const hits = [];
+  const found = new Set();
+  for (const f of walk(out)) {
+    const buf = fs.readFileSync(f);
+    files += 1;
+    bytes += buf.length;
+    const text = buf.toString('latin1');
+    for (const m of MARKERS) if (text.includes(m)) hits.push(`${m}  in  ${path.relative(out, f)}`);
+    for (const m of REQUIRED) if (text.includes(m)) found.add(m);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+  const missing = REQUIRED.filter((m) => !found.has(m));
+  console.log(`[${platform}] Scanned ${files} files, ${(bytes / 1e6).toFixed(1)} MB, for ${MARKERS.length} forbidden markers and ${REQUIRED.length} required ones.`);
+  if (hits.length) {
+    console.error(`DEV LOGIN FOUND IN RELEASE BUNDLE (${platform}):\n` + hits.join('\n'));
+    process.exit(1);
+  }
+  if (missing.length) {
+    console.error(`SOMETHING THE RELEASE MUST CONTAIN IS MISSING FROM THE ${platform} BUNDLE (the real email login or the test wallet; not found: ${missing.join(', ')})`);
+    process.exit(1);
+  }
+  console.log('OK: no dev-login code and no gateway key in the release bundle; the real email login and the test wallet are there.');
 }
-fs.rmSync(out, { recursive: true, force: true });
-const missing = REQUIRED.filter((m) => !found.has(m));
-console.log(`Scanned ${files} files, ${(bytes / 1e6).toFixed(1)} MB, for ${MARKERS.length} forbidden markers and ${REQUIRED.length} required ones.`);
-if (hits.length) {
-  console.error('DEV LOGIN FOUND IN RELEASE BUNDLE:\n' + hits.join('\n'));
-  process.exit(1);
-}
-if (missing.length) {
-  console.error('SOMETHING THE RELEASE MUST CONTAIN IS MISSING FROM THE BUNDLE (the real email login or the test wallet; not found: ' + missing.join(', ') + ')');
-  process.exit(1);
-}
-console.log('OK: no dev-login code and no gateway key in the release bundle; the real email login and the test wallet are there.');

@@ -18,15 +18,9 @@
       },
       "permissions": [
         "android.permission.INTERNET",
-        "android.permission.VIBRATE",
-        "android.permission.INTERNET",
         "android.permission.VIBRATE"
       ],
       "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -35,6 +29,14 @@
     },
     "ios": {
       "bundleIdentifier": "com.saifibrahim.dawatai"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Dawat AI",
+      "shortName": "Dawat AI",
+      "backgroundColor": "#E8F6FD",
+      "display": "standalone"
     },
     "plugins": [
       "expo-router",

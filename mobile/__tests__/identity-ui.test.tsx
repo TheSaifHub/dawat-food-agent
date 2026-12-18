@@ -210,9 +210,17 @@ describe('the token is never logged or kept in plain storage', () => {
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([]);
   });
 
-  test('AsyncStorage / localStorage are not used in src/ (the token lives only in the keystore)', () => {
+  // The ONE exception (D-113): the browser build (the iPhone web app) has no keystore, so lib/storage.web.ts keeps the token in
+  // localStorage. Metro never puts that file in an Android or iOS build. No other file may touch it.
+  const WEB_STORAGE = path.join('lib', 'storage.web.ts');
+  test('AsyncStorage / localStorage are not used in src/ (the token lives only in the keystore), except the web-only storage file', () => {
     const offenders = files.filter((f) => /async-storage|AsyncStorage|localStorage/.test(fs.readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')));
-    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([]);
+    expect(offenders.map((f) => path.relative(SRC, f))).toEqual([WEB_STORAGE]);
+  });
+  test('the localStorage file is web-only: the native storage file uses the keystore and no web file is imported by name', () => {
+    expect(fs.readFileSync(path.join(SRC, 'lib', 'storage.ts'), 'utf8')).toContain("from 'expo-secure-store'");
+    const importers = files.filter((f) => /storage\.web/.test(fs.readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')));
+    expect(importers).toEqual([]);
   });
 
   test('the sign-in value never appears in a URL or in the console during a full run', async () => {

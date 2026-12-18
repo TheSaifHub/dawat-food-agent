@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- viewport-fit=cover lets the page use the whole screen so env(safe-area-inset-*) works (the home-indicator gap on iPhone).
+         maximum-scale=1 stops iOS from zooming the page when a text box gets focus (D-113). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>Dawat AI</title>
+    <meta name="description" content="Order Hyderabadi food by chatting with an AI. A showcase project: menus, prices and payments are simulated." />
+    <meta name="theme-color" content="#21364B" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Add to Home Screen on iPhone: a real app look (own icon and name, no Safari bars). -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Dawat AI" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: #e8f6fd;
+        overscroll-behavior: none;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        overflow: hidden;
+      }
+      /* --app-height is the visible height (set in lib/viewport.web.ts, it shrinks when the keyboard opens); 100dvh before it is set. */
+      #root {
+        display: flex;
+        height: 100%;
+        height: 100dvh;
+        height: var(--app-height, 100dvh);
+        flex: 1;
+      }
+      /* Text boxes at 16px or more, or iOS zooms in on focus. */
+      input,
+      textarea {
+        font-size: 16px !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"></div>
+  </body>
+</html>

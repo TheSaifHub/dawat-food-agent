@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
+import { useKeyboardOpen } from '@/lib/keyboard';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -31,19 +31,9 @@ export function tabLabel(label: string, badge?: string | number): string {
   return `${label}, ${badge} ${Number(badge) === 1 ? 'item' : 'items'}`;
 }
 
-/** True while the on-screen keyboard is open: the bar steps aside so it does not float above the keys. */
-export function useKeyboardOpen(): boolean {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return open;
-}
+// True while the on-screen keyboard is open: the bar steps aside so it does not float above the keys. The hook is shared with
+// the screens (lib/keyboard.ts: native keyboard events on a phone, the visual viewport on the web); same behaviour as before.
+export { useKeyboardOpen };
 
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();

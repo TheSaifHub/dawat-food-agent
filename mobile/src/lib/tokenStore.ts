@@ -1,14 +1,14 @@
 // The sign-in token lives only in the platform keystore (expo-secure-store), never in AsyncStorage, never logged.
 // A keystore failure is treated as "no token" on read (the user signs in again) and as a failed save on write.
 
-import * as SecureStore from 'expo-secure-store';
+import { storage } from './storage';
 
 const KEY = 'dawat.access_token';
 const REFRESH_KEY = 'dawat.refresh_token';
 
 export async function readToken(): Promise<string | null> {
   try {
-    return (await SecureStore.getItemAsync(KEY)) || null;
+    return (await storage.getItemAsync(KEY)) || null;
   } catch {
     return null;
   }
@@ -17,7 +17,7 @@ export async function readToken(): Promise<string | null> {
 /** True if the token was saved. */
 export async function saveToken(token: string): Promise<boolean> {
   try {
-    await SecureStore.setItemAsync(KEY, token);
+    await storage.setItemAsync(KEY, token);
     return true;
   } catch {
     return false;
@@ -26,7 +26,7 @@ export async function saveToken(token: string): Promise<boolean> {
 
 async function remove(key: string): Promise<void> {
   try {
-    await SecureStore.deleteItemAsync(key);
+    await storage.deleteItemAsync(key);
   } catch {
     // nothing more to do; the in-memory session is already cleared by the caller
   }
@@ -43,7 +43,7 @@ export const clearRefreshToken = () => remove(REFRESH_KEY);
 // The refresh token (real sign-ins only; the local dev login has none). Same keystore, its own key.
 export async function readRefreshToken(): Promise<string | null> {
   try {
-    return (await SecureStore.getItemAsync(REFRESH_KEY)) || null;
+    return (await storage.getItemAsync(REFRESH_KEY)) || null;
   } catch {
     return null;
   }
@@ -52,7 +52,7 @@ export async function readRefreshToken(): Promise<string | null> {
 /** True if saved. A failure is not fatal: the session still works until the access token expires. */
 export async function saveRefreshToken(token: string): Promise<boolean> {
   try {
-    await SecureStore.setItemAsync(REFRESH_KEY, token);
+    await storage.setItemAsync(REFRESH_KEY, token);
     return true;
   } catch {
     return false;
