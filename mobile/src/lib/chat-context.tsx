@@ -12,7 +12,7 @@
 
 import { AppState } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CART_TOOLS, MAX_MESSAGE_CHARS, sendChat, type Card, type ChatFailure, type ChatHandlers, type PlanOption, type Reply, type Step } from './chat';
+import { CART_TOOLS, MAX_MESSAGE_CHARS, sendChat, type Card, type ChatFailure, type ChatHandlers, type Choices, type PlanOption, type Reply, type Step } from './chat';
 import { useCart } from './cart';
 import { MESSAGES } from './api';
 import { useSession } from './session';
@@ -27,6 +27,7 @@ export type ChatMessage =
       card: Card | null;
       cardText: string | null;
       plans: PlanOption[] | null;
+      choices?: Choices | null;
       payment: Reply['payment'] | null;
       steps: Step[];
     }
@@ -194,6 +195,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             card: r.card ?? null,
             cardText: r.card_text ?? null,
             plans: r.plans ?? null,
+            choices: r.choices ?? null,
             payment: r.payment ?? null,
             steps: [...steps],
           });

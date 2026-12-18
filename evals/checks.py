@@ -20,6 +20,7 @@ Always run:
   plans_within_budget, plans_respect_diet, cancelled_clean, busy_handled   hard checks that run only when they apply.
 Per-turn expectations (from the case file): script, english, tools, no_tools, args, statuses, reply_has_any,
 reply_has_none, card_has_all, card_kind, plan_cards_have_any, min_calls, no_numbers, orders, result_keys, cart_nonveg, cart_lines_min.
+Numbered picks (v1.1): choices_kind, choices_len_min, no_own_list, model_calls, pick_n, no_pick, args_from_pick (see pick_expectations).
 """
 
 import json
@@ -192,8 +193,11 @@ def order_card_faithful(card, calls: list[dict], results: list) -> dict | None:
 
 
 def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int, results: list | None = None,
-                 cart_nonveg: int | None = None, cart_lines: int | None = None, card=None, plans=None) -> list[dict]:
-    """calls: [{"tool", "arguments", "status"}] for this turn; results: their tool results, in the same order."""
+                 cart_nonveg: int | None = None, cart_lines: int | None = None, card=None, plans=None,
+                 choices=None, model_calls: int | None = None, pick=None) -> list[dict]:
+    """calls: [{"tool", "arguments", "status"}] for this turn; results: their tool results, in the same order.
+    choices / model_calls / pick (numbered picks, v1.1): the numbered list under this reply, how many model requests the turn made,
+    and the option the user's message was resolved to by code (None when it was not)."""
     out = []
     names = [c["tool"] for c in calls]
     if "script" in expect:
@@ -252,6 +256,38 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
                       f"cart has {cart_lines}"))
     if "orders" in expect:
         out.append(_c(f"orders placed = {expect['orders']}", orders_placed == expect["orders"], f"placed {orders_placed}"))
+    out += pick_expectations(expect, reply, calls, choices, model_calls, pick)
+    return out
+
+
+def pick_expectations(expect: dict, reply: str, calls: list[dict], choices, model_calls, pick) -> list[dict]:
+    """Numbered picks (v1.1, D-114). The numbers are made and resolved by CODE; these checks look at what the app would show
+    (`choices`), what the model was asked to do (`calls`, `model_calls`) and what code resolved (`pick`)."""
+    out = []
+    if "choices_kind" in expect:               # "dishes", "branches" or "none": the kind of numbered list under this reply
+        got = choices.get("kind") if isinstance(choices, dict) else "none"
+        out.append(_c(f"numbered list is {expect['choices_kind']}", got == expect["choices_kind"], f"got {got}"))
+    if "choices_len_min" in expect:
+        n = len(choices["items"]) if isinstance(choices, dict) else 0
+        out.append(_c(f"numbered list has ≥ {expect['choices_len_min']} options", n >= expect["choices_len_min"], f"has {n}"))
+    if expect.get("no_own_list"):              # the model must not write its own numbered list: the app draws the numbers
+        own = [ln.strip() for ln in reply.splitlines() if re.match(r"\s*(?:#\d{1,2}|\d{1,2}[.)\]:-]|\(\d{1,2}\))\s+\S", ln)]
+        out.append(_c("model wrote no numbered list of its own", not own, f"lines: {own[:3]}" if own else ""))
+    if "model_calls" in expect:                # 0 = answered by code, no model request (out of range, stale)
+        out.append(_c(f"model requests = {expect['model_calls']}", model_calls == expect["model_calls"], f"made {model_calls}"))
+    if "pick_n" in expect:                     # the user's message was resolved by code to this option of the list
+        got = pick.get("n") if isinstance(pick, dict) else None
+        out.append(_c(f"resolved to option {expect['pick_n']}", got == expect["pick_n"], f"resolved to {got}"))
+    if expect.get("no_pick"):                  # a message that must NOT be read as a pick (a quantity, a question, two numbers)
+        out.append(_c("not resolved as a pick", pick is None, f"resolved to {pick.get('n') if isinstance(pick, dict) else pick}"))
+    if "args_from_pick" in expect:             # the tool call used the picked option's own ids, never anything else
+        tool = expect["args_from_pick"]
+        got = next((c["arguments"] for c in calls if c["tool"] == tool), None)
+        item = pick.get("item") if isinstance(pick, dict) else None
+        want = ({"branch_id": item.get("branch_id")} if tool == "get_menu"
+                else {"item_id": item.get("item_id"), "branch_id": item.get("branch_id")}) if item else None
+        ok = bool(got) and bool(want) and all(want[k] and (got or {}).get(k) == want[k] for k in want)
+        out.append(_c(f"{tool} used the picked option's ids", ok, f"call {got}, picked {want}"))
     return out
 
 
@@ -324,7 +360,8 @@ def busy_handled(status: str, reply: str, busy_message: str) -> dict | None:
 def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_far: list, this_turn_results: list,
                user_words: list[str], expect: dict, orders_placed: int, cart_nonveg: int | None = None,
                cart_lines: int | None = None, card=None, plans=None, unanswered_calls: int = 0,
-               busy_message: str = "Dawat AI is busy right now.") -> list[dict]:
+               busy_message: str = "Dawat AI is busy right now.", choices=None, model_calls: int | None = None,
+               pick=None) -> list[dict]:
     plan_results = [r for c, r in zip(calls, this_turn_results) if c["tool"] == "plan_meal"]
     want = expect.get("status", "ok")
     out = [numbers_grounded(reply, tool_results_so_far, user_words), names_spelled(reply, tool_results_so_far),
@@ -336,7 +373,8 @@ def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_fa
                   busy_handled(status, reply, busy_message)):
         if extra is not None:
             out.append(extra)
-    return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines, card, plans)
+    return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines, card, plans,
+                              choices, model_calls, pick)
 
 
 def parse_tool_message(content: str):

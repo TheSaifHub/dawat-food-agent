@@ -70,6 +70,10 @@ LLM_FALLBACK_2_MODEL = blank_to_none(os.getenv("LLM_FALLBACK_2_MODEL")) or DEFAU
 # Phase 10 step 3: the middle model (3.8 Flash, free quota 20 requests a day) is optional. "0" leaves it out.
 LLM_MIDDLE_ENABLED = (blank_to_none(os.getenv("LLM_MIDDLE_ENABLED")) or "1") != "0"
 
+# v1.1 feature 1 (D-114): numbered picks in chat ("2", "second one", "2 wala"). OFF unless NUMBERED_PICKS=1: it needs prompt v9 and
+# an eval pass first, and Render deploys on every push, so the code ships dark and Saif switches it on in the dashboard.
+NUMBERED_PICKS = (blank_to_none(os.getenv("NUMBERED_PICKS")) or "0") == "1"
+
 # Chat messages per day across ALL users, to protect the free Gemini quota (D-048, revised in Phase 10 step 3).
 # The day is the PACIFIC day, because Google's free quotas reset at midnight Pacific (about 12:30 PM IST).
 # Flash-Lite allows 500 requests a day and one message uses about 2–3 of them, so 100 messages keeps the demo at

@@ -1,6 +1,6 @@
 # Release v1.0.0 (dawatAi.apk): what YOU do, in order
 
-Prepared 2026-12-17. Claude did the code, tests and configs; nothing here was run against Supabase, Render, EAS or GitHub.
+Prepared 2026-12-17, updated 2026-12-18 to match what was actually done. v1.0.0 is released: Supabase migrations 0017-0019 applied, backend live on Render, APK built with EAS and published on GitHub Releases. Sections 1b, 2 and 3 below are now a RECORD of that, not a to-do list.
 Rules that still hold: no real money, no real secrets in the repo, never paste a key into chat (type it into the dashboard).
 
 **What v1 is:** wallet-only. Every new account gets a ₹2,000 "Welcome credit" in the test wallet (wallet maximum stays ₹10,000). No card/UPI, no Add money.
@@ -11,7 +11,7 @@ Razorpay (W7) arrives later by EAS Update.
   Once the credit is spent the wallet stays empty. Accounts that already existed are NOT credited.
 - `/health` does not touch the database. Keep-alive for Supabase (free projects pause after about a week of inactivity) is the new
   `GET /health/db` plus the GitHub Actions workflow in step 4a.
-- The map's Referer is now `https://github.com/TheSaifHub/dawat-food-agent` (read from `.git/config`). The repository must be **public** for that to mean anything to OpenStreetMap; the app's tile User-Agent still says "DawatDemoApp/0.1" (unchanged, say if you want it renamed).
+- The map sends `Referer` and `User-Agent` = `DawatAI/1.0 (+https://github.com/TheSaifHub/dawat-food-agent)` (`MAP_USER_AGENT` in `mobile/src/lib/osm.ts`; the old "DawatDemoApp/0.1" is gone). The repository must be **public** for that address to mean anything to OpenStreetMap.
 - In production (`ENV=production` on Render) the simulated gateway's test routes `/payments/simulate` and `/wallet/topup/*` answer **404**. The app no longer calls them, and the wallet payment, cancel/refund and the welcome credit are unaffected.
 - Android only. About 8 to 20 testers a day before everyone sees "resting for today" (Gemini free quota).
 
@@ -42,16 +42,15 @@ Razorpay (W7) arrives later by EAS Update.
 7. Demo phone login (`+91 9164356543` / `514131`): **not in v1**. It lives only in the dev panel, and `check:release` forbids `phone/verify` and "Continue with mobile number".
    Claude could not verify it against hosted Supabase (no network writes allowed); a test-OTP number also needs the Phone provider on plus Supabase's test-number list, which we are not enabling.
 
-### 1b. Migrations 0017, 0018, 0019 (PLAN ONLY, nothing was run)
-Why before Render: the welcome credit and every wallet call need the wallet tables. Deploying the backend first would break sign-in.
-1. **Backup first** (you run it; the connection string is the Session pooler one from Supabase → Connect, never paste it in chat):
-   `pg_dump "<SESSION_POOLER_URL>" --format=custom --file D:\dawat-backups\supabase_before_0017_<date>.dump`
-   Check the file is not empty. Free-plan Supabase has no automatic point-in-time restore, so this dump is your only way back.
-2. Tell Claude "show the Supabase migration plan". Claude runs `backend\db\migrate.py` **without** `--apply`. Expected: 0001 to 0016 "applied", 0017, 0018, 0019 "PENDING".
-   If anything else shows (an edited file, a gap) it stops by itself: do not continue, tell Claude.
-3. You say "apply". Claude runs `migrate.py --apply`: one transaction per file, ledger row with sha256, advisory lock, no drops; it prints how many tables lack Row Level Security (expect none).
-4. Claude runs the read-only `verify_schema.py`.
-5. Note: 0018 lets a ledger row be deleted only inside account deletion; 0019 relaxes one deferred check. Both were applied to the local dev and test databases and covered by tests.
+### 1b. Migrations 0017, 0018, 0019: DONE on 2026-12-17 (Saif approved the Supabase writes for this task only)
+What was actually done, in order:
+1. **Backup first:** `pg_dump` of Supabase (client 17.11 = server 17.11) to `D:\dawat-backups\supabase_before_0017_20261217.dump`, 901,927 bytes, `pg_restore --list` showed 864 entries. Free-plan Supabase has no automatic point-in-time restore, so this dump is the way back.
+2. **Plan, nothing applied:** `backend\db\migrate.py` without `--apply` showed 0001 to 0016 applied and 0017, 0018, 0019 pending, no edited file, no gap.
+3. **Apply:** `migrate.py --apply` ran one transaction per file with a ledger row and sha256 each. The ledger now reads 0001 to 0019 with matching hashes.
+4. **Check:** 3 new wallet tables with Row Level Security on and no grants to the browser roles; 4 append-only triggers present; the only existing table that changed was `schema_migrations` (16 rows to 19).
+5. Why 0017 to 0019 had to come before the Render deploy: the welcome credit and every wallet call need the wallet tables. 0018 lets a ledger row be deleted only inside account deletion; 0019 relaxes one deferred check. Both were also applied to the local dev and test databases and are covered by tests.
+6. **Keys:** the database password, Supabase secret key, Gemini key and Groq key were rotated by Saif afterwards and typed into `backend/.env` and the Render dashboard by him (nothing was printed).
+Future migrations follow the same routine: backup, plan without `--apply`, Saif says "apply", verify.
 
 ## 2. Render (backend)
 1. Free Render account. Connect the repo (you do the GitHub side). New → **Blueprint** → this repo: it reads `render.yaml` (free web service, Python 3.11.9, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`, region Singapore). If it asks for a card, stop.
@@ -60,6 +59,7 @@ Why before Render: the welcome credit and every wallet call need the wallet tabl
    - Settings (already in the file, values visible): `PYTHON_VERSION=3.11.9`, `ENV=production`, `PAYMENT_GATEWAY=simulated`, `CHAT_DAILY_CAP=100`, `CHAT_USER_DAILY_CAP=12`, `LLM_MIDDLE_ENABLED=1`, `WELCOME_CREDIT_RUPEES=2000`.
    - `ALLOWED_ORIGINS`: a real origin or blank, never `*`.
    - Never set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, `RAZORPAY_*`, `EXPO_PUBLIC_*`.
+   **Done:** the service is https://dawat-backend-7m3j.onrender.com. `ALLOWED_ORIGINS` must list the web app origin `https://dawat.expo.app` (plus `http://localhost:3000`); the native APK sends no Origin, so it is unaffected.
 3. Deploy. Open `https://<your-service>.onrender.com/health`: it must answer `{"status":"ok",...}`. The first call after sleep takes up to a minute.
 4. Check `https://<your-service>.onrender.com/health/db`: it must answer `{"status":"ok"}` (it runs `select 1`; needs no sign-in; more than 10 calls a minute get 429).
    a. **Keep-alive:** `.github/workflows/keepalive.yml` calls that address every 3 days (06:17 UTC; 90 s timeout, one retry). In GitHub: Settings → Secrets and variables → Actions → **Variables** → New repository variable `RENDER_URL` = `https://<your-service>.onrender.com` (https, no path, no trailing slash needed). Then Actions → keepalive → Run workflow once to prove it is green. No secret is used. (GitHub may switch off scheduled workflows on a repo with no activity for 60 days: run it by hand or push a change then.)

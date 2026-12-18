@@ -10,10 +10,18 @@ Android · v1.0.0 · Free · Open source (MIT)
 
 ### [Download Dawat_AI.apk from GitHub Releases](https://github.com/TheSaifHub/dawat-food-agent/releases) (about 100 MB)
 
+**On Android:**
+
 1. Download `Dawat_AI.apk` on your Android phone.
 2. Open it. Android will ask you to allow installs from your browser. This is needed because the app is not on the Play Store yet.
 3. Open **Dawat AI**.
 4. Log in with your email. Dawat sends you a 6-digit code. Check Spam the first time.
+
+**On iPhone (no download):**
+
+1. Open **[https://dawat.expo.app](https://dawat.expo.app)** in **Safari**.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open **Dawat AI** from your Home Screen and log in with your email, the same way.
 
 You get **Rs 2,000 of test-wallet credit** to try ordering.
 

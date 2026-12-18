@@ -21,7 +21,7 @@ Events (text/event-stream):
   step   {step, tool, arguments, status, ok, latency_ms, counts}     one per tool call, live
   reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger, remaining, allowed}   card: the confirmation card to
          show under the reply (D-046), or null; the user's next yes can act only on it. plans: this turn's plan_meal
-         options as cards (D-058), or null. payment: {cart_id, quote_id, grand_total, wallet: {balance, covers, shortfall, ...}} when the user said yes to an
+         options as cards (D-058), or null. choices (optional, v1.1): the numbered list under the reply, only when there is one. payment: {cart_id, quote_id, grand_total, wallet: {balance, covers, shortfall, ...}} when the user said yes to an
          order and it now needs paying (D-061): show a Pay button that calls POST /payments/start; or null
   error  {message}                                                   only if something crashed (details in the log)
   done   {}
@@ -134,11 +134,14 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
                                      system_prompt=text, prompt_version=version, chat=llm.chat,
                                      on_step=lambda t: emit(("step", _step(t))), should_stop=cancel.is_set)
                 reply_id = store.save_turn(conn, conversation_id, turn)
-                if cancel.is_set() and turn.card:     # the client left as the turn finished: nobody saw this card
+                if cancel.is_set() and (turn.card or turn.choices):     # the client left as the turn finished: nobody saw this card or list
                     store.forget_card(conn, reply_id)
-            emit(("reply", {"text": turn.reply, "status": turn.status, "message_id": reply_id,
-                            "card": turn.card, "card_text": cards.text(turn.card) if turn.card else None,
-                            "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger, **quota}))
+            reply = {"text": turn.reply, "status": turn.status, "message_id": reply_id,
+                     "card": turn.card, "card_text": cards.text(turn.card) if turn.card else None,
+                     "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger, **quota}
+            if turn.choices:             # v1.1 (D-114): present only when there is a numbered list, so the v1.0 reply shape is unchanged
+                reply["choices"] = turn.choices
+            emit(("reply", reply))
         except Exception:
             log.exception("chat turn failed")
             emit(("error", {"message": ERROR_MESSAGE}))

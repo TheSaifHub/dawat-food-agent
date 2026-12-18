@@ -65,6 +65,20 @@ export type PlanOption = {
   }[];
 };
 
+/** One entry of a numbered list under a reply (v1.1). The server builds the list from its own search results and resolves the user's
+ *  number against it; the app only shows it. Tapping an entry sends its number as text, exactly as if the user had typed it. */
+export type ChoiceItem = {
+  n: number;
+  /** Restaurant name (branches) or dish name (dishes). */
+  restaurant?: string | null;
+  name?: string;
+  price?: number | null;
+  is_veg?: boolean | null;
+  branch_label?: string | null;
+  area?: string | null;
+};
+export type Choices = { kind: 'branches' | 'dishes'; items: ChoiceItem[]; total: number; list_id?: string };
+
 export type Reply = {
   text: string;
   status: 'ok' | 'busy' | 'step_cap';
@@ -72,6 +86,8 @@ export type Reply = {
   card: Card | null;
   card_text?: string | null;
   plans: PlanOption[] | null;
+  /** A numbered list to pick from (optional: older servers never send it). */
+  choices?: Choices | null;
   /** `wallet` is the server's view of the test wallet for this total (built by code, never by the model); only shown, never used to pay from the chat. */
   payment?: { cart_id: string; quote_id: string; grand_total: number; wallet?: { balance: number; covers: boolean; shortfall: number } | null } | null;
   /** How many of today's Dawat AI messages this user has left (the server's number, never counted in the app). */

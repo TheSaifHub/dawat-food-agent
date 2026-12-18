@@ -1235,3 +1235,29 @@ Update them in the one place each lives, then prove each works with a read-only 
 
 **Q: What does `EXPO_PUBLIC_` mean for secrets?**
 Those values are embedded in the app bundle and readable by anyone, so only the API URL, the Supabase URL and the publishable key may use that prefix. Service keys stay on the backend.
+
+## Session 46 additions (2026-12-18)
+
+**Q: How did you make a React Native app work on iPhone without breaking Android?**
+Check first (`expo export -p web`), then put each native-only piece behind a platform file: token storage (SecureStore vs localStorage), the WebView map (a sandboxed iframe), keyboard handling (visualViewport). Metro resolves `.web.ts` only on web, so Android is unchanged. Tests pin it, and `check:release` scans both bundles.
+
+**Q: What is the security cost of localStorage for the login token, and how did you limit it?**
+Any script on the page can read it. The page loads no third-party scripts, and the map's third-party script runs in an iframe without `allow-same-origin`, so it cannot read storage. The decision and its cost are written down (D-113). Razorpay's script is therefore kept off the web app.
+
+**Q: How do numbered picks ("2", "second one", "2 wala") stay safe?**
+Code builds the numbered list from tool results and stores it on the reply. The next message's number is resolved by code only against the list under the previous reply; the model gets that item's own ids and never maps a number. Out of range, two numbers or a stale list are answered by code with no model request. A pick only selects: it never orders.
+
+**Q: Why not accept every message that contains a number as a pick?**
+"2 biryani" is a quantity, "3 people" an answer, "500" a budget. Only a message made entirely of a number expression plus filler words counts. A miss costs one more sentence; a false hit would choose the wrong dish.
+
+**Q: Your backend auto-deploys on push. How do you ship a change that needs an unevaluated prompt?**
+Dark launch: the feature and the new prompt version are behind an environment switch that defaults to off, the reply gains only optional fields, and a test pins the old request and reply shapes. Order: live evals locally, then the switch on Render, then the app update.
+
+**Q: How do you schedule orders on a free tier that sleeps and has no worker?**
+Don't run anything. Order status is computed on read from a clock; a scheduled order just anchors that clock to its scheduled time (`scheduled_for`), and the cancel window ends when its own preparation starts. Payment is taken upfront in one transaction, so there are no future debits.
+
+**Q: How do you budget a free LLM quota across features?**
+From a measured number (251 requests for 114 turns, about 2.2 per turn): chat 100 messages (about 44%), plans 8 a day (about 21%), support 30 a day (about 13%), leaving about 22% for retries, second-opinion calls and evals. Per-user caps stop one person using a pool.
+
+**Q: How do you know your tests can fail?**
+Planted bugs: 35 backend and 8 app mutants each break one thing; every one must fail a test, and the files are restored byte for byte. The first run missed two, which exposed two missing tests.

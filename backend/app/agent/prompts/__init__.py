@@ -8,11 +8,20 @@ from functools import cache
 from pathlib import Path
 
 CURRENT = "v8"
+PICKS_VERSION = "v9"             # v8 plus the numbered-lists rules; used instead of CURRENT only while NUMBERED_PICKS=1 (D-114)
 _DIR = Path(__file__).parent
 
 
+def system_prompt(version: str | None = None) -> tuple[str, str]:
+    """version=None: CURRENT, or PICKS_VERSION while the numbered-picks switch is on (app.config.NUMBERED_PICKS)."""
+    if version is None:
+        from app import config
+        version = PICKS_VERSION if config.NUMBERED_PICKS else CURRENT
+    return _load(version)
+
+
 @cache
-def system_prompt(version: str = CURRENT) -> tuple[str, str]:
+def _load(version: str) -> tuple[str, str]:
     path = _DIR / f"system_{version}.md"
     if not path.is_file():
         raise ValueError(f"no system prompt version {version!r}")

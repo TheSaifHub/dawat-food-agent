@@ -698,6 +698,24 @@ describe('cards: the answer is a plain "Yes" or "No" in the chat, nothing else',
     expect(screen.queryByRole('button', { name: 'Choose Best match' })).toBeNull();
   });
 
+  test('a numbered list is shown, a tap sends only its number as an ordinary message, and only the latest list can be tapped (v1.1)', async () => {
+    await open();
+    const LIST = { kind: 'dishes' as const, total: 2, items: [
+      { n: 1, name: 'Veg Biryani', price: 220, is_veg: true, restaurant: 'Mehfil', branch_label: 'Madhapur' },
+      { n: 2, name: 'Paneer Biryani', price: 260, is_veg: true, restaurant: 'Mehfil', branch_label: 'Madhapur' },
+    ] };
+    happyTurn(REPLY({ text: 'Here are two.', choices: LIST }));
+    await typeAndSend('veg biryani');
+    const second = await screen.findByRole('button', { name: /^Option 2: Paneer Biryani/ });
+    happyTurn(REPLY({ text: 'Added.' }));
+    await fireEvent.press(second);
+    await waitFor(() => expect(chatCalls).toHaveLength(2));
+    expect(chatCalls[1].body).toEqual(chatBody('2', 'conv-1'));
+    expect(screen.getByText('Earlier options')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Option 1: Veg Biryani/ }));
+    expect(chatCalls).toHaveLength(2);
+  });
+
   test('the plan card says when it replaces the cart; money shown is the server figure', async () => {
     await open();
     const plan: Card = { kind: 'plan', card_id: 'p1', label: 'Best value', grand_total: 4242, deliver_to: 'Madhapur', lines: ORDER_CARD.kind === 'order' ? ORDER_CARD.lines : [], replace: true, nonveg: ['Chicken Biryani'], saved_diet: 'vegetarian' };

@@ -6,7 +6,7 @@ import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { FadeIn } from '@/components/FadeIn';
 import { Chip } from '@/components/Chip';
-import { Bubble, CardView, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
+import { Bubble, CardView, ChoiceList, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
 import { useChat } from '@/lib/chat-context';
 import { useKeyboardOpen } from '@/lib/keyboard';
 import { useCart } from '@/lib/cart';
@@ -95,6 +95,7 @@ function ChatScreen() {
                 <Bubble m={m} />
                 {m.card ? <CardView card={m.card} cardText={m.cardText} active={active} onAnswer={submit} /> : null}
                 {m.plans && m.plans.length > 0 ? <PlanOptions plans={m.plans} active={active} onPick={(label) => submit(`Go with ${label}`)} /> : null}
+                {m.choices ? <ChoiceList choices={m.choices} active={active} onPick={(n) => submit(String(n))} /> : null}
                 {m.payment ? <PaymentNote total={m.payment.grand_total} wallet={m.payment.wallet} onPay={() => router.push('/payment')} /> : null}
                 <StepsSummary steps={m.steps} />
               </FadeIn>

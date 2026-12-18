@@ -8,7 +8,7 @@ import { FoodImage, IllustrativeNote } from './FoodImage';
 import { foodVisual } from '@/lib/photos';
 import { BillRow, rupees } from './BillParts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
-import { splitCartLink, stepLine, stepOutcome, type Card, type CardLine, type PlanOption, type Step } from '@/lib/chat';
+import { splitCartLink, stepLine, stepOutcome, type Card, type CardLine, type Choices, type PlanOption, type Step } from '@/lib/chat';
 import { billGroups, type BillGroup } from '@/lib/cardbills';
 import { haptic } from '@/lib/haptics';
 import { parseMarkdown, plainMarkdown } from '@/lib/markdown';
@@ -311,6 +311,59 @@ export function PlanOptions({ plans, active, onPick }: { plans: PlanOption[]; ac
           {active ? <Button label={`Choose ${p.label}`} variant="secondary" onPress={() => onPick(p.label)} /> : null}
         </View>
       ))}
+    </View>
+  );
+}
+
+/**
+ * A numbered list under a reply (v1.1). The numbers, names and prices are the server's own, from its search results; the server also
+ * resolves the number the user sends. Tapping a row sends its number as an ordinary message ("2"). Never an id, never a price.
+ */
+export function ChoiceList({ choices, active, onPick }: { choices: Choices; active: boolean; onPick: (n: number) => void }) {
+  const dishes = choices.kind === 'dishes';
+  return (
+    <View testID="choice-list" style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: radii.md, padding: 8, gap: 4, borderWidth: 1.5, borderColor: colors.sky, opacity: active ? 1 : 0.7 }}>
+      <AppText variant="caption" color={colors.muted} style={{ paddingHorizontal: 6, paddingTop: 4 }}>
+        {active ? 'Tap one, or reply with its number' : 'Earlier options'}
+      </AppText>
+      {choices.items.map((it) => {
+        const title = dishes ? it.name : it.restaurant;
+        const where = dishes ? [it.restaurant, it.branch_label].filter(Boolean).join(' · ') : (it.branch_label ?? it.area ?? '');
+        const price = dishes && typeof it.price === 'number' ? rupees(it.price) : null;
+        const label = `Option ${it.n}: ${title}${where ? `, ${where}` : ''}${price ? `, ${price}` : ''}`;
+        return (
+          <Pressable
+            key={it.n}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: !active }}
+            disabled={!active}
+            onPress={() => onPick(it.n)}
+            style={{ minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 6, borderRadius: radii.sm }}
+          >
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
+              <AppText weight={800} color={colors.white} variant="caption">
+                {it.n}
+              </AppText>
+            </View>
+            {dishes && typeof it.is_veg === 'boolean' ? <VegMark isVeg={it.is_veg} withLabel={false} /> : null}
+            <View style={{ flex: 1 }}>
+              <AppText weight={700}>{title}</AppText>
+              {where ? (
+                <AppText variant="caption" color={colors.muted}>
+                  {where}
+                </AppText>
+              ) : null}
+            </View>
+            {price ? <AppText weight={600}>{price}</AppText> : null}
+          </Pressable>
+        );
+      })}
+      {choices.total > choices.items.length ? (
+        <AppText variant="caption" color={colors.muted} style={{ paddingHorizontal: 6, paddingBottom: 4 }}>
+          Showing {choices.items.length} of {choices.total}. Ask for something more specific to narrow it down.
+        </AppText>
+      ) : null}
     </View>
   );
 }

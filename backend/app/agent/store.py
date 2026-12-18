@@ -77,7 +77,9 @@ def forget_card(conn: Connection, message_id: int) -> None:
     """Remove the confirmation card from a saved reply nobody saw (the client left before it was delivered), so the
     next message's yes can never act on it (D-075). The reply text and everything else stay."""
     from app.agent.cards import CARD_KEY
-    conn.execute("update public.messages set payload = payload - %s where message_id = %s", (CARD_KEY, message_id))
+    from app.agent.picks import CHOICES_KEY       # a numbered list nobody saw can't be picked from either
+    conn.execute("update public.messages set payload = payload - %s - %s where message_id = %s",
+                 (CARD_KEY, CHOICES_KEY, message_id))
 
 
 def messages_in_last_hour(conn: Connection, user_id: uuid.UUID) -> int:

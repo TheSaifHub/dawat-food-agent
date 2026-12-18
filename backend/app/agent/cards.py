@@ -225,12 +225,26 @@ def pending(history: list[dict]) -> dict | None:
 def for_model(messages: list[dict]) -> list[dict]:
     """The history as the model sees it: the card key removed (providers refuse unknown fields), and a note of the
     card the app showed added to that reply's text."""
+    from app.agent import picks      # numbered picks (v1.1): the list shown under a reply, the pick resolved on a message
     out = []
     for m in messages:
+        if not isinstance(m, dict):
+            out.append(m)
+            continue
         if CARD_KEY in m:
             card = m[CARD_KEY]
             m = {k: v for k, v in m.items() if k != CARD_KEY}
             if _valid(card):
                 m["content"] = (m.get("content") or "") + f"\n\n[The app showed this card under your reply: {text(card)}]"
+        if picks.CHOICES_KEY in m:
+            choices = m[picks.CHOICES_KEY]
+            m = {k: v for k, v in m.items() if k != picks.CHOICES_KEY}
+            if picks.valid(choices):
+                m["content"] = (m.get("content") or "") + "\n\n" + picks.for_model_note(choices)
+        if picks.PICK_KEY in m:
+            pick = m[picks.PICK_KEY]
+            m = {k: v for k, v in m.items() if k != picks.PICK_KEY}
+            if isinstance(pick, dict) and pick.get("item") and pick.get("kind") in picks.KINDS and pick.get("n"):
+                m["content"] = (m.get("content") or "") + "\n\n" + picks.pick_note(pick)
         out.append(m)
     return out

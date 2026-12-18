@@ -3510,3 +3510,45 @@ Why: pass 3 showed 3 of the 6 v8 prompt rules did not hold. Hard rules move into
 **Backend.** No code change. CORS already allows the `Authorization` and `Content-Type` headers the app sends; the only setting is `ALLOWED_ORIGINS` on Render (add the web origin; keep `http://localhost:3000`).
 
 **Verification (2026-12-18).** `expo export -p web` exit 0; mobile jest 55 suites / 1,195 passed; tsc 0 errors; lint 0 errors; `check:release` OK for Android and web. A headless Chromium at 390x844 loaded the exported site against the live backend: welcome, area picker, restaurant list, menu, guest "Add" to the login screen, email step, guest chat tab ("Log in to continue"), deep-link reload, welcome flag kept in localStorage. NOT verified: real iPhone Safari, the keyboard behaviour on a real iPhone, the signed-in chat stream and the tracking map in a browser, EAS Hosting itself.
+
+## D-114 — v1.1: the scope freeze (D-106) is lifted for seven features (2026-12-18, Saif)
+
+**Date:** 2026-12-18 · **Decided by:** Saif · **Phase:** 9/10 (after the v1.0.0 release)
+
+**Decision:** D-106 is lifted **only** for these seven v1.1 features, in this order: (1) numbered picks in chat, (2) full-screen photos and real dish ratings, (3) Tamil, Kannada, Malayalam and Odia, (4) a help and support assistant, (5) conversational weekly meal planning with scheduled orders, (6) Razorpay test checkout (W7), (7) voice ordering (a native module, so a new APK v1.1.0, built last). Anything else stays frozen. The plan is `docs/V1_1_PLAN.md` (planning only, no code yet).
+
+**Why:** v1.0.0 (APK on GitHub Releases, backend on Render, iPhone web app on EAS Hosting, D-113) is out, and Saif wants the next set of features. D-106's reason (every new feature adds tests, evals and risk after the agent is frozen) still applies, so each feature needs its tests, its eval cases and a prompt-version bump before it ships.
+
+**Housekeeping done the same day:**
+- `CLAUDE.md`: the D-068 "no PWA / web wrapper" line is replaced by D-113 (iPhone web app at https://dawat.expo.app) and the "where it runs today" facts (APK on GitHub Releases, backend on Render, web on EAS Hosting). The D-106 effect on Phase 9 wording (MCP, voice) is still not edited into CLAUDE.md.
+- `docs/RELEASE_V1_STEPS.md`: section 1b rewritten as a record of what was done on 2026-12-17; the map User-Agent line now matches `DawatAI/1.0`.
+
+**Rules that do not change:** the LLM understands, code decides; nothing orders or pays without a clear yes to a backend-built card; no Supabase write without Saif's approval for that task; EAS Update bundles may only use native modules already in the v1.0.0 APK (voice is built last for that reason).
+
+**Open decisions for Saif** are listed in section 6 of `docs/V1_1_PLAN.md` (ratings wording, future wallet debits for scheduled orders, native-speaker review, support and planning caps, Razorpay and voice on the web app).
+
+### D-114 addendum (2026-12-18, Saif): answers to V1_1_PLAN section 6, the deploy rule, and feature 1 built
+
+**Decisions:**
+1. **Ratings:** real tester ratings are allowed, clearly labelled; invented ratings are forbidden. Wording on dishes only (never restaurants): "Rated by Dawat testers; dishes and deliveries are simulated". CLAUDE.md updated (the "no fake ratings" rule and the Licensing and ethics line).
+2. **Meal-plan payment:** no future debits. One "yes" pays the whole plan upfront from the wallet (maximum 7 days, must fit the balance); each day's order is cancellable with a full refund until its own preparation starts. Checked in the code the same day: the simulated order status is computed on read from a clock (`tools/tracking.py`: age since `created_at`, steps at 60, 135, 225, 270 and 360 s; cancel until 135 s), so scheduled orders need only a nullable `orders.scheduled_for` and the clock anchor `coalesce(scheduled_for, created_at)`. **No cron and no runner.**
+3. **New languages** (Tamil, Kannada, Malayalam, Odia) ship labelled "Preview" until a native speaker has reviewed them.
+4. **Caps:** chat stays 12 a day per user; support has its own 10 a day per user; meal plans 1 per user per day plus a global daily cap. Proposed (not yet built or decided): 8 plans a day and 30 support messages a day globally, from the 500 requests a day free quota at the measured 2.2 requests per turn (about 78% used, the rest kept for retries, classifier requests and evals).
+5. **Razorpay:** Android only; the web app stays wallet-only.
+6. **Voice:** Android only in v1.1.
+7. **Housekeeping:** `LICENSE` (MIT, "Copyright (c) 2026 Saif Ibrahim") added; the iPhone link https://dawat.expo.app added to the README's Download & try section.
+
+**Deploy rule for all of v1.1 (Saif):** Render auto-deploys the backend on every push to main, so every backend change must stay backward compatible with the v1.0.0 APK and the current web app (old clients keep working; new fields optional). Applied as: new reply fields appear only when there is something to say; new behaviour ships dark behind an environment switch that defaults to off; a test pins the v1.0 request and reply shapes.
+
+**Feature 1, numbered picks: built, NOT shipped, NOT evaluated live.**
+- **Why code resolves:** the model never maps a number to an id. Code builds the numbered list from tool results, stores it on the reply (`dawat_choices`), and resolves "2", "second one", "2 wala" (English, Hinglish, Telugu, Hindi words and ordinals) only against the list under the PREVIOUS reply (`backend/app/agent/picks.py`). The model is handed the picked item's own ids. A pick only selects: a dish pick adds quantity 1 to the cart, a branch pick shows its menu; ordering still needs the card and the user's yes.
+- **Refusals without the model:** out of range ("Please pick a number from 1 to N."), two numbers ("one option at a time"), and a marked pick of a list that is no longer the previous reply's ("That list isn't open any more"). The list stays open after the first two. A bare number with no open list goes to the model on purpose.
+- **Dark by default:** `NUMBERED_PICKS=1` (Render dashboard, Saif) turns on resolving, list building and prompt v9; `CURRENT` stays v8. Prompt v9 = v8 plus a "Numbered lists" section and one changed style line, and it has had NO live eval. `picks_cases.json` has 16 live cases, not run.
+- **Costs one daily message slot on a refused number** (the slot is taken in the route before the turn). Not changed.
+- **Existing assertions changed:** none in backend tests. Added: `test_picks.py`, `test_picks_api.py`, `evals/test_picks_cases.py`, `mobile/__tests__/picks.test.tsx` and one test in `chat.test.tsx`. New eval check keys (`choices_kind`, `choices_len_min`, `no_own_list`, `model_calls`, `pick_n`, `no_pick`, `args_from_pick`) are additive.
+- **Planted bugs:** 35 backend mutants (`backend/tests/mutants_picks.py`) and 8 app mutants (`mutants_picks_mobile.py`) all caught; two mutants were missed on the first run and the tests were added.
+
+### D-114 addendum 2 (2026-12-18, Saif, end of day): caps approved, ship order for picks, a note for later
+- **Caps approved:** meal plans **8 a day globally** and support **30 messages a day globally** (on top of the per-user caps: chat 12, support 10, meal plans 1). Not built yet; they belong to features 5 and 4.
+- **Ship order for numbered picks (Saif):** (1) run the live picks evals LOCALLY first, with `NUMBERED_PICKS=1` set only on Saif's own machine; (2) only if they pass, set `NUMBERED_PICKS=1` on Render; (3) then EAS Update and the web redeploy. Nothing in this order has happened yet. The code is in the repo and ships dark.
+- **Note for later (not built):** a refused pick number (out of range, two numbers, stale list) is answered by code with no model call, so it should NOT use up one of the user's daily chat messages. Today the slot is taken in the `/chat` route before the turn runs. Fix idea: take the slot after the turn, or give it back when the turn made no model request.

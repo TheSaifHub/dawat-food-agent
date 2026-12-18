@@ -39,7 +39,7 @@ from typing import Callable
 
 from psycopg import Connection
 
-from app.agent import cards, ledger, llm, offer
+from app.agent import cards, ledger, llm, offer, picks
 from app.agent.names import correct_names
 from app.tools import cart as cart_tools
 from app.tools.reference import get_reference
@@ -84,6 +84,7 @@ class Turn:
     plans: list[dict] | None = None                 # this turn's plan options, shown as cards in the web chat (D-058)
     payment: dict | None = None                     # {cart_id, quote_id, grand_total, wallet}: the app shows the Pay buttons (D-061, W4)
     ledger: dict | None = None                      # {entries, text}: what was / wasn't added, built by code (Session 32)
+    choices: dict | None = None                     # the numbered list shown under the reply (v1.1, agent/picks.py); None = none
 
 
 # ─── what goes back to the model, and into the trace ─────────────────────────────────────────────────────
@@ -220,6 +221,13 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     ends with status "cancelled" and a code-built reply, and it shows NO card and NO plan options: a card nobody
     saw must never be something a later "yes" can act on. Whatever was committed before stays."""
     stopped = should_stop or (lambda: False)
+    resolved = picks.resolve(history, user_message) if picks.enabled() else None       # v1.1: "2", "second one", "2 wala" against the previous reply's list
+    if resolved and resolved["type"] == "refusal":        # answered by code: no model request, and the list stays open
+        final = {"role": "assistant", "content": resolved["reply"]}
+        if resolved["choices"]:
+            final[picks.CHOICES_KEY] = resolved["choices"]
+        return Turn(reply=resolved["reply"], status="ok", messages=[{"role": "user", "content": user_message}, final],
+                    choices=resolved["choices"])
     had_items = False
     if user_id:
         # D-045: a confirmation lasts only for the turn of its yes. Any cart still confirmed when a new message
@@ -242,6 +250,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                       offered=offer.offered(history, user_message))
     locked = False
     new = [{"role": "user", "content": user_message}]
+    if resolved:                                          # a pick: the item is the list's own; the model only gets its ids
+        new[0][picks.PICK_KEY] = {k: resolved[k] for k in ("n", "kind", "item", "list_id")}
     turn = Turn(reply="", status="ok", messages=new)
     tools = tool_schemas(ctx.offered)
     calls_made = actions_made = lookups_made = 0
@@ -258,7 +268,7 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             turn.reply = CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE
             break
         try:
-            answer = chat([{"role": "system", "content": system_prompt}, *cards.for_model(history), *new],
+            answer = chat([{"role": "system", "content": system_prompt}, *cards.for_model(history), *cards.for_model(new)],
                           None if no_more_tools else tools)
         except llm.LLMUnavailable as e:
             turn.llm_calls.append({"model": None, "attempts": e.attempts, "seconds": None, "usage": None})
@@ -366,5 +376,9 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             final[cards.CARD_KEY] = turn.card
         planned = [r for name, r in results if name == "plan_meal" and r.get("status") == "ok"]
         turn.plans = cards.plan_options(planned[-1]) if planned else None
+        if picks.enabled() and turn.card is None and turn.plans is None:      # a numbered list only on a plain "here are your options" reply
+            turn.choices = picks.build(results)
+            if turn.choices:
+                final[picks.CHOICES_KEY] = turn.choices
     new.append(final)
     return turn

@@ -45,7 +45,7 @@ from app.localdb import use_test_database  # noqa: E402
 TEST_DSN = use_test_database()          # D-052: evals run on the local test database only, never Supabase
 
 from app import config  # noqa: E402
-from app.agent import cards, intent, llm, loop, store  # noqa: E402
+from app.agent import cards, intent, llm, loop, picks, store  # noqa: E402
 from app.agent.prompts import system_prompt  # noqa: E402
 from app.db import CONNECT_KWARGS  # noqa: E402
 from attribution import CLEAN, FALLBACK, FAILED, attribute_turn, classify_case  # noqa: E402
@@ -266,7 +266,9 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                                     this_turn_results=results, user_words=user_words, expect=t.get("expect", {}),
                                     orders_placed=orders_of(conn, user) - before, cart_nonveg=cart_nonveg(conn, user),
                                     cart_lines=cart_lines(conn, user), card=turn.card, plans=turn.plans,
-                                    unanswered_calls=unanswered(turn.messages), busy_message=llm.BUSY_MESSAGE)
+                                    unanswered_calls=unanswered(turn.messages), busy_message=llm.BUSY_MESSAGE,
+                                    choices=turn.choices, model_calls=len(turn.llm_calls),
+                                    pick=turn.messages[0].get(picks.PICK_KEY))
                 who = attribute_turn(turn.llm_calls, turn.status, primary)
                 out["turns"].append({"say": t["say"], "reply": turn.reply, "status": turn.status, "seconds": seconds,
                                      "models": [c["model"] for c in turn.llm_calls], **who,
@@ -350,7 +352,7 @@ def cards_shown(turn) -> dict:
             "card_text": cards.text(card) if card else None,
             "plan_cards": [{"plan_id": p.get("plan_id"), "label": p.get("label"), "grand_total": p.get("grand_total")}
                            for p in turn.plans or []] or None,
-            "payment": turn.payment, "ledger": turn.ledger}
+            "payment": turn.payment, "ledger": turn.ledger, "choices": turn.choices}
 
 
 # A place_order the CODE refused (no clear yes, no card shown ...): "attempted, blocked by the gate". These cases are FAILURES
@@ -431,7 +433,7 @@ def main() -> int:
         apply_skip_middle()
     prompt = system_prompt()
     run = {"mode": "stub" if args.stub else "live", "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-           "prompt_version": prompt[1],
+           "prompt_version": prompt[1], "numbered_picks": bool(config.NUMBERED_PICKS),
            "models": [config.LLM_PRIMARY_MODEL, config.LLM_FALLBACK_MODEL, config.LLM_FALLBACK_2_MODEL],
            "cases_file": cases_file.name, "repeat": args.repeat, "skip_middle": args.skip_middle,
            "primary_only": args.primary_only, "primary_model": primary_model(args.stub),

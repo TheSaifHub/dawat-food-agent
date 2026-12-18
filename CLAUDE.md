@@ -13,7 +13,7 @@ A **full-stack, Zomato-style food ordering native mobile app (iOS and Android) f
 
 The build order is fixed and must not be reshuffled: **Setup → Data Understanding → Cleaning & Enrichment → Menus & Database → Tools & Backend → Meal Planner → Dawat AI Agent → Mobile App → Payments & Tracking → Advanced Features → Evaluation, Deployment & Showcase.**
 
-**Pivot (2026-10-15, D-068):** Dawat is a native mobile app, not a web app. Phases 7–10 changed; the backend, database, tools, planner, agent and their tests are unchanged. `frontend/` (Next.js) and `frontend_old/` are **legacy web reference, read-only**: never extended, never deployed. The new client lives in `mobile/`.
+**Pivot (2026-10-15, D-068):** Dawat is a native mobile app, not a web app. Phases 7–10 changed; the backend, database, tools, planner, agent and their tests are unchanged. `frontend/` (Next.js) and `frontend_old/` are **legacy web reference, read-only**: never extended, never deployed. The new client lives in `mobile/`. **Where it runs today (2026-12-18):** v1.0.0 Android APK on GitHub Releases (`Dawat_AI.apk`); backend on Render (https://dawat-backend-7m3j.onrender.com); the same `mobile/` code as an iPhone-friendly web app (PWA) on EAS Hosting at https://dawat.expo.app (D-113, which replaces the D-068 "web wrapper rejected" rule for this one purpose). v1.1 features are planned in `docs/V1_1_PLAN.md` (D-114).
 
 In plain words: a user opens Dawat, browses real Hyderabad restaurants in a polished mobile app, or just tells Dawat AI what they want — "order a chicken biryani from Mehfil", or "Bro, I'm hungry. I have ₹500. I want something spicy for 2 people, but one person is vegetarian." Dawat AI asks what it needs (which branch area, delivery area), searches, plans, shows options, fills the real cart in the app, and **only places the order after the user explicitly confirms.**
 
@@ -94,7 +94,7 @@ Prices must be realistic for Hyderabad and consistent within a restaurant. Gener
 - **Everything under `data/raw/` is read-only.** Never modify it. All cleaning and enrichment outputs go to new locations.
 - **Attribution required:** "© OpenStreetMap contributors" on every screen that shows a map or restaurant data (the demo footer line), in the Profile "About Dawat" screen, and in the README.
 - **No scraping** Zomato, Swiggy or any other platform. **No Google Places API** (needs billing, restricts storage).
-- **No fake ratings or reviews** attached to real restaurant names.
+- **No invented ratings or reviews, ever.** Real tester ratings are allowed (D-114, Saif, 2026-12-18): only a user who received an order can rate a dish of it, 1 to 5, once per order item; the app shows the average and the count computed from those ratings, on dishes only (never on restaurants), labelled exactly "Rated by Dawat testers; dishes and deliveries are simulated". No rating is ever typed in by code, a script or the model, and a dish with no ratings shows "No ratings yet".
 - **Showcase note (replaces the yellow demo banner; Saif-approved 2026-12-17, D-112):** Every screen shows the small showcase note; a one-time welcome screen explains what is real and what is simulated (re-openable from Profile).
 
 ### Out of scope for v1 (do not build unless Saif explicitly asks)
@@ -102,7 +102,7 @@ Prices must be realistic for Hyderabad and consistent within a restaurant. Gener
 - A **simulated, test-money wallet** (append-only ledger, no real money) is **in scope** as of D-104 (Saif approved, 2026-12-08). Real money stays out of scope.
 - Real restaurant integration, real delivery partners, a real rider app.
 - Scraping any food platform.
-- A public website, PWA or web wrapper of the app (rejected in D-068), and any paid distribution unless Saif decides otherwise.
+- A public marketing website, and any paid distribution unless Saif decides otherwise. (A PWA web version of the app for iPhone is IN scope: D-113, 2026-12-18, live at https://dawat.expo.app. It reverses the earlier "no PWA / web wrapper" rule of D-068 for this purpose only; `frontend/` and `frontend_old/` stay legacy and are never deployed.)
 - Any paid service.
 
 ---
@@ -319,7 +319,7 @@ Generate `final-interview-prep.md` — a comprehensive, rigorous Q&A covering th
 - **Secrets:** API keys only in `.env` / hosting env vars — never in code, notebooks, logs, commits or the app bundle (`EXPO_PUBLIC_*` values are embedded in the app and readable by anyone; only public values like the API URL and the Supabase publishable key may use that prefix). Auth tokens live in `expo-secure-store`.
 - **Security basics:** server-side price computation, Razorpay signature verification, Supabase RLS, input validation on every route, no secrets in agent traces shown in the UI.
 - **Free tier only:** respect Overpass, Nominatim, Gemini and Groq usage limits; cache aggressively; never loop API calls.
-- **Licensing and ethics:** OpenStreetMap attribution; no scraping; no fake ratings on real restaurants; showcase note always visible; no real personal data in demo accounts.
+- **Licensing and ethics:** OpenStreetMap attribution; no scraping; no invented ratings (real, clearly labelled tester ratings are allowed, D-114); showcase note always visible; no real personal data in demo accounts.
 - **Environment:** pinned dependencies, kept up to date as they change.
 - **Repo structure:** keep it consistent across sessions.
 

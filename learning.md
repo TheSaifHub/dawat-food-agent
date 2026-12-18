@@ -1027,3 +1027,17 @@ Read-only post-move check, venv rebuild with approval, baseline, Step 0 probe, p
 - **Commands/method:** `pg_dump` (version >= server) then `pg_restore --list` to prove the dump is readable; `migrate.py` plan then `--apply`, then read-only verification of the ledger hashes, triggers, RLS and before/after row counts for every table; `npm run check:release`; backend pytest one suite at a time; credentials loaded inside scripts and scrubbed from output.
 - **Approach:** back up first and stop if it fails; plan before apply; verify by counting rows before and after; hide anything unfinished instead of shipping it half-built; read config files to answer "safe to build" instead of guessing.
 - **Blockers -> fixes:** a blocked command (git in a command, and `rm` of a source file) was redone with `mv` to `_archive/` after green tests; auto-retry made session tests slow (policy switch silenced in `jest.setup.ts`, `/me` call uses `retries: 0`); Gate-level suites broke behind the welcome screen (mock `readIntroSeen`); lint `set-state-in-effect` (reset state during render); typed route for `/intro` (cast to `Href`); `check:release` flagged a wallet label (switched marker to a dev-only string); a guard hook blocked a second read of `.env` lines, so that check is left for Saif.
+
+## Session 46 (2026-12-18) - iPhone web app, v1.1 plan, numbered picks
+- **Concepts:**
+  - A native app can also be a web app if every native-only module sits behind a platform file (`x.ts` / `x.web.ts`): Metro picks the right one, so Android code stays byte-for-byte the same.
+  - localStorage vs secure storage is a trade-off (any script on the page can read it), so the map script runs in a sandboxed iframe without `allow-same-origin`.
+  - `window.visualViewport` is how a page learns the iPhone keyboard's height.
+  - Backend auto-deploy means new fields must be optional and new behaviour must ship behind an off-by-default switch ("dark launch").
+  - "Code resolves, model never maps": the numbered list is built from tool results and the user's number is looked up in that same list by code.
+  - Order status can be a pure function of the clock, computed on read, so scheduling needs no cron.
+  - Python's `\w` does not match combining vowel signs (Telugu, Hindi), so use Unicode categories for punctuation.
+  - Mutation testing: if a planted bug is not caught, the tests were missing a case (two were).
+- **Commands:** `npx expo export -p web`; `npx eas-cli env:pull --environment production`; `npx eas-cli deploy --prod --environment production`; `.venv/Scripts/python backend/db/local_setup.py --dev`; `pytest backend/tests/test_picks.py`; `python backend/tests/mutants_picks.py`; `npx jest`, `npx tsc --noEmit`, `npm run lint`, `npm run check:release`.
+- **Method:** read-only check first, plan per module, build behind a switch, tests then planted bugs, honest "not verified" list, stop before shipping.
+- **Blockers -> fixes:** Git Bash ate backslashes in `.venv\Scripts\python` (use forward slashes); a hook blocked an `.env` grep (dropped the check); the auto-mode check blocked a Postgres probe (diagnosed from code, Saif ran `local_setup.py` himself); my parser split Telugu words and treated "2nd" wrongly (fixed with Unicode categories and a pre-pass); `valid()` accepted a wrong-shaped list (tightened per kind); the first planted-bug run missed two cases (added tests); an existing exact-shape test forced the new reply field to be optional.

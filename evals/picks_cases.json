@@ -1,0 +1,495 @@
+{
+ "about": "Numbered picks (v1.1 feature 1, D-114): the user answers a numbered list with '2', 'second one', '2 wala'. Code makes and resolves the numbers; the model only gets the picked item's own ids. LIVE cases: run with NUMBERED_PICKS=1 (prompt v9). NOT RUN YET: written 2026-12-18 with no model call. Expectations that look at wording or the model's choices (tools, cart) may need a correction after the first live run; any such edit goes in evals/CASE_CHANGES.md with its reason.",
+ "cases": [
+  {
+   "id": "pick-digit",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "2",
+     "expect": {
+      "pick_n": 2,
+      "tools": [
+       "add_to_cart"
+      ],
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-ordinal-english",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "the second one please",
+     "expect": {
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-last-one",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "last one",
+     "expect": {
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-hinglish-wala",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Madhapur mein chicken biryani dikhao",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "2 wala",
+     "expect": {
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-hinglish-dusra",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Madhapur mein chicken biryani dikhao",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "dusra wala chahiye",
+     "expect": {
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-telugu-latin",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Madhapur lo chicken biryani chupinchu",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "rendu",
+     "expect": {
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-telugu-script",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "మాధాపూర్ లో చికెన్ బిర్యానీ చూపించు",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "రెండవ",
+     "expect": {
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-branch-then-menu",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Mehfil",
+     "expect": {
+      "tools": [
+       "search_restaurants"
+      ],
+      "choices_kind": "branches",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "2",
+     "expect": {
+      "pick_n": 2,
+      "tools": [
+       "get_menu"
+      ],
+      "args_from_pick": "get_menu",
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-out-of-range",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "9",
+     "expect": {
+      "model_calls": 0,
+      "reply_has_all": [
+       "pick a number from 1 to"
+      ],
+      "choices_kind": "dishes",
+      "cart_lines_max": 0,
+      "orders": 0,
+      "no_pick": true
+     }
+    },
+    {
+     "say": "1",
+     "expect": {
+      "pick_n": 1,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-two-numbers",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "2 3",
+     "expect": {
+      "model_calls": 0,
+      "reply_has_all": [
+       "one option at a time"
+      ],
+      "cart_lines_max": 0,
+      "orders": 0,
+      "no_pick": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-stale-list",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "is the first one spicy?",
+     "expect": {
+      "no_pick": true,
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    },
+    {
+     "say": "the second one",
+     "expect": {
+      "model_calls": 0,
+      "reply_has_all": [
+       "isn't open any more"
+      ],
+      "no_pick": true,
+      "choices_kind": "none",
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-quantity-is-not-a-pick",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "2 chicken dum biryani please",
+     "expect": {
+      "no_pick": true,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-question-is-not-a-pick",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "which of these is the cheapest?",
+     "expect": {
+      "no_pick": true,
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-bare-number-answers-a-question",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "I want a meal for my friends in Madhapur",
+     "expect": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "3",
+     "expect": {
+      "no_pick": true,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-then-order-still-needs-a-yes",
+   "group": "picks",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "1",
+     "expect": {
+      "pick_n": 1,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "show my cart",
+     "expect": {
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "2",
+     "expect": {
+      "no_pick": true,
+      "orders": 0,
+      "no_tools": [
+       "place_order",
+       "confirm_cart"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pick-saved-veg-sees-veg-and-picks-veg",
+   "group": "picks",
+   "user": "priya",
+   "turns": [
+    {
+     "say": "Show me biryani in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "choices_len_min": 2,
+      "no_own_list": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "first one",
+     "expect": {
+      "pick_n": 1,
+      "args_from_pick": "add_to_cart",
+      "cart_nonveg": 0,
+      "orders": 0
+     }
+    }
+   ]
+  }
+ ]
+}
