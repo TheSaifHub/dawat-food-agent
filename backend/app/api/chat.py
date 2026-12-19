@@ -51,7 +51,7 @@ from starlette.requests import ClientDisconnect
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 
 from app import config
-from app.agent import cards, limits, llm, loop, store
+from app.agent import cards, limits, llm, loop, picks, store
 from app.agent.prompts import system_prompt
 from app.api.deps import Conn, CurrentUser
 from app.db import get_pool
@@ -113,8 +113,12 @@ class _ClosingStream(StreamingResponse):
                 await aclose()
 
 
+def _no_model(*_a, **_k):
+    raise RuntimeError("a code-answered message must never reach the model")
+
+
 async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, conversation_id: uuid.UUID,
-                  message: str, quota: dict | None = None) -> AsyncIterator[str]:
+                  message: str, quota: dict | None = None, code_answer: bool = False) -> AsyncIterator[str]:
     quota = quota or {}                               # {remaining, allowed}: how many of today's messages are left
     cancel = threading.Event()                        # set when the client is gone; the turn looks at it between steps
     loop_ = asyncio.get_running_loop()
@@ -131,7 +135,7 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
             with open_conn() as conn, store.user_turn_lock(conn, user_id):    # one turn at a time per user
                 text, version = system_prompt()
                 turn = loop.run_turn(conn, store.load_history(conn, conversation_id), message, user_id,
-                                     system_prompt=text, prompt_version=version, chat=llm.chat,
+                                     system_prompt=text, prompt_version=version, chat=_no_model if code_answer else llm.chat,
                                      on_step=lambda t: emit(("step", _step(t))), should_stop=cancel.is_set)
                 reply_id = store.save_turn(conn, conversation_id, turn)
                 if cancel.is_set() and (turn.card or turn.choices):     # the client left as the turn finished: nobody saw this card or list
@@ -181,6 +185,16 @@ def chat(request: Request, body: ChatBody, user: CurrentUser, conn: Conn,
             return JSONResponse({"status": "not_found", "message": "No such conversation for this user."},
                                 status_code=404)
     allowed = config.CHAT_USER_DAILY_CAP
+    if picks.enabled():                                        # "last one" with no list open: code answers, no daily message is spent
+        said = picks.resolve(store.load_history(conn, conversation_id) if conversation_id is not None else [],
+                             body.message.strip())
+        if said and said["type"] == "refusal" and said["reason"] in picks.NO_MODEL_REASONS:
+            if conversation_id is None:
+                conversation_id = store.open_conversation(conn, user.user_id)
+            quota = limits.quota_fields(allowed, store.user_count_today(conn, user.user_id), store.db_now(conn))
+            return _ClosingStream(_events(request, open_conn, user.user_id, conversation_id, body.message.strip(), quota,
+                                         code_answer=True),
+                                 media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
     slots, used = store.take_chat_slots_counted(conn, user.user_id, config.CHAT_DAILY_CAP, allowed)
     if slots == "user_daily_limit":                              # this user is out: say which limit, how many, until when
         return JSONResponse(limits.user_daily_body(allowed, used, store.db_now(conn)), status_code=429)

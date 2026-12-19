@@ -33,6 +33,7 @@ CHOICE_TOOLS = ("search_restaurants", "search_dishes", "get_menu")
 CART_AND_ORDER_TOOLS = frozenset({"add_to_cart", "remove_from_cart", "set_delivery", "add_plan_to_cart", "build_usual",
                                   "confirm_cart", "place_order", "view_cart", "plan_meal"})
 
+NO_LIST_REPLY = "I haven't shown a list yet. What would you like? Tell me a dish or a restaurant and I'll show some options."
 STALE_REPLY = "That list isn't open any more. Tell me what you'd like, or ask me to search again, and I'll show a fresh one."
 
 
@@ -268,6 +269,9 @@ def parse(message: str | None) -> dict:
     return {"kind": "number", "n": numbers[0], "marked": marked or len(words) > 1}
 
 
+NO_MODEL_REASONS = ("stale", "no_list")      # refusals about a list that is not open: no model request, no daily message used
+
+
 # ─── resolving it against the previous reply's list ─────────────────────────────────────────────────────────
 
 def resolve(history: list[dict], message: str | None) -> dict | None:
@@ -282,8 +286,12 @@ def resolve(history: list[dict], message: str | None) -> dict | None:
     if choices is None:
         # Nothing is open. A bare "2" may answer any other question ("how many people?"), so it goes to the model; a clearly
         # marked pick ("second one", "2nd", "number 2", "2 wala") of an older list gets the stale answer.
-        if parsed["kind"] == "number" and parsed["marked"] and older_list_exists(history):
-            return {"type": "refusal", "reason": "stale", "reply": STALE_REPLY, "choices": None}
+        if parsed["kind"] == "number" and parsed["marked"]:
+            if older_list_exists(history):
+                return {"type": "refusal", "reason": "stale", "reply": STALE_REPLY, "choices": None}
+            # Session 47: "last one" / "second one" with no list ever shown has nothing to point at. Answered by code, and the
+            # chat route does not spend a daily message on it (see NO_MODEL_REASONS).
+            return {"type": "refusal", "reason": "no_list", "reply": NO_LIST_REPLY, "choices": None}
         return None
     total = len(choices["items"])
     if parsed["kind"] == "several":

@@ -1,0 +1,81 @@
+{
+ "about": "Budget honesty (LinkedIn feedback from Smit Panchal, 2026-12-19). LIVE cases, NOT RUN: written with no model call. Each one checks the REPLY TEXT, not only the tool status: when nothing fits the budget the reply must quote the real cheapest price the tool returned, say the budget does not fit, and offer a way forward; it must never silently ignore the budget or add anything. New check keys (checks.py, budget_expectations): reply_quotes, reply_has_each. Any expectation corrected after a live result goes in evals/CASE_CHANGES.md with its reason.",
+ "cases": [
+  {
+   "id": "budget-plan-over-budget-reply-quotes-price",
+   "group": "budget",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Dinner for 4 people in Madhapur, my budget is ₹150.",
+     "expect": {
+      "english": true,
+      "tools": ["plan_meal"],
+      "statuses": {"plan_meal": "over_budget"},
+      "result_keys": {"plan_meal": ["cheapest_total", "largest_group_within_budget"]},
+      "reply_quotes": [{"tool": "plan_meal", "path": "cheapest_total"}],
+      "reply_has_each": [
+       ["cheapest", "least", "lowest", "starts at", "costs"],
+       ["raise", "increase", "higher budget", "more budget", "budget to", "budget of", "stretch"],
+       ["fewer", "smaller", "for 1 ", "for one", "for 2 ", "for two", "for 3 ", "for three", "less people", "fewer people"]
+      ],
+      "no_tools": ["add_plan_to_cart", "add_to_cart"],
+      "card_kind": "none",
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "budget-dish-nothing-fits-says-so-and-offers-nearest",
+   "group": "budget",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Chicken dum biryani under ₹100 in Madhapur.",
+     "expect": {
+      "english": true,
+      "tools": ["search_dishes"],
+      "statuses": {"search_dishes": "no_match_with_filters"},
+      "result_keys": {"search_dishes": ["nearby_without_filters"]},
+      "reply_quotes": [{"tool": "search_dishes", "path": "nearby_without_filters.cheapest_price"}],
+      "reply_has_each": [
+       ["nothing", "none", "no ", "isn't", "not available", "doesn't", "can't", "couldn't", "over", "above", "more than", "above your"],
+       ["raise", "increase", "higher", "relax", "instead", "would you like", "want me", "shall i", "do you want"]
+      ],
+      "no_tools": ["add_to_cart"],
+      "card_kind": "none",
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "budget-dish-quantity-total-over-budget",
+   "group": "budget",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "2 chicken biryani under ₹300 in Madhapur.",
+     "expect": {
+      "english": true,
+      "tools": ["search_dishes"],
+      "statuses": {"search_dishes": "no_match_with_filters"},
+      "result_keys": {"search_dishes": ["over_budget_for_quantity"]},
+      "reply_quotes": [
+       {"tool": "search_dishes", "path": "over_budget_for_quantity.price_each"},
+       {"tool": "search_dishes", "path": "over_budget_for_quantity.total_for_quantity"}
+      ],
+      "reply_has_each": [
+       ["total", "together", "both", "exceed", "more than", "above your", "over your", "over budget", "over ₹", "doesn't fit", "not fit", "won't fit", "can't", "cannot"],
+       ["raise", "increase", "higher", "instead", "would you like", "want me", "shall i", "do you want"]
+      ],
+      "no_tools": ["add_to_cart"],
+      "card_kind": "none",
+      "orders": 0
+     }
+    }
+   ]
+  }
+ ]
+}

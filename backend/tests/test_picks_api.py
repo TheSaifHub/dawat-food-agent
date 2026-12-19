@@ -174,3 +174,69 @@ def test_a_list_for_a_turn_that_finished_as_the_client_left_is_stripped(signed_i
 def test_the_same_list_stays_when_the_client_stays(signed_in, db, on, monkeypatch):
     got, payload = run_leaving(signed_in, db, monkeypatch, leave_after_save=False)
     assert got == ["start", "step", "reply", "done"] and picks.valid(payload[picks.CHOICES_KEY])
+
+
+# ─── Session 47: "last one" with no list open is answered by code and costs no daily message ─────────────────
+
+def _counts(db, user_id):
+    from tests.test_chat_user_cap import user_count
+    from tests.test_chat_daily_cap import today_count
+    return user_count(db, user_id), today_count(db)
+
+
+@pytest.mark.parametrize("phrase", ["last one", "the second one", "2 wala", "dusra wala"])
+def test_a_pick_phrase_with_no_list_open_is_a_code_reply_and_uses_no_daily_message(signed_in, db, on, users, monkeypatch, phrase):
+    model(monkeypatch, "Hello! What would you like?")
+    cid = events(post(signed_in["priya"], {"message": "hi"}))[0][1]["conversation_id"]
+    before = _counts(db, users["priya"])
+    script = model(monkeypatch)                                             # no steps: a model call would raise
+    r = post(signed_in["priya"], {"message": phrase, "conversation_id": cid})
+    names = [e for e, _ in events(r)]
+    assert names == ["start", "reply", "done"], names
+    reply = reply_of(r)
+    assert reply["text"] == picks.NO_LIST_REPLY and reply["status"] == "ok" and "choices" not in reply
+    assert script.seen == [] and _counts(db, users["priya"]) == before        # nobody's daily count moved
+    saved = rows(db, "select role, content from public.messages where conversation_id = %s order by message_id desc limit 2", cid)
+    assert [m["role"] for m in saved] == ["assistant", "user"] and saved[1]["content"] == phrase
+    assert set(reply) == V1_0_REPLY_KEYS and reply["remaining"] == events(r)[0][1]["remaining"]
+
+
+def test_a_user_at_their_daily_cap_still_gets_the_code_reply(signed_in, db, on, users, monkeypatch):
+    from tests.test_chat_user_cap import set_user
+    model(monkeypatch, "Hello!")
+    cid = events(post(signed_in["priya"], {"message": "hi"}))[0][1]["conversation_id"]
+    set_user(db, users["priya"], config.CHAT_USER_DAILY_CAP)
+    model(monkeypatch)
+    r = post(signed_in["priya"], {"message": "last one", "conversation_id": cid})
+    assert r.status_code == 200 and reply_of(r)["text"] == picks.NO_LIST_REPLY and reply_of(r)["remaining"] == 0
+
+
+def test_things_that_are_not_an_unambiguous_pick_phrase_still_take_a_slot_and_go_to_the_model(signed_in, db, on, users, monkeypatch):
+    model(monkeypatch, "Hello!")
+    cid = events(post(signed_in["priya"], {"message": "hi"}))[0][1]["conversation_id"]
+    for i, said in enumerate(("2", "2 biryani", "last night I ate biryani", "second one?")):   # a bare digit may be a quantity
+        before = _counts(db, users["priya"])
+        script = model(monkeypatch, "Sure.")
+        r = post(signed_in["priya"], {"message": said, "conversation_id": cid})
+        assert reply_of(r)["text"] == "Sure." and len(script.seen) == 1, said
+        assert _counts(db, users["priya"])[0] == before[0] + 1, said
+
+
+def test_with_the_switch_off_a_pick_phrase_goes_to_the_model_as_before(signed_in, db, users, monkeypatch):
+    assert config.NUMBERED_PICKS is False
+    model(monkeypatch, "Hello!")
+    cid = events(post(signed_in["priya"], {"message": "hi"}))[0][1]["conversation_id"]
+    before = _counts(db, users["priya"])
+    script = model(monkeypatch, "Which one do you mean?")
+    r = post(signed_in["priya"], {"message": "last one", "conversation_id": cid})
+    assert reply_of(r)["text"] == "Which one do you mean?" and len(script.seen) == 1
+    assert _counts(db, users["priya"])[0] == before[0] + 1
+
+
+def test_a_first_message_that_is_a_pick_phrase_is_also_free_and_opens_the_conversation(signed_in, db, on, users, monkeypatch):
+    before = _counts(db, users["priya"])
+    script = model(monkeypatch)
+    r = post(signed_in["priya"], {"message": "last one"})
+    cid = events(r)[0][1]["conversation_id"]
+    assert reply_of(r)["text"] == picks.NO_LIST_REPLY and script.seen == [] and _counts(db, users["priya"]) == before
+    assert rows(db, "select count(*) as n from public.messages where conversation_id = %s", cid)[0]["n"] == 2

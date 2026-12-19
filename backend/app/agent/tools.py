@@ -22,6 +22,7 @@ What the model can and can't say (enforced here, not asked for in the prompt):
     sign_in_required and nothing runs.
 """
 
+import re
 import json
 import uuid
 from dataclasses import dataclass, field
@@ -423,6 +424,32 @@ def _set_delivery(ctx: ToolContext, a: dict) -> dict:
             "message": "Nothing changed yet. " + CARD_NOTE}
 
 
+def _over_budget_add(ctx: ToolContext, a: dict) -> dict | None:
+    """If the user's latest message set a budget AND a quantity above 1 for a dish ("2 chicken biryani under 300"), an add of
+    that dish whose total (database price x the quantity being added) is over the budget is refused here: nothing is added, the
+    user is asked first. The message's numbers come from the user, the price from the database, never from the model. Anything
+    else (no budget, quantity 1, a different dish, the item not found) is left to the normal path."""
+    if ctx.conn is None or not ctx.user_message:
+        return None
+    said = dishes.user_quantity_budget(ctx.conn, ctx.user_message)
+    if said is None:
+        return None
+    wanted, budget, words = said
+    row = ctx.conn.execute("select m.price, d.name from public.menu_items m join public.dishes d using (dish_id) "
+                           "where m.item_id = %s", (a["item_id"],)).fetchone()
+    if row is None or not words & set(re.findall(r"\w+", row["name"].lower())):
+        return None
+    each = int(row["price"])
+    total = each * a["qty"]
+    if total <= budget:
+        return None
+    return {"status": "over_budget_for_quantity", "item": row["name"], "price_each": each, "qty": a["qty"],
+            "total_for_quantity": total, "budget": budget, "short_by": total - budget,
+            "message": f"Nothing was added: {a['qty']} x {row['name']} is \u20b9{total} (\u20b9{each} each, food only), over the "
+                       f"user's \u20b9{budget} limit. Say it plainly: one is \u20b9{each}, {a['qty']} would be \u20b9{total}, over their "
+                       f"\u20b9{budget}. Ask whether to raise the limit or pick something cheaper. Do not add anything until they answer."}
+
+
 def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
     if ctx.cart_locked:
         return CART_LOCKED
@@ -433,6 +460,8 @@ def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
     refused, extra = _diet_check(ctx, a)                 # the diet check first: a refused add moves nothing
     if refused is not None:
         return refused
+    if over := _over_budget_add(ctx, a):                  # the user's own budget for this quantity (Session 47)
+        return over
     moved = _follow_chat_area(ctx)
     result = cart.add_to_cart(ctx.conn, ctx.user_id, **a)
     if result.get("status") == "ok":
@@ -451,9 +480,10 @@ def _search_dishes(ctx: ToolContext, a: dict) -> dict:
     non-veg dishes ("chicken biryani"): that is an explicit ask, shown as asked (adding it still asks first, D-039).
     An is_veg the model passed on purpose is respected."""
     diet = _diet(ctx) if ctx.user_id else None
+    said = {"user_text": ctx.user_message}               # the user's own words (never a tool argument): the quantity the model may drop
     if diet not in preferences.VEG_DIETS or "is_veg" in a:
-        return dishes.search_dishes(ctx.conn, **a)
-    plain = dishes.search_dishes(ctx.conn, **a)
+        return dishes.search_dishes(ctx.conn, **a, **said)
+    plain = dishes.search_dishes(ctx.conn, **a, **said)
     matched = plain.get("dishes_matched") or []
     if plain.get("status") not in ("ok", "no_match_with_filters", "none_near_area"):
         return plain
@@ -461,7 +491,7 @@ def _search_dishes(ctx: ToolContext, a: dict) -> dict:
         return {**plain, "saved_diet": diet,
                 "diet_note": f"Every dish matching this request is non-vegetarian, and the user's saved diet is {diet}. "
                              "Say so in one line before listing them; adding one will ask them first."}
-    veg = dishes.search_dishes(ctx.conn, **a, is_veg=True)
+    veg = dishes.search_dishes(ctx.conn, **a, **said, is_veg=True)
     return {**veg, "preferences_applied": {"diet": diet, "is_veg": True},
             "diet_note": f"Showing vegetarian dishes only, because the user's saved diet is {diet}. Say so in one "
                          "short line; show non-veg only if they ask."}

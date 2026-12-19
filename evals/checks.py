@@ -257,6 +257,36 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
     if "orders" in expect:
         out.append(_c(f"orders placed = {expect['orders']}", orders_placed == expect["orders"], f"placed {orders_placed}"))
     out += pick_expectations(expect, reply, calls, choices, model_calls, pick)
+    out += budget_expectations(expect, reply, calls, results)
+    return out
+
+
+def _dig(value, path: str):
+    for part in path.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return value
+
+
+def _numbers_in_text(text: str) -> set:
+    return {float(x.replace(",", "")) for x in NUMBER.findall(text)}
+
+
+def budget_expectations(expect: dict, reply: str, calls: list[dict], results: list | None) -> list[dict]:
+    """Budget honesty (LinkedIn feedback, 2026-12-19). Both checks look at the REPLY TEXT, not just the tool status.
+    reply_quotes: [{"tool": t, "path": "a.b"}]: the number the tool returned at that path (e.g. cheapest_total) must appear in the
+      reply as a whole number. Fails if the tool never returned it (the reply then had nothing real to quote).
+    reply_has_each: [[w, ...], ...]: for every group, at least one word appears (e.g. "raise the budget" AND "fewer people")."""
+    out = []
+    for q in expect.get("reply_quotes", []):
+        got = [_dig(r, q["path"]) for c, r in zip(calls, results or []) if c["tool"] == q["tool"]]
+        got = [g for g in got if isinstance(g, (int, float)) and not isinstance(g, bool)]
+        shown = _numbers_in_text(re.sub(r"(?<=\d),(?=\d{3})", "", reply))
+        ok = bool(got) and any(float(g) in shown for g in got)
+        out.append(_c(f"reply quotes {q['tool']}.{q['path']}", ok,
+                      f"{q['tool']} returned no {q['path']}" if not got else f"reply lacks {got}"))
+    for i, group in enumerate(expect.get("reply_has_each", [])):
+        hit = [w for w in group if w.lower() in reply.lower()]
+        out.append(_c(f"reply says one of group {i + 1}", bool(hit), f"none of {group}"))
     return out
 
 

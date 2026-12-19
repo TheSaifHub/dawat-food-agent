@@ -13,8 +13,17 @@ Rules the agent relies on, enforced here in code:
   · Words that matched no dish are listed in unmatched_words, so "pork biryani" is never presented as if we
     had it.
   · Only open_for_demo branches in the area or within NEAR_KM, and only available items.
+  · A budget with a quantity above 1 ("2 chicken biryani under 300") is the TOTAL for that quantity: price × quantity from the
+    database must fit it. The quantity comes only from the parsed request text, never from an argument the model could set.
+    If nothing fits, the answer is no_match_with_filters (the v1.0 apps know it) with reason "over_budget_for_quantity" and the
+    cheapest real per-item price and its total. With no quantity, or a quantity of 1, nothing here changes.
+  · The model may drop the quantity from the query ("2 chicken biryani under 300" -> "chicken biryani"). So code also reads the
+    quantity and the budget from the USER'S OWN latest message (`user_text`, set only by the agent wrapper from the conversation,
+    never an argument of the tool), with the same parser, when that message is about the dish searched. `user_quantity_budget`
+    gives the cart guard the same reading.
 """
 
+import re
 from collections import Counter
 
 from psycopg import Connection
@@ -80,7 +89,7 @@ def _nearest_branches(ref: Reference, area: dict, restaurant_ids=None, near_only
 
 def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg: bool | None = None,
                   max_spice: int | None = None, max_price: int | None = None, category: str | None = None,
-                  limit: int = DEFAULT_LIMIT) -> dict:
+                  limit: int = DEFAULT_LIMIT, user_text: str | None = None) -> dict:
     if not isinstance(query, str) or not query.strip() or len(query) > MAX_QUERY_LEN:
         return _invalid(f"query must be 1–{MAX_QUERY_LEN} characters")
     if area is not None and not isinstance(area, str):
@@ -112,6 +121,11 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
         notes.append("asked for spicy and not spicy at once; applying only the not-spicy limit")
         spice_min = None
     price_max = _stricter_min(max_price, u.max_price)
+    user_qty = None
+    if not (isinstance(u.quantity, int) and not isinstance(u.quantity, bool) and u.quantity > 1):
+        said = _users_quantity_budget(ref, idx, area_score, area_exact, user_text, query)
+        if said:                                   # the user's own words, not the model's: their budget is the total
+            user_qty, price_max = said
     cat = normalise_category(category) if category else None
     filters = {"is_veg": veg, "min_spice": spice_min, "max_spice": spice_max, "max_price": price_max, "category": cat}
     understood = {**u.as_json(), **({"notes": notes} if notes else {})}
@@ -158,14 +172,29 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
     # D-053: from the in-memory menus (same rows the database query returned: available items of these dishes here)
     rows = [i for rid in near for i in ref.available(rid) if i["dish_id"] in tiers]
 
-    def keep(r: dict) -> bool:
+    # A budget with a quantity above 1 is the total for that quantity. The quantity is what the parser read in the
+    # request text; the model has no argument to set it, and the prices are the database's.
+    qty = u.quantity if isinstance(u.quantity, int) and not isinstance(u.quantity, bool) and u.quantity > 1 else user_qty
+    total_mode = qty is not None and price_max is not None
+
+    def keep_but_price(r: dict) -> bool:
         return ((veg is None or r["is_veg"] == veg) and (spice_max is None or r["spice_level"] <= spice_max)
-                and (spice_min is None or r["spice_level"] >= spice_min)
-                and (price_max is None or r["price"] <= price_max))
+                and (spice_min is None or r["spice_level"] >= spice_min))
+
+    def keep(r: dict) -> bool:
+        if not keep_but_price(r):
+            return False
+        if price_max is None:
+            return True
+        return r["price"] * (qty if total_mode else 1) <= price_max
 
     items = [r for r in rows if keep(r)]
     if not items:
-        return _nothing_found(conn, ref, area_row, tiers, rows, keep, base)
+        out = _nothing_found(conn, ref, area_row, tiers, rows, keep, base)
+        priced_out = [r for r in rows if keep_but_price(r)] if total_mode else []
+        if out["status"] == "no_match_with_filters" and priced_out:
+            return _over_budget_for_quantity(out, ref, priced_out, tiers, near, area_row, qty, price_max)
+        return out
 
     # best match first, then nearest; at one place, the dish most places nearby serve (for a plain "biryani":
     # Chicken Dum Biryani, not the cheapest Egg Biryani), then price
@@ -179,6 +208,8 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
             continue
         per_restaurant[r["restaurant_id"]] = per_restaurant.get(r["restaurant_id"], 0) + 1
         results.append(_item_json(ref, r, tiers, near, area_row))
+        if total_mode:
+            results[-1]["total_for_quantity"] = r["price"] * qty
         if len(results) == limit:
             break
 
@@ -187,18 +218,66 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
            "totals": {"items": len(items), "restaurants": len({r["restaurant_id"] for r in items}),
                       "dishes": len({r["dish_id"] for r in items})}}
     msg = []
+    if total_mode:
+        out["quantity_budget"] = {"quantity": qty, "max_total": price_max}
+        msg.append(f"The ₹{price_max} limit is for all {qty} together: every result shows total_for_quantity (food only, "
+                   "delivery and GST are added at checkout). Quote that total, not only the price of one.")
     if u.unmatched_words:
         msg.append(f"No dish matched the words {u.unmatched_words}: these results ignore them. Tell the user we "
                    "don't have that; never present these results as that dish.")
     if u.corrections:
         msg.append(f"Typos read as {u.corrections}; mention it.")
-    if u.quantity:
-        msg.append(f"The user wants {u.quantity}: use it as the quantity when adding to the cart.")
+    if u.quantity or user_qty:
+        msg.append(f"The user wants {u.quantity or user_qty}: use it as the quantity when adding to the cart.")
     if u.people:
         msg.append("This is a group request: use plan_meal for portions and budget.")
     if msg:
         out["message"] = " ".join(msg)
     return out
+
+
+def _tokens(text: str) -> set[str]:
+    return set(re.findall(r"\w+", (text or "").lower()))
+
+
+def _users_quantity_budget(ref, idx, area_score, area_exact, user_text, query) -> tuple[int, int] | None:
+    """(quantity, budget) the user's own message says, or None. Needs a quantity above 1 AND a budget in that message, and the
+    message must be about the dish searched (its dish words share a word with the query)."""
+    if not isinstance(user_text, str) or not user_text.strip() or len(user_text) > 2000:
+        return None
+    try:
+        uu = understand(user_text.strip(), idx, area_score, area_exact).understood
+    except Exception:                              # a message the parser can't read is simply not a budget request
+        return None
+    q, b = uu.quantity, uu.max_price
+    if not (isinstance(q, int) and not isinstance(q, bool) and q > 1 and isinstance(b, int) and not isinstance(b, bool) and b > 0):
+        return None
+    if not (_tokens(" ".join(uu.words)) & _tokens(query)):
+        return None
+    return q, b
+
+
+def user_quantity_budget(conn: Connection, user_text: str | None) -> tuple[int, int, set[str]] | None:
+    """For the cart guard: (quantity, total budget, the user's dish words) from the user's own latest message, or None."""
+    if not isinstance(user_text, str) or not user_text.strip() or len(user_text) > 2000:
+        return None
+    ref = get_reference(conn)
+
+    def area_score(text: str) -> int:
+        return 2 if resolve_area(ref, text)["status"] in ("ok", "confirm_area", "outside_coverage") else 0
+
+    def area_exact(text: str) -> bool:
+        r = resolve_area(ref, text)
+        return r["status"] == "ok" and r.get("matched_by") == "exact"
+
+    try:
+        uu = understand(user_text.strip(), ref.dish_index, area_score, area_exact).understood
+    except Exception:
+        return None
+    q, b = uu.quantity, uu.max_price
+    if not (isinstance(q, int) and not isinstance(q, bool) and q > 1 and isinstance(b, int) and not isinstance(b, bool) and b > 0):
+        return None
+    return q, b, _tokens(" ".join(uu.words))
 
 
 def _item_json(ref: Reference, r: dict, tiers: dict, near: dict, area_row: dict) -> dict:
@@ -231,6 +310,26 @@ def _dish_preview(m, idx) -> dict:
     if m.status == "confirm":
         return {"match": "confirm", "confirm": m.confirm}
     return {"match": m.status, **({"suggestions": m.suggestions} if m.suggestions else {})}
+
+
+def _over_budget_for_quantity(out: dict, ref, priced_out: list, tiers: dict, near: dict, area_row: dict, qty: int,
+                              budget: int) -> dict:
+    """Dishes exist and match every other filter, but `qty` of even the cheapest costs more than the budget. Same shape as the
+    plain no_match_with_filters answer, plus `reason` and `over_budget_for_quantity`: the cheapest real per-item price and its
+    total (database price × the parsed quantity)."""
+    cheapest = min(priced_out, key=lambda r: (r["price"], near[r["restaurant_id"]][1], r["name"]))
+    each = int(cheapest["price"])
+    total = each * qty
+    item = _item_json(ref, cheapest, tiers, near, area_row)
+    out["reason"] = "over_budget_for_quantity"
+    out["over_budget_for_quantity"] = {"quantity": qty, "budget": budget, "cheapest": item, "price_each": each,
+                                       "total_for_quantity": total, "short_by": total - budget, "one_fits": each <= budget}
+    where = f"{item['restaurant']['name']} ({item['branch']['area']})"
+    out["message"] = (f"{qty} of these cost more than the ₹{budget} limit. The cheapest is {item['name']} at {where}: "
+                      f"₹{each} for one, ₹{total} for {qty} (food only; delivery and GST are added at checkout). Say it "
+                      f"plainly: one is ₹{each}, {qty} would be ₹{total}, over their ₹{budget}. Then ask whether to raise "
+                      "the limit or pick something cheaper. Add nothing and never present these as within the limit.")
+    return out
 
 
 def _nothing_found(conn, ref, area_row, tiers, nearby_rows, keep, base) -> dict:

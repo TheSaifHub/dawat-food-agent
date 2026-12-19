@@ -97,8 +97,12 @@ def test_a_bare_number_with_no_open_list_goes_to_the_model():
     c = dishes(3)
     old = history_with(c) + [{"role": "user", "content": "x"}, {"role": "assistant", "content": "How many people?"}]
     assert picks.resolve(old, "2") is None and picks.resolve(old, "two") is None
-    assert picks.resolve([{"role": "user", "content": "hi"}, {"role": "assistant", "content": "Hello"}], "second one") is None
     assert picks.resolve([], "2") is None
+    # Session 47: a MARKED pick with no list ever shown is answered by code (no model request, no daily message)
+    for phrase in ("second one", "last one", "the first one", "2 wala", "dusra wala"):
+        r = picks.resolve([{"role": "user", "content": "hi"}, {"role": "assistant", "content": "Hello"}], phrase)
+        assert r and r["type"] == "refusal" and r["reason"] == "no_list" and r["reply"] == picks.NO_LIST_REPLY, phrase
+        assert r["reason"] in picks.NO_MODEL_REASONS and r["choices"] is None
 
 
 def test_a_malformed_stored_list_is_ignored_not_trusted():

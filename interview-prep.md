@@ -1261,3 +1261,23 @@ From a measured number (251 requests for 114 turns, about 2.2 per turn): chat 10
 
 **Q: How do you know your tests can fail?**
 Planted bugs: 35 backend and 8 app mutants each break one thing; every one must fail a test, and the files are restored byte for byte. The first run missed two, which exposed two missing tests.
+
+## Session 47 (2026-12-19) - budget with quantity, code reads the user's message, free refusals
+
+**Q: A user says "2 chicken biryani under 300". What does the budget mean, and who decides?**
+The total for two. Code multiplies the database price by the quantity and keeps only items whose total fits; if none fit it returns the old `no_match_with_filters` status with `reason: over_budget_for_quantity`, the cheapest real per-item price and its total, so the reply can say "one is ₹X, two would be ₹Y, over your ₹300". The model never supplies a total.
+
+**Q: The first live eval failed: the model dropped the "2" from the query. How did you fix it?**
+Not by prompting. The code reads quantity and budget from the user's own latest message, with the same parser, handed in by the agent wrapper (not a tool argument; the tool schema is closed and a test proves an extra argument is refused). It applies only when the message is about the dish searched, and the user's budget beats any number the model passes. A second guard at `add_to_cart` refuses an add whose total would exceed the budget the user set this turn, adds nothing and asks first.
+
+**Q: Why keep the old status and add a `reason` instead of a new status?**
+Auto-deploy means the v1.0 APK and the web app talk to the new backend. They show unknown statuses as "couldn't do it". A new optional field under a status they already know changes nothing for them.
+
+**Q: Why should "last one" with no list be free, and how is it done?**
+It needs no model call, so it should not use a daily message. The chat route checks it before taking the daily slots, with the same resolver the loop uses; the turn is given a model that raises if called, so a mismatch can never spend model quota without a slot. A bare "2" still goes to the model because it may be a quantity.
+
+**Q: Your eval passed after the fix. Why not call it solved?**
+Each case ran once and the model varies: the earlier failure was the model typing "birynai" in a search, which code cannot prevent. The honest claim is that the code paths are proven by tests (19 planted bugs caught, full suite green) and the live cases passed once.
+
+**Q: How did the eval check that a reply really names the cheapest price?**
+New check keys read a number the tool returned at a path (for example `over_budget_for_quantity.total_for_quantity`) and require it in the reply text as a whole number, failing if the tool never returned it. Offer-word groups avoid words like "cheapest" that describe facts, which a planted failing reply showed.

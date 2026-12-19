@@ -90,7 +90,7 @@ def test_every_validation_schema_is_closed():
 @pytest.mark.parametrize("name, fn, hidden", [
     ("search_restaurants", restaurants.search_restaurants, {"conn", "limit"}),
     ("get_menu", menu.get_menu, {"conn"}),
-    ("search_dishes", dishes.search_dishes, {"conn", "limit"}),
+    ("search_dishes", dishes.search_dishes, {"conn", "limit", "user_text"}),   # user_text: the user's own words, set by code only
     ("add_to_cart", cart.add_to_cart, {"conn", "user_id"}),
     ("remove_from_cart", cart.remove_from_cart, {"conn", "user_id"}),
     ("get_user_history", history.get_user_history, {"conn", "user_id"}),

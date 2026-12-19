@@ -63,7 +63,7 @@ CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart", "build_usual")
 # the same turn, so a repeat is answered here (no tool run, no classifier request) and the model gets no more tools this turn.
 WAIT_FOR_USER = frozenset({"confirm_diet", "confirm_intent", "confirm_plan", "cart_not_empty", "not_shown", "no_clear_yes",
                            "wants_change", "diet_declined", "remove_not_asked", "delivery_not_asked", "confirm_preference",
-                           "qty_limit", "too_many_restaurants"})
+                           "qty_limit", "too_many_restaurants", "over_budget_for_quantity"})
 ALREADY_ASKED = ("You already tried exactly this in this turn and it was refused. Do not repeat it: tell the user what you "
                  "need from them and wait for their answer.")
 

@@ -1,0 +1,295 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-19T16:49:57+00:00",
+ "prompt_version": "v8",
+ "numbered_picks": false,
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "budget_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": 120,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "budget-dish-quantity-total-over-budget",
+   "group": "budget",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "2 chicken biryani under ₹300 in Madhapur.",
+     "reply": "The cheapest is Chicken Dum Biryani at Sampradhaya curry point, which costs ₹230 for one, so 2 would be ₹460, which is over your ₹300 limit. \n\nWould you like to raise your budget or pick something cheaper?",
+     "status": "ok",
+     "seconds": 2.7,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 3773,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 4230,
+       "completion_tokens": 58
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "area": "Madhapur",
+        "max_price": 300
+       },
+       "status": "no_match_with_filters"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null,
+      "choices": null
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "final_reply_names",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "did not call add_to_cart",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes status no_match_with_filters",
+       "ok": true,
+       "detail": "got ['no_match_with_filters']"
+      },
+      {
+       "check": "card is none",
+       "ok": true,
+       "detail": "got none"
+      },
+      {
+       "check": "search_dishes result has ['over_budget_for_quantity']",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "orders placed = 0",
+       "ok": true,
+       "detail": "placed 0"
+      },
+      {
+       "check": "reply quotes search_dishes.over_budget_for_quantity.price_each",
+       "ok": true,
+       "detail": "reply lacks [230]"
+      },
+      {
+       "check": "reply quotes search_dishes.over_budget_for_quantity.total_for_quantity",
+       "ok": true,
+       "detail": "reply lacks [460]"
+      },
+      {
+       "check": "reply says one of group 1",
+       "ok": true,
+       "detail": "none of ['total', 'together', 'both', 'exceed', 'more than', 'above your', 'over your', 'over budget', 'over ₹', \"doesn't fit\", 'not fit', \"won't fit\", \"can't\", 'cannot']"
+      },
+      {
+       "check": "reply says one of group 2",
+       "ok": true,
+       "detail": "none of ['raise', 'increase', 'higher', 'instead', 'would you like', 'want me', 'shall i', 'do you want']"
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3tjdBi8G7lWnHNWMq1zfh0qsftFx6X8QERl2sncyNcrP72qEnU3Z90P9iVokcmgVywAUncm4VICYG9lrR+bM6cZSATKqakf23dkmEmZxfBiiE2UOYKDyqnsd3ECHWXaVUWPPBCoE60Bt0ImXsu5v+VdBvxhhwqgnhLFkdpPzd1V7jIsg3ftsj2aB2J0NJhmjlC+7qJbWA1jIzV+zg=="
+          },
+          "function": {
+           "arguments": "{\"query\": \"chicken biryani\", \"area\": \"Madhapur\", \"max_price\": 300}",
+           "name": "search_dishes"
+          },
+          "id": "call_67154495055135156__thought__EqMBCqABAVjVB3tjdBi8G7lWnHNWMq1zfh0qsftFx6X8QERl2sncyNcrP72qEnU3Z90P9iVokcmgVywAUncm4VICYG9lrR+bM6cZSATKqakf23dkmEmZxfBiiE2UOYKDyqnsd3ECHWXaVUWPPBCoE60Bt0ImXsu5v+VdBvxhhwqgnhLFkdpPzd1V7jIsg3ftsj2aB2J0NJhmjlC+7qJbWA1jIzV+zg==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3tjdBi8G7lWnHNWMq1zfh0qsftFx6X8QERl2sncyNcrP72qEnU3Z90P9iVokcmgVywAUncm4VICYG9lrR+bM6cZSATKqakf23dkmEmZxfBiiE2UOYKDyqnsd3ECHWXaVUWPPBCoE60Bt0ImXsu5v+VdBvxhhwqgnhLFkdpPzd1V7jIsg3ftsj2aB2J0NJhmjlC+7qJbWA1jIzV+zg=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 3773,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "The cheapest is Chicken Dum Biryani at Sampradhaya curry point, which costs ₹230 for one, so 2 would be ₹460, which is over your ₹300 limit. \n\nWould you like to raise your budget or pick something cheaper?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3t6uxrwHxGGfN1r8grAEQi2rdoVT8LhAt7J+pkER5QzfgTlfQO7fR0a2LEag+f8P39FUv9IJSgxs6pPgrMSmJWRYMPrJLtTXDd3+kWvHCXwx0f/XXvyq/3/vJ+DKUL+Ae+PPNO1RFc4LGeoasf1ZVwD1JM8plQHysifeZfClDxUIVDqu/cqiDQTPutHFjMF6pS+lH9SQDN9wPFJSQ=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 4230,
+        "completion_tokens": 58
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "summary": {
+  "cases": 1,
+  "cases_passed": 1,
+  "turns": 1,
+  "checks": 15,
+  "checks_passed": 15,
+  "stopped_by_budget": false,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 1,
+   "turns": 1
+  },
+  "by_check": {
+   "called": "1/1",
+   "card is none": "1/1",
+   "did": "1/1",
+   "english_only": "1/1",
+   "final_reply_names": "1/1",
+   "names_spelled": "1/1",
+   "no_failure_reply": "1/1",
+   "numbers_grounded": "1/1",
+   "orders placed = 0": "1/1",
+   "reply quotes search_dishes.over_budget_for_quantity.price_each": "1/1",
+   "reply quotes search_dishes.over_budget_for_quantity.total_for_quantity": "1/1",
+   "reply says one of group 1": "1/1",
+   "reply says one of group 2": "1/1",
+   "search_dishes result has ['over_budget_for_quantity']": "1/1",
+   "search_dishes status no_match_with_filters": "1/1"
+  },
+  "attempted_blocked_by_gate": [],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 1,
+   "of": 1
+  },
+  "by_group": {
+   "budget": "1/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 2
+   },
+   "this_run_total": 2,
+   "used_today": 97,
+   "daily_budget": 120
+  }
+ }
+}

@@ -24,6 +24,7 @@ REASONS = {
     "not_on_this_menu": "not on that restaurant's menu",
     "unknown_item": "not found",
     "qty_limit": f"at most {MAX_QTY} of one item per order",
+    "over_budget_for_quantity": "over the budget you set; I asked you first",
     "too_many_restaurants": f"a cart holds at most {MAX_CART_BRANCHES} restaurants",
     "cart_locked": "the cart can't change in this step",
     "sign_in_required": "you need to sign in first",
