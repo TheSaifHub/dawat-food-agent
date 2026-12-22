@@ -26,6 +26,8 @@ export type WalletView = {
   topups_left_today: number;
   topups_per_day: number;
   transactions: Txn[];
+  /** v1.1 feature 6: present (true) only when the server offers "Add money with Razorpay". */
+  razorpay_topup?: boolean;
 };
 
 /** What a ledger row is called. Unknown kinds never show a raw code name. */

@@ -1281,3 +1281,35 @@ Each case ran once and the model varies: the earlier failure was the model typin
 
 **Q: How did the eval check that a reply really names the cheapest price?**
 New check keys read a number the tool returned at a path (for example `over_budget_for_quantity.total_for_quantity`) and require it in the reply text as a whole number, failing if the tool never returned it. Offer-word groups avoid words like "cheapest" that describe facts, which a planted failing reply showed.
+
+## Session 48 (2026-12-22) - photo zoom, Razorpay test checkout
+
+**Q: How did you know a feature could ship as an over-the-air update and not need a new APK?**
+An OTA update carries JavaScript only, so every native piece it uses must already be in the installed APK. I downloaded the public v1.0.0 APK, listed its native libraries and searched its dex files for the library classes (Reanimated, gesture handler, the WebView manager and module). Release builds shorten many class names (R8), so I looked for the ones it keeps. The tracking map already runs the WebView in v1.0.0.
+
+**Q: Walk me through how a Razorpay payment becomes an order in Dawat.**
+The app sends only the cart id. The server creates a Razorpay order for the confirmed total from the database. Razorpay's page runs in a WebView and returns three values. The server finds the user's own attempt, checks the HMAC signature, then fetches the payment from Razorpay with its secret. It must be captured, for this order, in INR, for the stored amount; an authorized payment is captured for that amount first. Only then are the orders created, in the same transaction that marks the attempt paid. Anything else writes nothing.
+
+**Q: Why fetch the payment if the signature already verifies?**
+The signature proves the three values came from Razorpay for that order. The fetch proves what actually happened: the payment is captured (not just authorized or failed), and for our stored amount and currency. It also makes the server's own record, not the client's message, the source of truth.
+
+**Q: How does one payment count only once?**
+Each attempt or top-up row is looked up by its own order id, per table and per user. A repeat returns "already paid"; a different payment for a paid order is a conflict. Razorpay ties a payment to one order, and the fetch checks that, so a cart payment cannot pay a top-up. Unique indexes on the payment id back this up in the database. Simulated and Razorpay attempts are kept apart by the order-id shape.
+
+**Q: Razorpay says its handler doesn't work in WebViews. What did you do?**
+I used what Razorpay recommends: `redirect: true` with a `callback_url`. Android WebView never lets the app see a POST navigation, so the callback is a tiny backend page. It needs no login, reads and writes nothing, accepts only form posts up to 8 KB, and passes on only values matching the exact id and signature shapes. Its single script is pinned by a CSP hash and posts the values to the app, which then calls the logged-in verify route. Trust still comes only from the verify route.
+
+**Q: How do you stop the checkout WebView from going anywhere?**
+Every URL goes through one allow-list: razorpay.com hosts and our callback load; UPI app schemes are handed to the phone (an `intent://` link is converted to its UPI link); everything else is blocked. `originWhitelist` is `['*']` on purpose: react-native-webview hands URLs outside that list straight to the OS without asking the app, which would bypass the allow-list.
+
+**Q: How did you ship a payment feature without breaking apps already installed?**
+Dark launch. A switch defaults off; the new routes answer 404 when it is off; the old routes and their answers are unchanged; the new flags (`razorpay: true`) appear only when the switch is on and test keys exist. Tests pin the old answer shapes. The server refuses to start at all with a key id that isn't a Razorpay test key.
+
+**Q: How did you keep Razorpay out of the iPhone web app?**
+Platform files: the web build gets a version of the component that renders nothing and imports nothing. The release scan exports both bundles. It fails if the web bundle contains the checkout address or routes, or if the Android bundle lacks them, and fails either bundle if a whole key appears.
+
+**Q: Your tests all passed. How do you know they test anything?**
+Planted bugs: 44 on the backend and 60 in the app, each breaking one rule. The first runs missed 5, which exposed real gaps: a float amount (Python says `50000.0 == 50000`), a simulated top-up sent through the Razorpay path, two taps in the same instant, the server's amount on the result screen, and one real flaw. The app's error helper passed the server's own text through for unknown statuses, which broke the "app's own words" rule; the code was fixed.
+
+**Q: What is still unproven?**
+The real Razorpay page inside a phone WebView: the test bank page, UPI hand-off, and whether Razorpay's https page can post to an `http://localhost` callback in local mode. It may only work against the https Render backend. That is the phone check, and nothing ships before it.

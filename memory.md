@@ -1679,3 +1679,35 @@ Start: 2026-12-19 (clock not read at `start`). End: 2026-12-19 (Saif stopped for
 - **Not done / open (Saif):** nothing is shipped. Real iPhone test, APK phone test, `ALLOWED_ORIGINS` on Render, language reviewers, ratings migration 0020 (needs Supabase write approval), confirm `backend/.env` lines 31 and 61 hold no old key, email templates, keepalive `RENDER_URL`. A refused out-of-range pick still takes a daily slot (only the no-list case is free).
 - **SHIP PLAN FOR NEXT SESSION (Saif):** (1) set `NUMBERED_PICKS=1` on Render, (2) EAS Update on the production channel, (3) web redeploy, (4) then start feature 2 (photo zoom + dish ratings) from `docs/V1_1_PLAN.md`.
 - **Rules kept:** no git, no `.env` values read or printed, local test DB only (never Supabase or Render), no case edited to pass.
+
+## Session 48 (2026-12-22)
+Start: 2026-12-22 (clock not read at `start`). End: 2026-12-22 (Saif stopped for the day and asked for the end-of-session routine).
+- **Recorded from Saif:** numbered picks + the budget fix are SHIPPED (EAS Update 8e393b93, Render, web). `ALLOWED_ORIGINS` on Render is DONE (https://dawat.expo.app added on 18 Dec).
+- **Feature 2A, tap a food photo to zoom (D-115 + addendum): built, Android phone check PASSED** (Saif, Samsung A56, Expo Go, local mode: pinch, double tap, drag, closing all good).
+  - Menu dish photos and chat card photos only; cap 3x; label "Illustrative photo, not this restaurant's own food" plus the photo's credit.
+  - Zoom is OFF on web (Platform check) until a real iPhone test.
+  - Checked in the public `Dawat.AI.apk`: libreanimated, libworklets and gesture-handler are inside, so it ships by EAS Update.
+  - 56/56 planted bugs caught. Ship commands were given to Saif; he runs them. No backend change, no Render deploy needed.
+  - CLAUDE.md and README corrected to the real asset name `Dawat.AI.apk`. `docs/backlog.md` has a v1.2 idea: several photos per dish.
+- **Saif's direction:** Dawat stays a DEMO for LinkedIn and investors; the real platform (restaurant app, rider app, admin website) comes after funding (one note in `docs/backlog.md`, no plan). D-114 corrected: Render does NOT auto-deploy (`autoDeploy: false`); Saif deploys by hand (also fixed in `docs/V1_1_PLAN.md`).
+- **Feature 6, Razorpay test checkout (D-116): BUILT, OFF, NOT SHIPPED, phone check PENDING.**
+  - Android app only; the web stays wallet-only. Uses the react-native-webview already in the v1.0.0 APK (RNCWebViewManager / RNCWebViewModule found in `classes.dex`).
+  - Switch `RAZORPAY_CHECKOUT`, off by default. New routes `/payments/razorpay/start|verify`, `/wallet/razorpay/start|verify`, and `POST /payments/razorpay/return` (no login, writes nothing; Razorpay's form POST is passed to the app). All are 404 when off. The v1.0 routes are unchanged and Render keeps `PAYMENT_GATEWAY=simulated`.
+  - Server refuses to start with a non-`rzp_test_` key.
+  - Verify = own attempt, then signature, then `GET /v1/payments/{id}` (captured, this order, stored amount, INR). An authorized payment is captured for the stored amount first. Nothing is written otherwise.
+  - Checkout uses `redirect: true` + `callback_url`, because Razorpay says the handler is not supported in WebViews. No migration.
+  - Not built (in `docs/backlog.md`): reconcile after the app dies, a webhook, refunds through Razorpay.
+- **Results (all run):**
+  - Backend full suite 3,619 passed; backend planted bugs 44/44.
+  - Mobile Jest 1,377 passed in 61 suites; tsc 0, lint 0; mobile planted bugs 60/60.
+  - `check:release` OK (Android must contain the checkout, web must not, whole-key scan on both); `mutants_wallet.py release` 13/13 (3 stale mutants rewritten).
+  - A shared WebView stand-in was added to `mobile/jest.setup.ts`, because Pay and Profile now import the checkout.
+- **KNOWN RISK:** locally the callback is `http://localhost:8000/payments/razorpay/return`. Razorpay's https page posting to http://localhost may get stuck, and the flow may only work with the https Render backend.
+- **Open for Saif:**
+  - Phone check of feature 6 (checklist given). He adds `RAZORPAY_CHECKOUT=1` to `backend/.env` himself and keeps the phone online; Claude then starts the backend, Metro and adb reverse.
+  - Ship feature 2A (EAS Update + web) if not done.
+  - Real iPhone test (web zoom is still off).
+  - Ratings migration 0020 needs his approval.
+  - Ship feature 6 only after the phone check: Render deploy by hand with the switch and test keys, then EAS Update.
+- **Housekeeping:** no servers, Metro or adb rules left running from this session; all background test runs finished (one was stopped by the system for low memory and redone step by step).
+- **Rules kept:** no git, no `.env` values read or printed, no Supabase writes, no LLM calls, nothing shipped by Claude.

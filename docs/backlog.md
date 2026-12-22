@@ -188,6 +188,14 @@ The app moved from Expo SDK 57 to **SDK 58** (expo 58.0.26, react-native 0.88.1,
 
 - **DIET_YES vocabulary review (from D-103):** "Yes, it's for my boyfriend/girlfriend/husband" is read as unclear by the rules. Decide whether to widen the words, and check with a rule-breaker run.
 
+## Direction (Saif, 2026-12-22)
+- **Dawat stays a DEMO** for LinkedIn and investors for now. The real platform (a restaurant app, a rider app, an admin website) comes **after funding**. No plan is written for it yet.
+
+## Razorpay checkout follow-ups (from D-116, 2026-12-22; NOT built)
+- **Reconcile:** if the app dies after Razorpay took a test payment but before verify, nothing is marked paid and the attempt stays open. A "check my last payment" (server fetches `GET /v1/orders/{id}/payments`) or a webhook would close that gap.
+- **Refunds through Razorpay's Refunds API** (today a paid-but-changed cart is refunded to the test wallet, D-104 (5)).
+- **Order numbers in wallet history** for Razorpay top-ups.
+
 ## v1.2 ideas (Saif, 2026-12-22; NOT now)
 - **Several photos per dish, swipe between them in the photo viewer** (builds on v1.1 feature 2A, D-115).
   - **Licensing, same rule as today:** every photo must be freely licensed and carry its own credit and licence link, exactly like the current 84 (`src/data/photoData.ts`, the Photo credits list in Profile > About Dawat). No photo without a recorded source, author and licence.

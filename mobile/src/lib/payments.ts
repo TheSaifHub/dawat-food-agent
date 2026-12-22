@@ -16,7 +16,8 @@ export const TEST_NOTICE = 'Test payment (simulated). No real money.';
 
 export type Request = <T>(path: string, options?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown }) => Promise<ApiResult<T>>;
 
-export type Start = { razorpay_order_id: string; amount_rupees: number; gateway: string; cart_id: string; quote_id: string };
+/** `razorpay` (v1.1 feature 6) is present (true) only when the server offers "Pay with Razorpay". */
+export type Start = { razorpay_order_id: string; amount_rupees: number; gateway: string; cart_id: string; quote_id: string; razorpay?: boolean };
 export type PaidOrder = { order_id: string; order_number: string; restaurant: string; branch_label: string; status: string; total: number };
 
 export type StartResult = { ok: true; start: Start } | { ok: false; kind: 'changed' | 'unavailable' | 'error'; message: string };

@@ -3538,7 +3538,7 @@ Why: pass 3 showed 3 of the 6 v8 prompt rules did not hold. Hard rules move into
 6. **Voice:** Android only in v1.1.
 7. **Housekeeping:** `LICENSE` (MIT, "Copyright (c) 2026 Saif Ibrahim") added; the iPhone link https://dawat.expo.app added to the README's Download & try section.
 
-**Deploy rule for all of v1.1 (Saif):** Render auto-deploys the backend on every push to main, so every backend change must stay backward compatible with the v1.0.0 APK and the current web app (old clients keep working; new fields optional). Applied as: new reply fields appear only when there is something to say; new behaviour ships dark behind an environment switch that defaults to off; a test pins the v1.0 request and reply shapes.
+**Deploy rule for all of v1.1 (Saif):** ~~Render auto-deploys the backend on every push to main~~ **Correction (Saif, 2026-12-22): Render does NOT auto-deploy (`autoDeploy: false` in `render.yaml`); Saif deploys by hand.** The rule is unchanged because a hand deploy reaches the same installed apps: every backend change must stay backward compatible with the v1.0.0 APK and the current web app (old clients keep working; new fields optional). Applied as: new reply fields appear only when there is something to say; new behaviour ships dark behind an environment switch that defaults to off; a test pins the v1.0 request and reply shapes.
 
 **Feature 1, numbered picks: built, NOT shipped, NOT evaluated live.**
 - **Why code resolves:** the model never maps a number to an id. Code builds the numbered list from tool results, stores it on the reply (`dawat_choices`), and resolves "2", "second one", "2 wala" (English, Hinglish, Telugu, Hindi words and ordinals) only against the list under the PREVIOUS reply (`backend/app/agent/picks.py`). The model is handed the picked item's own ids. A pick only selects: a dish pick adds quantity 1 to the cart, a branch pick shows its menu; ordering still needs the card and the user's yes.
@@ -3566,3 +3566,40 @@ Why: pass 3 showed 3 of the 6 v8 prompt rules did not hold. Hard rules move into
 - **Still to do for web:** a real iPhone Safari test before zoom is turned on there.
 - **Release file name:** the public asset is `Dawat.AI.apk` (not `Dawat_AI.apk`); CLAUDE.md and README corrected.
 - **Ships as:** EAS Update (channel production, runtime 1.0.0) + web redeploy. **No backend change, so no Render deploy is needed.**
+
+## D-116 — v1.1 feature 6: Razorpay checkout in TEST MODE, Android only, behind a switch (2026-12-22, Saif)
+- **Decision (Saif):** "Pay with Razorpay" beside the wallet button on Payment, and Add money with Razorpay (Payment when the wallet is short, and Profile). **Android app only; the web app stays wallet-only.** Uses the react-native-webview already in the v1.0.0 APK, so no new native module and it ships by EAS Update. Only `rzp_test_` keys. The order amount comes from our database. The signature is verified **and** the payment is fetched from Razorpay before anything is marked paid. One payment counts once. "Test payment, no real money" is always shown. A closed checkout, a failed payment or a wrong amount gives a clear message and marks nothing paid. Behind an on/off switch, **OFF by default**; v1.0 apps must keep working. No migration was needed.
+- **WebView inside the v1.0.0 APK, checked:** `Dawat.AI.apk` (SHA-256 426E288B...767FC): `com/reactnativecommunity/webview/RNCWebViewManager`, `RNCWebViewModule`, `RNCWebViewMessagingModule`, `RNCWebViewFileProvider` are in `classes.dex`. The other class names were shortened by R8, which is normal for a release build. The tracking map already runs this WebView in v1.0.0.
+- **Server (no migration):**
+  - New routes `POST /payments/razorpay/start|verify` and `/wallet/razorpay/start|verify`, always using Razorpay (`gateway.RAZORPAY`), plus `POST /payments/razorpay/return` (see below).
+  - All five answer **404 unless `RAZORPAY_CHECKOUT=1`**, checked before sign-in.
+  - The v1.0 routes are unchanged and stay on the simulated gateway (Render keeps `PAYMENT_GATEWAY=simulated`).
+  - `/payments/start` adds `razorpay: true` and `GET /wallet` adds `razorpay_topup: true` **only** when the checkout is available, so a v1.0 app sees exactly the old answers.
+  - The server refuses to **start** with a key id that does not begin `rzp_test_`, and never prints the key.
+- **Verify order:** the user's own attempt, then the signature, then **`GET /v1/payments/{id}`**. The payment must be this order's, in INR, for the **stored** amount (a whole number; text, true/false and 50000.0 are refused), and captured. An `authorized` payment is captured for the stored amount first. Only then are the orders created or the stored top-up credited. Mismatch → 422 `payment_mismatch`; not captured yet → 409 `payment_pending`; failed or refunded → 402 `payment_failed`; Razorpay unreachable → 503 `payment_unavailable`. In all four nothing is written.
+- **One payment counts once:**
+  - A repeat answers `already_paid`; a second payment for a paid order answers `payment_conflict`.
+  - A cart payment cannot pay a top-up (and the other way round): the lookup is per table, and Razorpay's record names the order.
+  - Simulated (`order_TEST…`) and Razorpay attempts never mix, kept apart by the order-id shape (no new column).
+  - The unique payment-id indexes of migrations 0014 and 0017 stay. The W7 plan's claim table (its migration 0020) was not needed.
+- **Changed from the W7 plan after reading Razorpay's current docs:** Razorpay says WebView checkout is "not recommended" and that the checkout `handler` "is not supported in WebView environments". It recommends `redirect: true` with a `callback_url` that accepts a POST. Android's WebView never asks the app before a POST navigation, so the app cannot read that POST itself. Hence **`POST /payments/razorpay/return`**:
+  - no sign-in (it is Razorpay's form POST inside the checkout window);
+  - it writes and reads nothing, and is limited to 8 KB, form posts only;
+  - it passes on only values of the exact id and signature shapes, through a page whose single script (pinned by a CSP hash) posts them to the app;
+  - the app then sends them to the signed-in verify route.
+  `webview_intent: true` is set for UPI apps. Only a UPI scheme (upi, tez, phonepe, paytmmp, ...) is handed to the phone; an `intent://` link is turned into its UPI link. Everything except razorpay.com and our callback is blocked (`originWhitelist` is `*` on purpose, so every URL reaches the app's own check).
+- **Also changed from the W7 plan:**
+  - the simulator stays (the v1.0 apps use it);
+  - new routes behind a switch instead of replacing the old ones;
+  - capture of authorized payments added;
+  - not built: reconcile after the app dies mid-payment, a webhook, refunds through Razorpay (a refund still goes to the test wallet, D-104 (5)), and wallet-history order numbers.
+- **Proof (2026-12-22, all run, no network, local test database):**
+  - backend full suite **3,619 passed**; `test_razorpay_checkout.py` uses a fake Razorpay, and a subprocess test shows the server refusing to start with a live-shaped key and not printing it;
+  - `backend/tests/mutants_razorpay_checkout.py` **44 of 44** planted bugs caught (first run 32 of 34: a float amount and a simulated top-up through the Razorpay path were not tested; both tests added);
+  - mobile: tsc 0, lint 0, Jest **1,377 passed in 61 suites**;
+  - `mobile/scripts/mutants_razorpay.py` **60 of 60** caught (first run 56 of 59: one showed the app passing the server's own text through for unknown statuses, now the app's own words; two-taps and server-amount tests added);
+  - `check:release` OK on Android (must contain checkout.js, the 5 routes and the notice) and web (must contain none of it), plus a whole-key scan on both;
+  - `mutants_wallet.py release` 13 of 13 (3 stale mutants from before v1 went wallet-only were rewritten).
+  - **Not proven by tests:** the real Razorpay page in a WebView on a phone (Saif's phone check).
+- **Limits:** the phone needs real internet (checkout.razorpay.com). UPI intent and the test-mode bank page inside a WebView are proven only by the phone check. Top-up race: if the wallet fills up while the user is paying, nothing is added and the top-up is closed (as before).
+- **Also on 2026-12-22 (Saif):** the D-114 deploy rule is corrected: Render does **not** auto-deploy (`autoDeploy: false`); Saif deploys by hand. Dawat stays a demo for LinkedIn and investors; the real platform comes after funding (`docs/backlog.md`).

@@ -96,6 +96,8 @@ STATUS_CODES = {
     # payments (Phase 8, D-061): an order exists only after a verified test payment
     "payment_required": 409, "payment_conflict": 409, "needs_refund": 409, "already_paid": 200,
     "bad_signature": 422, "payment_failed": 402, "payments_not_configured": 503, "payment_unavailable": 503,
+    # feature 6 (D-116): Razorpay's own record of the payment disagrees (mismatch) or is not final yet (pending); nothing written
+    "payment_mismatch": 422, "payment_pending": 409,
     # demo accounts (D-048): already set up is fine; the other persona or a real account is refused
     "already_started": 200, "persona_locked": 409, "not_anonymous": 403,
     # the test wallet (W2, D-104): nothing moved in any of these but "ok"

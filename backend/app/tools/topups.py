@@ -58,25 +58,31 @@ def wallet_status(conn: Connection, user_id: uuid.UUID, limit: int = 20, *, now=
     """GET /wallet: the ledger view plus the top-up allowance. Read only. `now` is for tests (a fixed instant)."""
     view = wallet.get_wallet(conn, user_id, limit)
     left = max(0, wallet.TOPUPS_PER_DAY - _started_today(conn, user_id, _ref(conn, now)))
-    return {**view, "topups_left_today": left, "topups_per_day": wallet.TOPUPS_PER_DAY}
+    answer = {**view, "topups_left_today": left, "topups_per_day": wallet.TOPUPS_PER_DAY}
+    # Feature 6: the new app may offer Add money through Razorpay. Absent when off, so a v1.0 app sees exactly the old answer.
+    if gateway.checkout_available():
+        answer["razorpay_topup"] = True
+    return answer
 
 
-def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=None, now=None) -> dict:
-    """Open (or reopen) a top-up for exactly `amount` rupees. `create_order` and `now` (a fixed instant) are for tests."""
+def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=None, now=None, gw=gateway) -> dict:
+    """Open (or reopen) a top-up for exactly `amount` rupees. `create_order` and `now` (a fixed instant) are for tests. `gw`:
+    the configured gateway, or gateway.RAZORPAY for the Razorpay checkout routes (feature 6)."""
     if not wallet._whole(amount) or not wallet.MIN_TOPUP <= amount <= wallet.MAX_TOPUP:
         return wallet._invalid(f"A top-up is between ₹{wallet.MIN_TOPUP} and ₹{wallet.MAX_TOPUP}.")
     try:
-        key = gateway.key_id()
+        key = gw.key_id()
     except gateway.PaymentsNotConfigured:
         return dict(NOT_CONFIGURED)
     wallet._lock(conn, user_id)                                        # two parallel starts wait here
     ref = _ref(conn, now)
+    own, own_args = gateway.order_filter(gw)
     live = conn.execute(f"""select topup_id, razorpay_order_id from public.wallet_topups
                             where user_id = %s and status = 'created' and amount = %s
-                              and created_at > %s::timestamptz - interval '{ATTEMPT_TTL_MINUTES} minutes'
-                            order by created_at desc limit 1""", (user_id, amount, ref)).fetchone()
+                              and created_at > %s::timestamptz - interval '{ATTEMPT_TTL_MINUTES} minutes'{own}
+                            order by created_at desc limit 1""", (user_id, amount, ref, *own_args)).fetchone()
     if live is not None:                                               # opening the same top-up twice is harmless and not a new one
-        return _answer(key, live["razorpay_order_id"], amount, live["topup_id"], reused=True)
+        return _answer(gw, key, live["razorpay_order_id"], amount, live["topup_id"], reused=True)
     now = wallet.balance(conn, user_id)
     if now + amount > wallet.MAX_BALANCE:
         return {"status": "wallet_limit", "balance": now, "max_balance": wallet.MAX_BALANCE,
@@ -88,7 +94,7 @@ def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=No
     conn.execute("update public.wallet_topups set status = 'expired' where user_id = %s and status = 'created'", (user_id,))
     topup_id = uuid.uuid4()
     try:
-        made = (create_order or gateway.create_order)(amount, str(topup_id))
+        made = (create_order or gw.create_order)(amount, str(topup_id))
     except gateway.PaymentsNotConfigured:
         return dict(NOT_CONFIGURED)
     except gateway.RazorpayError as e:
@@ -96,13 +102,13 @@ def start_topup(conn: Connection, user_id: uuid.UUID, amount, *, create_order=No
         return dict(UNAVAILABLE)
     conn.execute("insert into public.wallet_topups (topup_id, user_id, razorpay_order_id, amount, created_at) values (%s, %s, %s, %s, %s)",
                  (topup_id, user_id, made["razorpay_order_id"], amount, ref))
-    return _answer(key, made["razorpay_order_id"], amount, topup_id, reused=False)
+    return _answer(gw, key, made["razorpay_order_id"], amount, topup_id, reused=False)
 
 
-def _answer(key: str, razorpay_order_id: str, amount: int, topup_id, *, reused: bool) -> dict:
+def _answer(gw, key: str, razorpay_order_id: str, amount: int, topup_id, *, reused: bool) -> dict:
     return {"status": "ok", "key_id": key, "razorpay_order_id": razorpay_order_id, "amount": amount * 100,
             "amount_rupees": amount, "currency": gateway.CURRENCY, "topup_id": str(topup_id), "reused": reused,
-            "name": "Dawat", "gateway": gateway.mode(), "label": wallet.LABEL,
+            "name": "Dawat", "gateway": gw.mode(), "label": wallet.LABEL,
             "description": "Test wallet top-up (test payment, no real money)",
             "message": f"Open checkout to add ₹{amount} to the test wallet. This is a test payment; no real money moves."}
 
@@ -136,20 +142,36 @@ def simulate_topup(conn: Connection, user_id: uuid.UUID, razorpay_order_id, outc
             "message": "Test payment approved. Now send these three values to /wallet/topup/verify."}
 
 
-def verify_topup(conn: Connection, user_id: uuid.UUID, razorpay_order_id, razorpay_payment_id, razorpay_signature) -> dict:
-    """Check a finished checkout and, only then, credit the wallet with the amount the SERVER stored for this top-up."""
-    if not gateway.ids_look_valid(razorpay_order_id, razorpay_payment_id, razorpay_signature):
+CONFIRM_ANSWERS = {
+    "mismatch": {"status": "payment_mismatch",
+                 "message": "The payment didn't match this top-up (amount or order), so nothing was added. It was a test payment: no real money moved."},
+    "pending": {"status": "payment_pending",
+                "message": "The payment is still being confirmed, so nothing was added yet. Nothing is lost; try again in a minute."},
+    "failed": {"status": "payment_failed",
+               "message": "The payment didn't go through, so nothing was added. Nothing was charged; you can try again."},
+    "unavailable": UNAVAILABLE,
+}
+
+
+def verify_topup(conn: Connection, user_id: uuid.UUID, razorpay_order_id, razorpay_payment_id, razorpay_signature, *,
+                 gw=gateway) -> dict:
+    """Check a finished checkout and, only then, credit the wallet with the amount the SERVER stored for this top-up.
+    With gateway.RAZORPAY the payment is also fetched from Razorpay and must be captured, for this order, for exactly the
+    stored amount, in INR, before anything is credited (feature 6)."""
+    if not gw.ids_look_valid(razorpay_order_id, razorpay_payment_id, razorpay_signature):
         return {"status": "invalid_input", "message": "The payment details are not in the expected form."}
     try:
-        gateway.key_id()
+        gw.key_id()
     except gateway.PaymentsNotConfigured:
         return dict(NOT_CONFIGURED)
     wallet._lock(conn, user_id)                                        # a parallel verify of the same payment waits here, then sees "paid"
-    t = conn.execute("""select topup_id, amount, status, razorpay_payment_id from public.wallet_topups
-                        where razorpay_order_id = %s and user_id = %s for update""", (razorpay_order_id, user_id)).fetchone()
+    own, own_args = ("", ()) if gw is not gateway.RAZORPAY else gateway.order_filter(gw)
+    t = conn.execute(f"""select topup_id, amount, status, razorpay_payment_id from public.wallet_topups
+                         where razorpay_order_id = %s and user_id = %s{own} for update""",
+                     (razorpay_order_id, user_id, *own_args)).fetchone()
     if t is None:
         return dict(NOT_FOUND)
-    if not gateway.verify_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature):
+    if not gw.verify_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature):
         return {"status": "bad_signature",
                 "message": "The payment could not be verified, so nothing was added. If money was taken in the test "
                            "checkout, nothing is lost: try again."}
@@ -160,6 +182,10 @@ def verify_topup(conn: Connection, user_id: uuid.UUID, razorpay_order_id, razorp
                 "message": "Already added; nothing new was added."}
     if t["status"] == "failed":
         return {"status": "payment_conflict", "message": "This top-up was closed without adding money. Nothing was added."}
+
+    confirmed = gw.confirm_payment(razorpay_order_id, razorpay_payment_id, t["amount"] * 100)   # the STORED amount, in paise
+    if confirmed != "ok":
+        return dict(CONFIRM_ANSWERS.get(confirmed, CONFIRM_ANSWERS["mismatch"]))
 
     done = wallet.credit_topup(conn, user_id, t["amount"], razorpay_payment_id)     # the STORED amount, never the request's
     if done["status"] == "ok":

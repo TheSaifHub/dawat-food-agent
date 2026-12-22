@@ -13,6 +13,7 @@ import { PhotoCredits } from '@/components/PhotoCredits';
 import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card } from '@/components/BillParts';
 import { WalletHistory, WalletTile } from '@/components/WalletParts';
+import { RazorpayAddMoney } from '@/components/RazorpayPay';
 import { useSession } from '@/lib/session';
 import { useUserLoad } from '@/lib/userload';
 import { isWalletView, type WalletView } from '@/lib/wallet';
@@ -105,6 +106,8 @@ function Profile() {
         <>
           <WalletTile wallet={wallet.data} onAdd={AddMoneySheet ? () => setAdding(true) : undefined} />
           {AddMoneySheet ? <AddMoneySheet visible={adding} wallet={wallet.data} onClose={() => setAdding(false)} onAdded={() => wallet.reload()} /> : null}
+          <RazorpayAddMoney wallet={wallet.data} onAdded={() => wallet.reload()} />
+
           <AppText variant="title" weight={700} accessibilityRole="header">
             Recent wallet activity
           </AppText>

@@ -14,8 +14,9 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
   // Session 39: Google sign-in is not built (R4), so its non-working button must not ship.
   'Continue with Google', "Google sign-in isn't set up yet",
   // W6 (2026-12-10): no payment-gateway key or secret may ever be inside the app. The gateway's public key id reaches the phone
-  // only in a server answer; a key in the bundle would be readable by anyone.
-  'rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY',
+  // only in a server answer; a key in the bundle would be readable by anyone. A whole test key is caught by KEY_PATTERN below (the
+  // Android app checks that the server's key id is a test key, so the bare "rzp_test_" prefix is in its bundle on purpose).
+  'rzp_live_', 'key_secret', 'RAZORPAY_KEY',
   // v1 ships wallet-only (2026-12-17): no fixed test cards or UPI ids, no failed-payment button, no card/UPI or top-up routes, no Add money.
   'success@razorpay', 'failure@razorpay', 'Simulate failed payment', '4111 1111 1111 1111', '4000 0000 0000 0002', 'Pay by card or UPI',
   '/payments/simulate', '/wallet/topup', 'top-ups left today'];
@@ -23,8 +24,18 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
 const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email',
   // v1: paying from the test wallet is the only payment, so its route and its label must be in the bundle.
   '/payments/wallet', 'Test wallet. No real money.'];
-// The Android bundle (the APK) and the web bundle (the iPhone web app) must both be clean: same markers, same required strings.
+// Any whole Razorpay key (test or live) in any bundle.
+const KEY_PATTERN = /rzp_(?:test|live)_[A-Za-z0-9]{8,}/;
+// v1.1 feature 6 (D-116): the Razorpay TEST checkout is in the Android app only. The web app stays wallet-only, so none of it
+// may reach the web bundle, and the Android bundle must really carry it (with its "no real money" notice).
+const ANDROID_REQUIRED = ['checkout.razorpay.com/v1/checkout.js', '/payments/razorpay/start', '/payments/razorpay/verify', '/wallet/razorpay/start',
+  '/wallet/razorpay/verify', '/payments/razorpay/return', 'Test payment, no real money', 'Razorpay test checkout', 'Add money with Razorpay'];
+const WEB_FORBIDDEN = ['checkout.razorpay.com', '/payments/razorpay', '/wallet/razorpay', 'Razorpay test checkout', 'Add money with Razorpay', 'webview_intent'];
+const PER_PLATFORM = { android: { markers: [], required: ANDROID_REQUIRED }, web: { markers: WEB_FORBIDDEN, required: [] } };
+// The Android bundle (the APK) and the web bundle (the iPhone web app) must both be clean, plus each platform's own lists.
 for (const platform of ['android', 'web']) {
+  const markers = [...MARKERS, ...PER_PLATFORM[platform].markers];
+  const required = [...REQUIRED, ...PER_PLATFORM[platform].required];
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'dawat-release-'));
 
   const r = spawnSync('npx', ['expo', 'export', '--platform', platform, '--output-dir', out], {
@@ -54,19 +65,23 @@ for (const platform of ['android', 'web']) {
     files += 1;
     bytes += buf.length;
     const text = buf.toString('latin1');
-    for (const m of MARKERS) if (text.includes(m)) hits.push(`${m}  in  ${path.relative(out, f)}`);
-    for (const m of REQUIRED) if (text.includes(m)) found.add(m);
+    for (const m of markers) if (text.includes(m)) hits.push(`${m}  in  ${path.relative(out, f)}`);
+    const key = KEY_PATTERN.exec(text);
+    if (key) hits.push(`a whole Razorpay key (${key[0].slice(0, 9)}…)  in  ${path.relative(out, f)}`);
+    for (const m of required) if (text.includes(m)) found.add(m);
   }
   fs.rmSync(out, { recursive: true, force: true });
-  const missing = REQUIRED.filter((m) => !found.has(m));
-  console.log(`[${platform}] Scanned ${files} files, ${(bytes / 1e6).toFixed(1)} MB, for ${MARKERS.length} forbidden markers and ${REQUIRED.length} required ones.`);
+  const missing = required.filter((m) => !found.has(m));
+  console.log(`[${platform}] Scanned ${files} files, ${(bytes / 1e6).toFixed(1)} MB, for ${markers.length} forbidden markers, any whole Razorpay key, and ${required.length} required ones.`);
   if (hits.length) {
     console.error(`DEV LOGIN FOUND IN RELEASE BUNDLE (${platform}):\n` + hits.join('\n'));
     process.exit(1);
   }
   if (missing.length) {
-    console.error(`SOMETHING THE RELEASE MUST CONTAIN IS MISSING FROM THE ${platform} BUNDLE (the real email login or the test wallet; not found: ${missing.join(', ')})`);
+    console.error(`SOMETHING THE RELEASE MUST CONTAIN IS MISSING FROM THE ${platform} BUNDLE (the real email login, the test wallet or the Android Razorpay checkout; not found: ${missing.join(', ')})`);
     process.exit(1);
   }
-  console.log('OK: no dev-login code and no gateway key in the release bundle; the real email login and the test wallet are there.');
+  console.log(platform === 'android'
+    ? 'OK: no dev-login code and no gateway key; the real email login, the test wallet and the Razorpay test checkout are there.'
+    : 'OK: no dev-login code, no gateway key and no Razorpay checkout; the real email login and the test wallet are there.');
 }

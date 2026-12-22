@@ -179,11 +179,12 @@ GROUPS["cancel"] = ("__tests__/wallet-cancel.test.tsx __tests__/wallet-data.test
 CR = "../scripts/check-release.js"
 GROUPS["release"] = ("__tests__/wallet-release.test.ts", [
  ("a Razorpay live key is no longer forbidden", CR, "'rzp_live_', ", ""),
- ("a Razorpay test key is no longer forbidden", CR, "'rzp_test_', ", ""),
+ ("a whole Razorpay test key is no longer caught", CR, "const KEY_PATTERN = /rzp_(?:test|live)_[A-Za-z0-9]{8,}/;", "const KEY_PATTERN = /rzp_live_[A-Za-z0-9]{8,}/;"),
  ("key_secret is no longer forbidden", CR, "'key_secret', ", ""),
- ("RAZORPAY_KEY is no longer forbidden", CR, ", 'RAZORPAY_KEY'];", "];"),
- ("the wallet start route is no longer required", CR, "'/wallet/topup/start', ", ""),
- ("the wallet verify route is no longer required", CR, "'/wallet/topup/verify', ", ""),
+ ("RAZORPAY_KEY is no longer forbidden", CR, "'key_secret', 'RAZORPAY_KEY',", "'key_secret',"),
+ # Since v1 is wallet-only (2026-12-17) the top-up routes are FORBIDDEN in a release, no longer required (fixed 2026-12-22).
+ ("the simulated top-up route is no longer forbidden", CR, "'/payments/simulate', '/wallet/topup', ", "'/payments/simulate', "),
+ ("the simulated pay route is no longer forbidden", CR, "  '/payments/simulate', '/wallet/topup'", "  '/wallet/topup'"),
  ("the wallet payment route is no longer required", CR, "'/payments/wallet', ", ""),
  ("the test-money label is no longer required", CR, ", 'Test wallet. No real money.'];", "];"),
  ("the dev login marker is dropped", CR, "'dawat-dev-login-marker', ", ""),

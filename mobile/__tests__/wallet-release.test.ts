@@ -19,7 +19,30 @@ describe('the release scanner covers the wallet', () => {
   });
   test('no payment-gateway key or secret may be in a release bundle', () => {
     const forbidden = listOf('MARKERS');
-    for (const m of ['rzp_live_', 'rzp_test_', 'key_secret', 'RAZORPAY_KEY']) expect(forbidden).toContain(m);
+    for (const m of ['rzp_live_', 'key_secret', 'RAZORPAY_KEY']) expect(forbidden).toContain(m);
+    // A whole test or live key is caught by KEY_PATTERN, on every platform (the bare test prefix is allowed: the app checks it).
+    const key = /const KEY_PATTERN = \/(.*)\/;/.exec(scan);
+    expect(key).not.toBeNull();
+    const re = new RegExp(key![1]);
+    expect(re.test('rzp_' + 'test_AbCdEf123456')).toBe(true);
+    expect(re.test('rzp_' + 'live_AbCdEf123456')).toBe(true);
+    expect(re.test('new RegExp("^rzp_' + 'test_[A-Za-z0-9]{6,40}$")')).toBe(false);
+    expect(scan).toMatch(/const key = KEY_PATTERN\.exec\(text\);\n\s*if \(key\) hits\.push/);
+  });
+  test('feature 6: the Razorpay checkout must be in the Android bundle and must NOT be in the web bundle', () => {
+    const android = listOf('ANDROID_REQUIRED');
+    const web = listOf('WEB_FORBIDDEN');
+    for (const m of ['checkout.razorpay.com/v1/checkout.js', '/payments/razorpay/verify', '/wallet/razorpay/verify', 'Test payment, no real money', 'Razorpay test checkout'])
+      expect(android).toContain(m);
+    for (const m of ['checkout.razorpay.com', '/payments/razorpay', '/wallet/razorpay', 'Razorpay test checkout', 'Add money with Razorpay']) expect(web).toContain(m);
+    expect(scan).toMatch(/android: \{ markers: \[\], required: ANDROID_REQUIRED \}, web: \{ markers: WEB_FORBIDDEN, required: \[\] \}/);
+    expect(scan).toMatch(/const markers = \[\.\.\.MARKERS, \.\.\.PER_PLATFORM\[platform\]\.markers\];/);
+    expect(scan).toMatch(/const required = \[\.\.\.REQUIRED, \.\.\.PER_PLATFORM\[platform\]\.required\];/);
+    expect(scan).toMatch(/for \(const m of markers\) if/);
+    expect(scan).toMatch(/for \(const m of required\) if/);
+    // every Android-required string really exists in the source (a typo would fail every release)
+    const all = walk(path.join(root, 'src')).map((f) => fs.readFileSync(f, 'utf8') as string).join('\n');
+    for (const m of android) expect(all).toContain(m);
   });
   test('the wallet payment route and the test-money label must be in a release bundle', () => {
     const required = listOf('REQUIRED');

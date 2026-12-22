@@ -45,5 +45,8 @@ services:
         value: "2000"
       - key: LLM_MIDDLE_ENABLED
         value: "1"
-    # NEVER set on Render: TEST_DATABASE_URL, DAWAT_TEST_RUN, RAZORPAY_* (unused), any EXPO_PUBLIC_* (those belong to the app build).
+    # NEVER set on Render: TEST_DATABASE_URL, DAWAT_TEST_RUN, any EXPO_PUBLIC_* (those belong to the app build).
+    # Razorpay checkout (v1.1 feature 6, D-116) is OFF unless set in the dashboard: RAZORPAY_CHECKOUT=1 plus RAZORPAY_KEY_ID and
+    # RAZORPAY_KEY_SECRET (TEST keys only: the server refuses to start with a key id that does not start with rzp_test_).
+    # Keep PAYMENT_GATEWAY=simulated even then: the installed v1.0 apps still use the simulated start + the wallet.
     # The dev login has no variable here on purpose: it cannot be switched on in a deployed backend (D-059, five locks).

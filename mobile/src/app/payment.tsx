@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Tile } from '@/components/Tile';
 import { Loading } from '@/components/LoadState';
 import { Card, TotalTile, rupees } from '@/components/BillParts';
+import { RazorpayAddMoney, RazorpayCartPay } from '@/components/RazorpayPay';
 import { useCart } from '@/lib/cart';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
@@ -16,7 +17,8 @@ import type { Instrument, Method } from '@/lib/cardPayments';
 import { WALLET_LABEL, loadWallet, payFromWallet, type WalletView } from '@/lib/wallet';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
-// v1 ships wallet-only (W7, the Razorpay checkout, is not built). The card / UPI path, its fixed test values, the failed-payment
+// v1 shipped wallet-only. v1.1 feature 6 (D-116) adds the Razorpay TEST checkout in the Android app only, when the server offers
+// it (components/RazorpayPay.tsx; its .web.tsx twin renders nothing). The simulated card / UPI path, its fixed test values, the failed-payment
 // button and Add money live in modules that are required ONLY in a development build. Each condition is written inline on purpose:
 // Metro then removes the branch and the modules from a release bundle, and `npm run check:release` fails if any of it is found.
 /* eslint-disable @typescript-eslint/no-require-imports -- on purpose, see above */
@@ -25,7 +27,7 @@ const InstrumentPicker: typeof import('@/components/InstrumentPicker').Instrumen
 const AddMoneySheet: typeof import('@/components/AddMoneySheet').AddMoneySheet | null = __DEV__ ? require('@/components/AddMoneySheet').AddMoneySheet : null;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-type Stage = { s: 'loading' } | { s: 'blocked'; message: string } | { s: 'ready'; start: Start } | { s: 'paid'; orders: PaidOrder[]; total: number; via: 'card' | 'wallet'; balance: number | null };
+type Stage = { s: 'loading' } | { s: 'blocked'; message: string } | { s: 'ready'; start: Start } | { s: 'paid'; orders: PaidOrder[]; total: number; via: 'card' | 'wallet' | 'razorpay'; balance: number | null };
 /** The test wallet beside the card: loading, readable, or not reachable (the card path never depends on it). */
 type WalletState = { s: 'loading' } | { s: 'ok'; wallet: WalletView } | { s: 'unavailable' };
 
@@ -41,7 +43,7 @@ export default function PaymentScreen() {
   const [fresh, setFresh] = useState(false);
   const [method, setMethod] = useState<Method>('card');
   const [picked, setPicked] = useState<Instrument | null>(card ? card.INSTRUMENTS[0] : null);
-  const [busy, setBusy] = useState<'success' | 'failure' | 'wallet' | null>(null);
+  const [busy, setBusy] = useState<'success' | 'failure' | 'wallet' | 'razorpay' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [refund, setRefund] = useState(false);
   const [wallet, setWallet] = useState<WalletState>({ s: 'loading' });
@@ -176,7 +178,9 @@ export default function PaymentScreen() {
           subtitle={
             stage.via === 'wallet'
               ? `Your order is placed. Paid from the test wallet${stage.balance !== null ? `, which now has ${rupees(stage.balance)}` : ''}. Test money: no real money moved.`
-              : 'Your order is placed. This was a test payment and no real money moved.'
+              : stage.via === 'razorpay'
+                ? 'Your order is placed. Paid with Razorpay in test mode. Test payment, no real money moved.'
+                : 'Your order is placed. This was a test payment and no real money moved.'
           }
         >
           {stage.orders.map((o) => (
@@ -216,10 +220,31 @@ export default function PaymentScreen() {
               ) : (
                 <AppText color={colors.muted}>Take something out of your cart, or cancel an order to get its test money back, then try again.</AppText>
               )}
+              <RazorpayAddMoney wallet={wallet.wallet} initialAmount={suggested} onAdded={() => { setSuggested(null); setMessage(null); void readWallet(); }} />
             </>
           )}
         </Card>
       ) : null}
+      <RazorpayCartPay
+        offered={stage.start.razorpay}
+        cartId={stage.start.cart_id}
+        amountRupees={stage.start.amount_rupees}
+        disabled={busy !== null && busy !== 'razorpay'}
+        onBusy={(b) => {
+          inFlight.current = b; // the wallet and card buttons wait while Razorpay is open or being checked
+          setBusy(b ? 'razorpay' : null);
+        }}
+        onPaid={(orders, total) => {
+          haptic('success');
+          setStage({ s: 'paid', orders, total, via: 'razorpay', balance: null });
+          void refresh(); // the server emptied the cart
+        }}
+        onRefund={(m) => {
+          setMessage(m);
+          setRefund(true); // "Back to cart"
+          void readWallet();
+        }}
+      />
       {wallet.s === 'unavailable' ? (
         <AppText variant="caption" color={colors.muted}>
           {card ? 'The test wallet is not available right now. You can still pay by card or UPI.' : 'The test wallet is not available right now. Nothing was charged. Please try again in a moment.'}

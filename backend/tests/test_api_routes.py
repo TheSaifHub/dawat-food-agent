@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app import config
 from app.api import deps
 from app.auth import get_verifier
 from app.db import get_conn
@@ -23,7 +24,8 @@ client = TestClient(app)
 PUBLIC = {("get", "/health"), ("get", "/health/db"), ("get", "/areas"), ("get", "/restaurants"), ("get", "/dishes"),
           ("get", "/branches/{branch_id}/menu"), ("post", "/plans"),
           ("get", "/areas/{area_id}/home"), ("get", "/areas/{area_id}/restaurants"),
-          ("get", "/branches/{branch_id}")}
+          ("get", "/branches/{branch_id}"),
+          ("post", "/payments/razorpay/return")}   # Razorpay's callback page (feature 6, D-116): no sign-in, writes nothing, 404 when off
 DUMMY_BODIES = {"/cart/items": {"item_id": "x", "branch_id": "y"}, "/cart/delivery": {"area": "Madhapur"},
                 "/cart/confirm": {"cart_id": "x", "quote_id": "y"}, "/orders": {"cart_id": "x"},
                 "/me/preferences/{key}": {"value": "veg"}, "/cart/plan": {"request": {}, "plan_id": "x"},
@@ -34,7 +36,10 @@ DUMMY_BODIES = {"/cart/items": {"item_id": "x", "branch_id": "y"}, "/cart/delive
                 "/payments/wallet": {"cart_id": "x", "quote_id": "y"},
                 "/wallet/topup/start": {"amount": 500},
                 "/wallet/topup/simulate": {"razorpay_order_id": "order_x", "outcome": "success", "method": "upi", "upi_id": "success@razorpay"},
-                "/wallet/topup/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64}}
+                "/wallet/topup/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64},
+                "/payments/razorpay/start": {"cart_id": "x"}, "/wallet/razorpay/start": {"amount": 500},
+                "/payments/razorpay/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64},
+                "/wallet/razorpay/verify": {"razorpay_order_id": "order_x", "razorpay_payment_id": "pay_x", "razorpay_signature": "a" * 64}}
 
 
 def operations():
@@ -69,16 +74,18 @@ def call(method, path, token=None, headers=None, **kw):
 def test_the_public_routes_are_exactly_the_browsing_ones():
     ops = set(operations())
     assert PUBLIC <= ops
-    assert len(ops - PUBLIC) == 26                    # the private routes: /demo/start is gone (D-064), /me/name and /me/delete (D-099), GET /wallet + 3 top-up routes (W3) and POST /orders/{order_id}/cancel (W5) are new
+    assert len(ops - PUBLIC) == 30                    # the private routes: /demo/start is gone (D-064), /me/name and /me/delete (D-099), GET /wallet + 3 top-up routes (W3), POST /orders/{order_id}/cancel (W5) and the 4 Razorpay checkout routes (v1.1 feature 6, D-116) are new
     assert {p for _, p in ops - PUBLIC} == {"/me", "/cart", "/cart/items", "/cart/items/{item_id}", "/cart/delivery",
                                            "/cart/confirm", "/cart/plan", "/orders", "/orders/{order_id}",
                                            "/me/preferences", "/me/preferences/{key}", "/chat",
                                            "/me/addresses", "/me/name", "/me/delete", "/payments/start", "/payments/verify", "/payments/simulate", "/payments/wallet",
-                                           "/orders/{order_id}/cancel", "/wallet", "/wallet/topup/start", "/wallet/topup/simulate", "/wallet/topup/verify"}
+                                           "/orders/{order_id}/cancel", "/wallet", "/wallet/topup/start", "/wallet/topup/simulate", "/wallet/topup/verify",
+                                           "/payments/razorpay/start", "/payments/razorpay/verify", "/wallet/razorpay/start", "/wallet/razorpay/verify"}
 
 
 @pytest.mark.parametrize("method, path", sorted(set(operations()) - PUBLIC))
-def test_every_private_route_needs_a_token_and_opens_no_connection(verifier, method, path):
+def test_every_private_route_needs_a_token_and_opens_no_connection(verifier, method, path, monkeypatch):
+    monkeypatch.setattr(config, "RAZORPAY_CHECKOUT", True)   # feature 6: with the switch off those routes are 404 for everyone (tested elsewhere)
     use(verifier)
     r = call(method, concrete(path), json=DUMMY_BODIES.get(path))
     assert r.status_code == 401, (method, path, r.text)
@@ -86,7 +93,8 @@ def test_every_private_route_needs_a_token_and_opens_no_connection(verifier, met
 
 
 @pytest.mark.parametrize("method, path", sorted(set(operations()) - PUBLIC))
-def test_a_forged_token_is_refused_everywhere(verifier, make_token, attacker_key, method, path):
+def test_a_forged_token_is_refused_everywhere(verifier, make_token, attacker_key, method, path, monkeypatch):
+    monkeypatch.setattr(config, "RAZORPAY_CHECKOUT", True)   # feature 6 routes exist only with the switch on
     use(verifier)
     r = call(method, concrete(path), make_token(key=attacker_key), json=DUMMY_BODIES.get(path))
     assert r.status_code == 401

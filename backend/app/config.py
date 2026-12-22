@@ -88,6 +88,23 @@ CHAT_USER_DAILY_CAP = int(blank_to_none(os.getenv("CHAT_USER_DAILY_CAP")) or DEF
 # browsing, the cart and the chat still work). A live key (rzp_live_…) is refused by app/payments/razorpay.py.
 RAZORPAY_KEY_ID = blank_to_none(os.getenv("RAZORPAY_KEY_ID"))
 RAZORPAY_KEY_SECRET = blank_to_none(os.getenv("RAZORPAY_KEY_SECRET"))
+TEST_KEY_PREFIX = "rzp_test_"
+
+
+def refuse_live_keys(key_id: str | None) -> None:
+    """The server refuses to START with a Razorpay key id that is not a TEST key (v1.1 feature 6, Saif 2026-12-22). The key is
+    never put in the message. (app/payments/razorpay.key_id() refuses it again at every use.)"""
+    if key_id is not None and not key_id.startswith(TEST_KEY_PREFIX):
+        raise RuntimeError("Refusing to start: RAZORPAY_KEY_ID is not a Razorpay TEST key (it must start with rzp_test_). "
+                           "Live keys are never used in this project.")
+
+
+refuse_live_keys(RAZORPAY_KEY_ID)
+
+# v1.1 feature 6 (D-116): Razorpay checkout in TEST MODE for the Android app ("Pay with Razorpay", Add money through Razorpay).
+# OFF unless RAZORPAY_CHECKOUT=1: its routes answer 404 and the app never offers it. It is independent of PAYMENT_GATEWAY, which
+# stays "simulated" on Render for the routes the v1.0 apps use.
+RAZORPAY_CHECKOUT = (blank_to_none(os.getenv("RAZORPAY_CHECKOUT")) or "0") == "1"
 
 # Where this server runs. "production" (set on Render) switches off the simulated-gateway test routes (/payments/simulate and
 # /wallet/topup/*): they answer 404, as if they did not exist. Anything else (unset, "development", "test") leaves them on.

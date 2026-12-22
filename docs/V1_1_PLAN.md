@@ -13,7 +13,7 @@ Written 2026-12-18; updated the same day with Saif's answers to section 6 (marke
 
 ## 0b. Deploy rule for ALL of v1.1 (Saif, 2026-12-18)
 
-**Render auto-deploys the backend on every push to main.** So every backend change must stay backward compatible with the v1.0.0 APK and the current web app:
+**Render does NOT auto-deploy** (`autoDeploy: false` in `render.yaml`): Saif deploys the backend by hand (corrected 2026-12-22; this line used to say it auto-deploys on every push). The rule still holds, because a hand deploy goes to the same installed apps: every backend change must stay backward compatible with the v1.0.0 APK and the current web app:
 - Old clients keep working. New request fields are optional; new reply fields are optional and absent unless there is something to say (for example the numbered list's `choices` is only present when there is a list).
 - New behaviour ships **dark**: a feature that needs a new prompt version or an eval pass is behind an environment switch that defaults to OFF (feature 1: `NUMBERED_PICKS=1`). Saif turns it on in the Render dashboard after the live evals pass.
 - A test pins the v1.0 request and reply shapes (`backend/tests/test_picks_api.py`, and the same pattern for each later feature). A new migration must be additive (new nullable columns, new tables); nothing an old client reads is renamed or dropped.
@@ -22,7 +22,7 @@ Written 2026-12-18; updated the same day with Saif's answers to section 6 (marke
 
 | Channel | What it carries | Command (Saif runs) |
 |---|---|---|
-| Render | Backend code, prompts | push, Render redeploys (git is Saif's) |
+| Render | Backend code, prompts | push (git is Saif's), then Saif deploys by hand in the Render dashboard (auto-deploy is off) |
 | EAS Update, channel `production`, runtime 1.0.0 | JavaScript and assets only, for the installed v1.0.0 APK | `npx eas-cli update --channel production` |
 | EAS Hosting | The iPhone web app | env:pull, `expo export`, `eas deploy --prod` (see D-113) |
 | New APK (v1.1.0) | Anything native: a new native module, a new permission | `eas build`, bump `versionCode`, `runtimeVersion` follows the app version |
@@ -167,6 +167,12 @@ Follows `docs/W7_RAZORPAY_PLAN.md` (written 2026-12-10, still unbuilt): Razorpay
 
 **Ships:** backend (Render) + JS by EAS Update (WebView already in the APK). No new APK. **Gemini impact: none.**
 
+**As built (2026-12-22, D-116), what changed from the lines above:**
+- Render keeps `PAYMENT_GATEWAY=simulated` (the v1.0 apps use it). Turning Razorpay on is `RAZORPAY_CHECKOUT=1` plus the two test keys. The new routes `/payments/razorpay/*` and `/wallet/razorpay/*` always use Razorpay; with the switch off they are 404.
+- The `ENV=production` 404 on the simulated routes is unchanged. The release scan is now per platform: Android must contain the checkout, web must not. A whole key in any bundle fails the scan.
+- The checkout uses `redirect: true` + `callback_url` (Razorpay: the handler is not supported in WebViews). The new `POST /payments/razorpay/return` page hands the three values to the app.
+- No refunds through Razorpay. A paid cart that changed is refunded to the test wallet, as before.
+
 ### 3.7 Voice ordering — size M, ships last, needs a new APK (v1.1.0)
 
 **What it does:** the user taps a mic, speaks, the text appears in the message box **for review**, and the user sends it. It then goes through the same agent. **A voice transcript is never auto-sent, and it cannot be the confirming "yes" by itself**: the order card's own Yes button is the confirmation path. (A mis-heard "yes" must not place an order.)
@@ -214,8 +220,10 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 
 ## 6b. Build status
 
-- **Feature 1, numbered picks: built, not shipped.** Code, tests, planted bugs and 16 live eval cases (`evals/picks_cases.json`, not run) exist. It is OFF by default (`NUMBERED_PICKS`), needs prompt v9 and a live eval pass before Saif switches it on. See D-114 addendum.
-- Features 2 to 7: not started.
+- **Feature 1, numbered picks: shipped** (Saif: EAS Update 8e393b93, Render, web). It is OFF by default (`NUMBERED_PICKS`) until prompt v9 and a live eval pass. See D-114 addendum.
+- **Feature 2A, photo zoom: built, Android phone check passed** (D-115). Ship commands given to Saif.
+- **Feature 6, Razorpay test checkout: built, not shipped** (D-116). OFF by default (`RAZORPAY_CHECKOUT`). Waiting for Saif's phone check.
+- Features 2B (ratings), 3, 4, 5, 7: not started.
 
 ## 7. Not part of this plan, still open
 

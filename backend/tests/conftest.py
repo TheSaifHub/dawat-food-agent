@@ -109,6 +109,17 @@ def _razorpay_gateway_by_default(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _razorpay_record_agrees_by_default(monkeypatch):
+    """Feature 6 (D-116) added a second check after the signature: the payment is fetched from Razorpay. The payment tests
+    written before it test the signature path and never reach the network, so for them Razorpay's record "agrees". The
+    fetch itself, and every way it can disagree, is tested in test_razorpay_checkout.py, which puts the REAL
+    confirm_payment back and gives it a fake Razorpay (no network, ever)."""
+    from app.payments import razorpay
+    monkeypatch.setattr(razorpay, "confirm_payment", lambda order_id, payment_id, expected_paise, **_: "ok")
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _clear_overrides():
     from app.main import app
     yield
