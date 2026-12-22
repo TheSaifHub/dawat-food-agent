@@ -1,7 +1,9 @@
-import { Image, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { colors } from '@/theme/tokens';
+import { PhotoViewer } from './PhotoViewer';
+import { MIN_TARGET, colors } from '@/theme/tokens';
 import type { FoodVisual } from '@/lib/photos';
 
 type Glyph = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -34,6 +36,31 @@ export function FoodImage({ visual, size = 56, alt }: { visual: FoodVisual; size
     >
       <MaterialCommunityIcons name={visual.icon.glyph as Glyph} size={Math.round(size * 0.5)} color={colors.ink} />
     </View>
+  );
+}
+
+/**
+ * A dish photo that opens full screen when tapped (v1.1 feature 2A). Only for dish photos on the menu and on chat cards
+ * (Saif, 2026-12-22); restaurant cards keep the plain FoodImage, because tapping the card opens the restaurant. A category
+ * icon (no photo) is not tappable: there is nothing to enlarge.
+ */
+export function ZoomableFoodImage({ visual, size = 56, alt }: { visual: FoodVisual; size?: number; alt: string }) {
+  const [open, setOpen] = useState(false);
+  if (visual.kind !== 'photo') return <FoodImage visual={visual} size={size} alt={alt} />;
+  return (
+    <>
+      <Pressable
+        testID="food-photo-open"
+        accessibilityRole="imagebutton"
+        accessibilityLabel={`Illustrative photo: ${alt}`}
+        accessibilityHint="Opens the photo full screen"
+        onPress={() => setOpen(true)}
+        style={{ minWidth: Math.max(size, MIN_TARGET), minHeight: Math.max(size, MIN_TARGET), alignItems: 'center', justifyContent: 'center' }}
+      >
+        <FoodImage visual={visual} size={size} alt={alt} />
+      </Pressable>
+      {open ? <PhotoViewer visible photoId={visual.photoId} source={visual.source} title={alt} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

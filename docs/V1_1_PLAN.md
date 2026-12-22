@@ -95,6 +95,8 @@ Sizes: S under 1 day, M 1 to 3 days, L more than 3 days of work (rough, includes
 **Risks:** a handful of testers means counts of 1 or 2; fake-looking if shown as stars. Mitigation: always show the count next to the average. Gaming by one person with many accounts: acceptable for a showcase, noted.
 **Ships:** the migration needs Saif's Supabase approval (backup, plan, apply). Zoom + rating UI by EAS Update; backend on Render. No new APK. **Gemini impact: none.**
 
+**Status (2026-12-22):** part A (photo zoom) is built and passed Saif's Android phone check; zoom is off on the web version until a real iPhone test (D-115 and its addendum). It ships by EAS Update + web redeploy, with no backend change. Part B (ratings, migration 0020) is not started and waits for Saif's approval.
+
 ### 3.3 New languages: Tamil, Kannada, Malayalam, Odia — size L
 
 **Scope:** chat replies in each language and script (and Latin transliteration, as for Telugu today), plus key UI text (tabs, buttons, cart, payment, login, welcome and showcase note, errors).

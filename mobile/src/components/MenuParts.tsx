@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { FoodImage } from './FoodImage';
+import { ZoomableFoodImage } from './FoodImage';
 import { foodVisual } from '@/lib/photos';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
@@ -115,7 +115,7 @@ export function MenuItemRow({ item, qty, busy, onAdd, onMinus }: { item: MenuIte
   const visual = foodVisual({ itemId: item.item_id, name: item.name, isVeg: item.is_veg, category: item.category });
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radii.md, padding: 12 }}>
-      <FoodImage visual={visual} size={64} alt={item.name} />
+      <ZoomableFoodImage visual={visual} size={64} alt={item.name} />
       <View style={{ flex: 1, gap: 3 }}>
         <AppText weight={700}>{item.name}</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>

@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { VegMark } from './MenuParts';
-import { FoodImage, IllustrativeNote } from './FoodImage';
+import { IllustrativeNote, ZoomableFoodImage } from './FoodImage';
 import { foodVisual } from '@/lib/photos';
 import { BillRow, rupees } from './BillParts';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
@@ -149,7 +149,7 @@ function Lines({ lines, showRestaurant = true }: { lines: CardLine[]; showRestau
     <View style={{ gap: 6 }}>
       {lines.map((l, i) => (
         <View key={`${l.name}-${i}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <FoodImage visual={visuals[i]} size={40} alt={l.name} />
+          <ZoomableFoodImage visual={visuals[i]} size={40} alt={l.name} />
           {l.is_veg !== null ? <VegMark isVeg={l.is_veg} withLabel={false} /> : null}
           <AppText style={{ flex: 1 }}>
             {l.qty} × {l.name}
@@ -288,7 +288,7 @@ export function PlanOptions({ plans, active, onPick }: { plans: PlanOption[]; ac
               </AppText>
               {r.items.map((i, k) => (
                 <View key={`${i.name}-${k}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                  <FoodImage visual={foodVisual({ name: i.name, isVeg: i.is_veg })} size={40} alt={i.name} />
+                  <ZoomableFoodImage visual={foodVisual({ name: i.name, isVeg: i.is_veg })} size={40} alt={i.name} />
                   <VegMark isVeg={i.is_veg} withLabel={false} />
                   <AppText style={{ flex: 1 }}>
                     {i.qty} × {i.name}

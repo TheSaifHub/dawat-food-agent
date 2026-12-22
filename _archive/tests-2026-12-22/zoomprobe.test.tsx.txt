@@ -1,0 +1,50 @@
+// TEMPORARY probe: can ZoomablePhoto render under Jest with gesture-handler's own Jest setup, and can a v3 hook gesture be
+// driven? Deleted (moved to _archive) once photoviewer.test.tsx exists.
+import { render, screen, act, fireEvent } from '@testing-library/react-native';
+
+require('react-native-gesture-handler/jestSetup');
+
+const store: { styleFn: null | (() => any); timings: unknown[] } = { styleFn: null, timings: [] };
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated', () => {
+  const React = require('react');
+  const actual = require('react-native-reanimated/mock');
+  return {
+    ...actual,
+    __esModule: true,
+    default: actual.default,
+    useSharedValue: (init: unknown) => React.useRef({ value: init }).current,
+    useAnimatedStyle: (fn: () => unknown) => {
+      store.styleFn = fn as () => any;
+      return fn();
+    },
+    withTiming: (to: unknown, cfg: unknown) => {
+      store.timings.push(cfg);
+      return to;
+    },
+  };
+});
+
+import { createGestureController } from 'react-native-gesture-handler/jest-utils';
+import { ZoomablePhoto } from '@/components/ZoomablePhoto';
+
+test('probe', async () => {
+  const onTap = jest.fn();
+  await render(<ZoomablePhoto source={1} label="Idli" reduceMotion={false} onSingleTap={onTap} />);
+  fireEvent(screen.getByTestId('zoom-area'), 'layout', { nativeEvent: { layout: { width: 390, height: 600 } } });
+  const pinch = createGestureController('photo-pinch');
+  await act(async () => {
+    pinch.begin({ focalX: 195, focalY: 300, scaleChange: 1, scale: 1 });
+    pinch.activate({ focalX: 195, focalY: 300, scaleChange: 1, scale: 1 });
+    pinch.update({ focalX: 195, focalY: 300, scaleChange: 2, scale: 2 });
+    pinch.end({ focalX: 195, focalY: 300, scaleChange: 1, scale: 2 });
+  });
+  console.log('style after pinch', JSON.stringify(store.styleFn?.()));
+  const tap = createGestureController('photo-tap');
+  await act(async () => {
+    tap.begin({ x: 10, y: 10 });
+    tap.activate({ x: 10, y: 10 });
+    tap.end({ x: 10, y: 10 });
+  });
+  console.log('tap calls', onTap.mock.calls.length);
+});

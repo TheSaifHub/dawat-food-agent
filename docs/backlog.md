@@ -187,3 +187,10 @@ The app moved from Expo SDK 57 to **SDK 58** (expo 58.0.26, react-native 0.88.1,
 - **Proposed fix (needs approval):** make the corrector count words the same way it finds them (use the regex on the name too, and skip names whose regex-word count is 0), add a test with this exact reply, and an eval check that a corrected reply keeps every bracket balanced and drops no word it did not need to. Then re-check the 5 smoke replies.
 
 - **DIET_YES vocabulary review (from D-103):** "Yes, it's for my boyfriend/girlfriend/husband" is read as unclear by the rules. Decide whether to widen the words, and check with a rule-breaker run.
+
+## v1.2 ideas (Saif, 2026-12-22; NOT now)
+- **Several photos per dish, swipe between them in the photo viewer** (builds on v1.1 feature 2A, D-115).
+  - **Licensing, same rule as today:** every photo must be freely licensed and carry its own credit and licence link, exactly like the current 84 (`src/data/photoData.ts`, the Photo credits list in Profile > About Dawat). No photo without a recorded source, author and licence.
+  - **The viewer:** the label "Illustrative photo, not this restaurant's own food" and the credit shown must follow the photo on screen; zoom resets on swipe; a swipe must not fight the pan of a zoomed photo; screen readers need a way to change photo without swiping.
+  - **Check the size cost on EAS Update first:** every bundled photo is downloaded by every installed app in the update. Today 84 WebP photos, 640 px on the long side. Measure the added megabytes and the update download time before deciding how many photos per dish, and whether extra photos should be bundled or loaded on demand.
+  - **Sizes:** each new photo needs its size in `src/data/photoSizes.ts` (rerun `node mobile/scripts/make-photo-sizes.js`); the test re-reads every WebP header.

@@ -21,7 +21,8 @@ async function openLink(url: string) {
   }
 }
 
-function Link({ text, url, hint, muted = false }: { text: string; url: string; hint: string; muted?: boolean }) {
+/** A credit or licence link. Opens only https links on the allowed sites (also used by the photo viewer). */
+export function CreditLink({ text, url, hint, muted = false }: { text: string; url: string; hint: string; muted?: boolean }) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -73,8 +74,8 @@ export function PhotoCredits() {
         <View style={{ gap: 8 }}>
           {list.map(([id, p]) => (
             <View key={id} style={{ backgroundColor: colors.card, borderRadius: radii.sm, paddingHorizontal: 12, paddingVertical: 4 }}>
-              <Link text={p.credit} url={p.pageUrl} hint={`Opens the photo page on ${p.source}`} />
-              <Link text={`Licence: ${p.licence}`} url={p.licenceUrl} hint="Opens the licence" muted />
+              <CreditLink text={p.credit} url={p.pageUrl} hint={`Opens the photo page on ${p.source}`} />
+              <CreditLink text={`Licence: ${p.licence}`} url={p.licenceUrl} hint="Opens the licence" muted />
             </View>
           ))}
           <AppText variant="caption" weight={600}>
@@ -82,7 +83,7 @@ export function PhotoCredits() {
           </AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
             {LICENCES.map((l) => (
-              <Link key={l.url} text={l.text} url={l.url} hint="Opens the licence" />
+              <CreditLink key={l.url} text={l.text} url={l.url} hint="Opens the licence" />
             ))}
           </View>
         </View>
