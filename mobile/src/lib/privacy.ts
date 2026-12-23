@@ -8,7 +8,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'What Dawat stores about you',
     lines: [
       'Your name, and the email address or phone number you sign in with.',
-      'Your cart, your orders and their (simulated) payment records.',
+      'Your cart, your orders, their (simulated) payment records, and the stars you give dishes. Others see only a dish\'s average and count.',
       'Your test wallet: its balance and its history of test top-ups, payments and refunds.',
       'Your chats with Dawat AI, and how many messages you have sent today.',
       'Preferences and addresses you save.',
@@ -35,7 +35,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: 'Deleting your data',
     lines: [
       'Go to Profile, then Delete my account. You type DELETE to confirm.',
-      'This permanently removes your profile, cart, orders, payment records, test wallet, chats, preferences, addresses and your sign-in. It cannot be undone.',
+      'This permanently removes your profile, cart, orders, dish ratings, payment records, test wallet, chats, preferences, addresses and your sign-in. Your stars leave the averages too. It cannot be undone.',
     ],
   },
 ];

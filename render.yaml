@@ -49,4 +49,5 @@ services:
     # Razorpay checkout (v1.1 feature 6, D-116) is OFF unless set in the dashboard: RAZORPAY_CHECKOUT=1 plus RAZORPAY_KEY_ID and
     # RAZORPAY_KEY_SECRET (TEST keys only: the server refuses to start with a key id that does not start with rzp_test_).
     # Keep PAYMENT_GATEWAY=simulated even then: the installed v1.0 apps still use the simulated start + the wallet.
+    # Dish ratings (v1.1 feature 2B, D-117) are OFF unless DISH_RATINGS=1 is set in the dashboard. Apply migration 0020 first.
     # The dev login has no variable here on purpose: it cannot be switched on in a deployed backend (D-059, five locks).

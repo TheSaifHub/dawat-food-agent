@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Pressable, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Wordmark } from '@/components/Wordmark';
@@ -14,6 +14,8 @@ import { useCart } from '@/lib/cart';
 import { FadeIn } from '@/components/FadeIn';
 import { ErrorBox, Loading } from '@/components/LoadState';
 import { OsmCredit } from '@/components/OsmCredit';
+import { SearchBar, SearchResults } from '@/components/SearchParts';
+import { useSearch } from '@/lib/search';
 import { greeting } from '@/lib/greeting';
 import { useSession } from '@/lib/session';
 import { useArea } from '@/lib/area';
@@ -38,6 +40,25 @@ export default function Home() {
     wasSignedIn.current = now;
   }, [state.status]);
   const { refresh: refreshCart } = useCart();
+  // Search (feature 8): while something is typed, the results take the place of the rest of Home, right under the bar, so the
+  // keyboard has nothing to hide. Android's back button clears the search first instead of leaving the app.
+  const [text, setText] = useState('');
+  const searching = text.trim() !== '';
+  const { retry, ...found } = useSearch(text, area?.area_id ?? null, pull);
+  useFocusEffect(
+    useCallback(() => {
+      if (!searching) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setText('');
+        return true;
+      });
+      return () => sub.remove();
+    }, [searching]),
+  );
+  const openMenu = (branchId: string) => {
+    Keyboard.dismiss();
+    router.push({ pathname: '/restaurant/[branchId]', params: { branchId } });
+  };
   const open = (params: Record<string, string> = {}) => router.push({ pathname: '/restaurants', params });
 
   return (
@@ -46,13 +67,15 @@ export default function Home() {
         setPull((p) => p + 1);
         return refreshCart();
       }}
-      footer={<CartBar />}
+      footer={searching ? null : <CartBar />}
       scrollTopSignal={toTop}
     >
-      <Wordmark />
-      <AppText variant="display" weight={800} accessibilityRole="header">
-        {greeting(state)}
-      </AppText>
+      {searching ? null : <Wordmark />}
+      {searching ? null : (
+        <AppText variant="display" weight={800} accessibilityRole="header">
+          {greeting(state)}
+        </AppText>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={area ? `Delivery area ${area.name}. Change` : 'Pick your delivery area'}
@@ -73,15 +96,20 @@ export default function Home() {
         <Ionicons name="chevron-down" size={16} color={colors.navy} />
       </Pressable>
 
-      <Tile
-        fill="sky"
-        title="Ask Dawat AI"
-        subtitle="e.g. biryani for 2, less spicy"
-        onPress={() => router.navigate('/chat')}
-        accessibilityLabel="Ask Dawat AI. Open the chat"
-      />
+      <SearchBar value={text} onChange={setText} onSubmit={() => Keyboard.dismiss()} />
+      {searching ? <SearchResults text={text} state={found} retry={retry} onOpen={openMenu} /> : null}
 
-      {!ready ? null : area ? <Browse areaId={area.area_id} open={open} pull={pull} /> : (
+      {searching ? null : (
+        <Tile
+          fill="sky"
+          title="Ask Dawat AI"
+          subtitle="e.g. biryani for 2, less spicy"
+          onPress={() => router.navigate('/chat')}
+          accessibilityLabel="Ask Dawat AI. Open the chat"
+        />
+      )}
+
+      {!ready || searching ? null : area ? <Browse areaId={area.area_id} open={open} pull={pull} /> : (
         <Tile fill="butter" title="Where should we deliver?" subtitle="Pick your area to see restaurants near you.">
           <Button label="Pick area" onPress={() => setPicking(true)} style={{ marginTop: 8 }} />
         </Tile>

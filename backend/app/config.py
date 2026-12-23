@@ -106,6 +106,10 @@ refuse_live_keys(RAZORPAY_KEY_ID)
 # stays "simulated" on Render for the routes the v1.0 apps use.
 RAZORPAY_CHECKOUT = (blank_to_none(os.getenv("RAZORPAY_CHECKOUT")) or "0") == "1"
 
+# v1.1 feature 2B (D-117): real dish ratings. OFF unless DISH_RATINGS=1: the rating routes answer 404 and the menu and the order look
+# exactly like v1.0. Even when on, nothing shows until migration 0020 is applied (app/tools/ratings.py).
+DISH_RATINGS = (blank_to_none(os.getenv("DISH_RATINGS")) or "0") == "1"
+
 # Where this server runs. "production" (set on Render) switches off the simulated-gateway test routes (/payments/simulate and
 # /wallet/topup/*): they answer 404, as if they did not exist. Anything else (unset, "development", "test") leaves them on.
 ENV = (blank_to_none(os.getenv("ENV")) or "development").lower()

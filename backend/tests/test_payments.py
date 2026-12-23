@@ -511,7 +511,7 @@ def test_a_real_confirmed_cart_with_an_extra_field_is_refused_before_anything_ha
     assert api("priya", "post", "/payments/start", json={"cart_id": shown["cart_id"]}).status_code == 200
 
 
-def test_payment_routes_need_a_token():
+def test_payment_routes_need_a_token(sign_in_configured):
     for path in ("/payments/start", "/payments/verify"):
         assert client.post(path, json={}).status_code == 401
 

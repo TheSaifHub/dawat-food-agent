@@ -186,7 +186,7 @@ GROUPS["release"] = ("__tests__/wallet-release.test.ts", [
  ("the simulated top-up route is no longer forbidden", CR, "'/payments/simulate', '/wallet/topup', ", "'/payments/simulate', "),
  ("the simulated pay route is no longer forbidden", CR, "  '/payments/simulate', '/wallet/topup'", "  '/wallet/topup'"),
  ("the wallet payment route is no longer required", CR, "'/payments/wallet', ", ""),
- ("the test-money label is no longer required", CR, ", 'Test wallet. No real money.'];", "];"),
+ ("the test-money label is no longer required", CR, ", 'Test wallet. No real money.',", ","),
  ("the dev login marker is dropped", CR, "'dawat-dev-login-marker', ", ""),
  ("the real email login is no longer required", CR, "'Continue with email',\n", "\n"),
  ("required list typo (marker that cannot exist)", CR, "'/payments/wallet', 'Test wallet. No real money.'", "'/payments/wallett', 'Test wallet. No real money.'"),

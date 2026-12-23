@@ -4,7 +4,7 @@ Prepared 2026-12-17, updated 2026-12-18 to match what was actually done. v1.0.0 
 Rules that still hold: no real money, no real secrets in the repo, never paste a key into chat (type it into the dashboard).
 
 **What v1 is:** wallet-only. Every new account gets a ₹2,000 "Welcome credit" in the test wallet (wallet maximum stays ₹10,000). No card/UPI, no Add money.
-Razorpay (W7) arrives later by EAS Update.
+**Since 2026-12-23 (v1.1):** photo zoom and Razorpay **test** checkout are live, by EAS Update on the same APK (D-115, D-116). Razorpay is Android only; the web app stays wallet-only.
 
 **Know these limits before you invite people (honest, not fixed):**
 - A cart over ₹2,000 cannot be paid by a new user (no top-up in v1). Cancelling an order refunds its test money.
@@ -58,7 +58,10 @@ Future migrations follow the same routine: backup, plan without `--apply`, Saif 
    - Secrets: `DATABASE_URL` (Supabase **Session pooler**, port 5432, because Render free has no IPv6 and the direct connection is IPv6-only), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `PAYMENT_SIM_SECRET` (any long random string).
    - Settings (already in the file, values visible): `PYTHON_VERSION=3.11.9`, `ENV=production`, `PAYMENT_GATEWAY=simulated`, `CHAT_DAILY_CAP=100`, `CHAT_USER_DAILY_CAP=12`, `LLM_MIDDLE_ENABLED=1`, `WELCOME_CREDIT_RUPEES=2000`.
    - `ALLOWED_ORIGINS`: a real origin or blank, never `*`.
-   - Never set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, `RAZORPAY_*`, `EXPO_PUBLIC_*`.
+   - Razorpay test checkout (live since 2026-12-23): `RAZORPAY_CHECKOUT=1`, `RAZORPAY_KEY_ID` (must start with `rzp_test_`, or the server refuses to start) and `RAZORPAY_KEY_SECRET`. `PAYMENT_GATEWAY` stays `simulated` (the v1.0 apps use it); `ENV` and `PAYMENT_SIM_SECRET` do not change. There is no callback URL variable: the app builds it from `EXPO_PUBLIC_API_URL`. To turn it off, set `RAZORPAY_CHECKOUT=0`. **Test keys only, never live ones.**
+   - Restaurant search (not shipped yet): no setting and no migration. Deploy Render first, then the EAS Update and web; an app that reaches an older server only says search isn't available.
+   - Dish ratings (not shipped yet): `DISH_RATINGS=1`, only after migration 0020 is on Supabase.
+   - Never set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, `EXPO_PUBLIC_*`.
    **Done:** the service is https://dawat-backend-7m3j.onrender.com. `ALLOWED_ORIGINS` must list the web app origin `https://dawat.expo.app` (plus `http://localhost:3000`); the native APK sends no Origin, so it is unaffected.
 3. Deploy. Open `https://<your-service>.onrender.com/health`: it must answer `{"status":"ok",...}`. The first call after sleep takes up to a minute.
 4. Check `https://<your-service>.onrender.com/health/db`: it must answer `{"status":"ok"}` (it runs `select 1`; needs no sign-in; more than 10 calls a minute get 429).
@@ -75,7 +78,7 @@ Future migrations follow the same routine: backup, plan without `--apply`, Saif 
 4. Decide the map Referer URL (see limits above) and tell Claude to put it in `osm.ts` first.
 5. Build: `npx eas-cli build --platform android --profile apk` (first time EAS makes and keeps the signing key: **never lose it**; every update must be signed with it). Package name `com.saifibrahim.dawatai` is permanent.
 6. Download the APK, rename it `dawatAi-1.0.0.apk`, note its SHA-256 (`certutil -hashfile dawatAi-1.0.0.apk SHA256`).
-7. Later JavaScript-only fixes (and Razorpay): `npx eas-cli update --channel production --message "..."` works only for builds with the same `runtimeVersion` (1.0.0). Anything native, or a version bump, needs a new APK with `versionCode` raised by hand in `app.json`.
+7. Later JavaScript-only changes (zoom and Razorpay shipped this way on 2026-12-23): `npx eas-cli update --channel production --message "..."` works only for builds with the same `runtimeVersion` (1.0.0). Anything native, or a version bump, needs a new APK with `versionCode` raised by hand in `app.json`.
 
 ## 4. GitHub (you)
 1. Public repo, README first lines = what Dawat is, what is real and simulated, no delivery, no money.

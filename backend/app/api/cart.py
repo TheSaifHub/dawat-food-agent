@@ -18,6 +18,7 @@ from app.tools.history import MAX_LIMIT as HISTORY_MAX, DEFAULT_LIMIT as HISTORY
 from app.tools.cancel import cancel_order
 from app.tools.history import get_user_history
 from app.tools.orders import confirm_cart, payment_required, track_order
+from app.tools.ratings import add_to_order
 
 router = APIRouter(tags=["cart and orders"])
 Id = Annotated[str, Field(min_length=1, max_length=120)]
@@ -90,7 +91,7 @@ def history(user: CurrentUser, conn: Conn, limit: Annotated[int, Query(ge=1, le=
 
 @router.get("/orders/{order_id}")
 def track(user: CurrentUser, conn: Conn, order_id: Annotated[str, Path(max_length=40)]):
-    return respond(track_order(conn, user.user_id, order_id))
+    return respond(add_to_order(conn, user.user_id, track_order(conn, user.user_id, order_id)))
 
 
 @router.post("/orders/{order_id}/cancel")

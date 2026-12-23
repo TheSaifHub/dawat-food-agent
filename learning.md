@@ -1075,3 +1075,22 @@ Read-only post-move check, venv rebuild with approval, baseline, Step 0 probe, p
   - 3 mobile planted bugs were missed. One showed a real flaw: `api.ts` passes the server's own message through, so unknown statuses now get the app's words.
   - A hook blocked a process listing because the pattern contained "expo start"; rephrased.
   - A final run was killed for low memory; reran step by step.
+
+## Session 49 (2026-12-23) - dish ratings (2B), restaurant search (feature 8)
+- **Concepts:**
+  - "Average rating" hides a rule: per rating or per person? Counting ratings lets one keen customer outvote everyone. `distinct on (dish_id, user_id)`, newest order first, keeps one row per person; the rest stays stored, so a rule can change without a migration.
+  - "Latest" needs a definition: latest order, latest rating and latest edit give different scores. A planted bug for each wrong reading proves the tests tell them apart.
+  - Compute a public number from the rows on read, and deletes and edits can never leave it stale.
+  - Search while typing is not chat search: a list may show a guess, because the person picks; an agent must ask, because it acts.
+  - Late replies are handled twice: cancel the old request, and ignore any answer whose request is no longer the current one.
+  - A known other spelling (biriyani) is not a typo: treating it as one pushed a restaurant 0.6 km away below others 7 km away.
+  - A client address in `X-Forwarded-For` can be faked, so a per-caller limit needs a server-wide limit behind it.
+- **Commands:** `python backend/tests/mutants_ratings.py 3`, `python backend/tests/mutants_search.py 4`, `python mobile/scripts/mutants_ratings.py`, `python mobile/scripts/mutants_search.py`, `npx jest --maxWorkers=3`, `npm run check:release`, `dev_server.py start --port 8010`, `adb reverse tcp:8000 tcp:8010`.
+- **Approach:** plan entry first, then tool, route, tests against SQL, timing, app, planted bugs, full checks, stop before shipping. The full backend suite ran in five groups at once, each on its own database copy.
+- **Blockers -> fixes:**
+  - Tests read switches from this PC's env file: all settings are now blanked for tests.
+  - Search first matched "bawr" to "Bar" and "no chicken" to "Noodles": tighter rules for short words.
+  - 8 planted search bugs got through at first: tests added, and one redundant line removed.
+  - Two of my own tests were wrong, not the code: a fake server answering `{}`, and a character that unfolds into many words instead of one long one.
+  - adb reverse rules drop now and then: check `adb reverse --list` before a phone test.
+  - A stray `cat` with no input hung a command: stopped by task id.

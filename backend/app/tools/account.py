@@ -4,7 +4,7 @@ The user id comes only from the verified token. Nothing here takes an id from a 
 
 What goes, in this order (the foreign keys decide it): the user's wallet (ledger, top-ups, lock row; any test money
 left is forfeited, W8), their payment attempts, then their orders (which take their
-items and status events with them), then carts (with their items), conversations (with messages and agent traces),
+items, status events and dish ratings with them, so the dishes' averages change at once), then carts (with their items), conversations (with messages and agent traces),
 addresses, saved preferences and the per-user daily chat usage. The profile row (public.users) is NOT deleted here:
 Supabase Auth removes it when the login goes (ON DELETE CASCADE from auth.users). The shared (global) daily chat
 counter holds no user id and stays.
@@ -41,6 +41,7 @@ USER_TABLES = {
     "wallets": "select count(*) as n from public.wallets where user_id = %s",
     "payment_attempts": "select count(*) as n from public.payment_attempts where user_id = %s",
     "orders": "select count(*) as n from public.orders where user_id = %s",
+    "dish_ratings": "select count(*) as n from public.dish_ratings where user_id = %s",
     "order_items": "select count(*) as n from public.order_items i join public.orders o using (order_id) where o.user_id = %s",
     "order_status_events": "select count(*) as n from public.order_status_events e join public.orders o using (order_id) where o.user_id = %s",
     "cart_items": "select count(*) as n from public.cart_items i join public.carts c using (cart_id) where c.user_id = %s",
@@ -54,10 +55,14 @@ USER_TABLES = {
     "users": "select count(*) as n from public.users where user_id = %s",
 }
 
+# Tables a deploy can be ahead of: not counted while their migration isn't applied, so deleting an account keeps working.
+NEW_TABLES = ("dish_ratings",)                               # migration 0020
+
 
 def leftovers(conn: Connection, user_id: uuid.UUID) -> dict[str, int]:
     """Rows still belonging to this user, by table (only the non-empty ones)."""
-    found = {t: conn.execute(sql, (user_id,)).fetchone()["n"] for t, sql in USER_TABLES.items()}
+    absent = {t for t in NEW_TABLES if conn.execute("select to_regclass(%s) is null as gone", (f"public.{t}",)).fetchone()["gone"]}
+    found = {t: conn.execute(sql, (user_id,)).fetchone()["n"] for t, sql in USER_TABLES.items() if t not in absent}
     return {t: n for t, n in found.items() if n}
 
 

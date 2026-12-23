@@ -37,7 +37,7 @@ from app.auth_admin import AuthAdminError, AuthAdminUnavailable, LocalAuthAdmin,
 from app.db import CONNECT_KWARGS, get_conn
 from app.main import app
 from app.tools import account, payments
-from app.tools import cancel, wallet, wallet_pay
+from app.tools import cancel, tracking, wallet, wallet_pay
 from app.tools.account import USER_TABLES, delete_account, leftovers
 from app.tools.cart import add_to_cart
 from app.tools.preferences import save_preference
@@ -98,6 +98,13 @@ def build_account(db, user_id, *, dish_area="madhapur"):
     assert res["status"] == "ok", res
     paid = pay_ok(db, user_id, res["razorpay_order_id"], payment_id=f"pay_{uuid.uuid4().hex[:10]}")
     assert paid["status"] == "ok", paid
+    # a rating of a dish they received (feature 2B): the first order, delivered. Demo accounts can't have one.
+    first = paid["orders"][0]["order_id"]
+    db.execute("update public.orders set created_at = now() - interval '400 seconds' where order_id = %s", (first,))
+    tracking.advance(db, user_id, uuid.UUID(first))
+    db.execute("""insert into public.dish_ratings (user_id, order_id, dish_id, stars) select %s, i.order_id, m.dish_id, 4
+                  from public.order_items i join public.menu_items m using (item_id) join public.users u on u.user_id = %s
+                  where i.order_id = %s and not u.is_demo""", (user_id, user_id, first))
     # the wallet (W8): a top-up row and its credit, a wallet-paid order that is cancelled and refunded (a ledger row pointing at an
     # order), and a card payment that became a refund (a ledger row pointing at a payment attempt)
     assert wallet.credit_topup(db, user_id, 1000, f"pay_topup_{user_id.hex[:10]}")["status"] == "ok"
@@ -144,6 +151,7 @@ def snapshot(db, user_id) -> dict:
         "messages": "select m.* from public.messages m join public.conversations c using (conversation_id) where c.user_id = %(u)s",
         "agent_traces": "select t.* from public.agent_traces t join public.conversations c using (conversation_id) where c.user_id = %(u)s",
         "chat_user_daily_usage": "select * from public.chat_user_daily_usage where user_id = %(u)s",
+        "dish_ratings": "select * from public.dish_ratings where user_id = %(u)s",
         "auth": "select id from auth.users where id = %(u)s",
     }
     for name, sql in queries.items():

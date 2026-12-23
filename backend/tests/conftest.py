@@ -8,8 +8,10 @@
 """
 
 import os
+import re
 import time
 import uuid
+from pathlib import Path
 
 import jwt
 import psycopg
@@ -26,6 +28,13 @@ try:
     _TEST_DSN = test_dsn()
 except UnsafeTestDatabase as _e:
     pytest.exit(str(_e), returncode=2)
+# Every setting app/config.py reads, and the LLM keys, start BLANK (= the built-in default): what this PC's backend/.env says
+# (a switch turned on for a phone check, a real key) can never change a test, nor a child process a test starts. A test that
+# needs a setting sets it itself. The names are read from config.py, so a new switch is covered the day it is added.
+_CONFIG = Path(__file__).resolve().parents[1] / "app" / "config.py"
+ENV_SETTINGS = sorted({*re.findall(r'getenv\("([A-Z0-9_]+)"\)', _CONFIG.read_text(encoding="utf-8")), "GEMINI_API_KEY", "GROQ_API_KEY"})
+for _name in ENV_SETTINGS:
+    os.environ[_name] = ""
 os.environ["DATABASE_URL"] = _TEST_DSN or ""
 os.environ["DAWAT_TEST_RUN"] = "1"
 os.environ["WELCOME_CREDIT_RUPEES"] = "0"   # release v1 welcome credit: off for the suite; test_welcome_credit.py turns it on per test
@@ -44,7 +53,7 @@ DROP = "<drop this claim>"   # pass as a claim value to leave that claim out (a 
 TEST_TIMEOUTS = "-c lock_timeout=5000 -c statement_timeout=30000"
 USER_TABLES = ("users", "user_preferences", "addresses", "carts", "cart_items", "orders", "order_items",
                "order_status_events", "conversations", "messages", "agent_traces", "chat_daily_usage", "chat_user_daily_usage",
-               "wallets", "wallet_topups", "wallet_transactions")
+               "wallets", "wallet_topups", "wallet_transactions", "dish_ratings")
 
 
 @pytest.fixture
@@ -55,6 +64,15 @@ def every_tool_offered(monkeypatch):
     from app.agent import offer
     from app.agent.tools import TOOLS
     monkeypatch.setattr(offer, "offered", lambda history, user_message: frozenset(TOOLS))
+
+
+@pytest.fixture
+def sign_in_configured(monkeypatch):
+    """A server whose sign-in is set up, with a made-up project address, for tests of what an unsigned request gets (401, not the
+    503 of a server without sign-in). Nothing is fetched from it: these tests send no well-formed token."""
+    from app import auth
+    monkeypatch.setattr(config, "SUPABASE_URL", ISSUER.removesuffix("/auth/v1"))
+    monkeypatch.setattr(auth, "_verifier", None)
 
 
 @pytest.fixture(scope="session")

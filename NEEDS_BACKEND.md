@@ -50,7 +50,7 @@ The sections above were written for the legacy web frontend. For the mobile app 
 | Favourite hearts | Restaurant header | No favourites table or route. | `POST/DELETE /me/favourites` plus a list route. |
 | "Cancelled" order status | Orders | **Built (W5-W6, D-111, 2026-12-10).** `POST /orders/{id}/cancel` while an order is Placed or Confirmed; the refund goes to the test wallet. The app shows Cancelled in the Orders list and on the order screen. | Nothing more. |
 | "Online" under Dawat AI | Chat header | No presence concept; claiming it would be invented. | Nothing; the label is dropped. |
-| Delivery time or ETA, star ratings | Menu, tracking | Never provided and not to be invented (CLAUDE.md). | Nothing. |
+| Delivery time or ETA, restaurant star ratings (real dish ratings exist since D-117) | Menu, tracking | Never provided and not to be invented (CLAUDE.md). | Nothing. |
 | Real food photos | Cards, menu | No copyrighted images; placeholders or illustrations until Saif decides on free licensed photos with credit. | A licensing decision and an image field per dish. |
 | User photo avatar | Home, Profile | There is no profile-photo field or upload. | An avatar URL on the user (and storage). The app shows an initial avatar instead. |
 | Add, edit or delete an address | Profile | The backend has `GET /me/addresses` only; there is no write route. Addresses are shown read-only (M6). | `POST/PUT/DELETE /me/addresses` with the same "area must be one we deliver to" checks as the cart. |

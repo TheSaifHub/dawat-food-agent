@@ -1313,3 +1313,29 @@ Planted bugs: 44 on the backend and 60 in the app, each breaking one rule. The f
 
 **Q: What is still unproven?**
 The real Razorpay page inside a phone WebView: the test bank page, UPI hand-off, and whether Razorpay's https page can post to an `http://localhost` callback in local mode. It may only work against the https Render backend. That is the phone check, and nothing ships before it.
+
+## Session 49 (2026-12-23) - real dish ratings, search while typing
+
+**Q: How do you stop one customer from skewing a dish's score?**
+Each person counts once per dish, with the stars from their latest order on which they rated it. Every rating is stored, but the menu query keeps one row per person before averaging, and the number beside the score is people. This came from a phone test: one user's 5 and 3 showed 4.0 (2). It now shows 3.0 (1).
+
+**Q: What does "latest" mean there, and how do you know the code gets it right?**
+The latest order by its date, not the last rating typed or edited. So changing the stars on an older order is saved but doesn't move the score. I planted each wrong reading as a bug (first order, last typed, last edited, best, lowest), and the tests caught every one.
+
+**Q: Why did the rule change need no migration?**
+The table stores facts (who, which order, which dish, how many stars) and the average is never stored. A new rule is only a new query. It also means deleting an account removes its stars at once.
+
+**Q: How do you make sure ratings are real?**
+Only the owner of a delivered, paid order can rate a dish on it: 1 to 5, once per order, one edit in 24 hours. The tool checks it and a database trigger checks it again. Demo accounts can't rate, nothing seeds a rating, and Dawat AI never sees one. Scores are per dish across the app, never per restaurant, because the restaurant names are real.
+
+**Q: Why build a new search route when a restaurant search existed?**
+The old one serves the agent, where a wrong guess leads to a wrong order, so it asks when unsure. In a list the person chooses, so half-typed words and doubtful spellings can be shown. Both reuse the same name and dish matching, and the old route is unchanged.
+
+**Q: How do you stop an old search reply from replacing newer results?**
+Each letter cancels the pending wait and the previous request, and an answer is used only if its own request is still current. The tests use a fake server that ignores cancelling and answers in the wrong order.
+
+**Q: How fast is search, and what do you not know yet?**
+Median 8.4 ms and 95% under 17.7 ms on my PC, over all 1,112 restaurants, from an in-memory copy with no new index. I have not measured it on Render's free server, which has much less CPU, and it has not been tested on a real phone yet.
+
+**Q: How do you rate-limit a public route behind a proxy?**
+Per caller (60 a minute) and for the whole server (300 a minute), checked before a database connection is taken. The caller's address comes from a header that can be faked, so the server-wide limit is the real protection. The cost: a flood could make search busy for everyone for a minute.

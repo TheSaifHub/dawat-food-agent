@@ -1711,3 +1711,19 @@ Start: 2026-12-22 (clock not read at `start`). End: 2026-12-22 (Saif stopped for
   - Ship feature 6 only after the phone check: Render deploy by hand with the switch and test keys, then EAS Update.
 - **Housekeeping:** no servers, Metro or adb rules left running from this session; all background test runs finished (one was stopped by the system for low memory and redone step by step).
 - **Rules kept:** no git, no `.env` values read or printed, no Supabase writes, no LLM calls, nothing shipped by Claude.
+
+## Session 49 (2026-12-23)
+Start: 2026-12-23 18:15 IST. End: 2026-12-23 23:10 IST (Saif typed `end`).
+- **Shipped by Saif and checked on the installed APK:** photo zoom (2A, D-115) and Razorpay test checkout (6, D-116), on Render, EAS Update and web (web stays wallet-only). The Razorpay phone check passed: success, failure, close, wallet top-up. Release docs updated.
+- **Feature 2B, real dish ratings (D-117): BUILT, OFF by default (`DISH_RATINGS`), LOCAL ONLY, NOT SHIPPED.** Migration 0020 is on `dawat_test` and `dawat_dev` only, NOT on Supabase (needs Saif's separate approval).
+  - Rules: owner of a delivered, paid order; 1 to 5 stars; once per dish per order; one edit within 24 hours; score per dish across Dawat, never per restaurant. Enforced in the tool and again by the database trigger.
+  - **Rule changed by Saif after the first phone check:** one rating per PERSON per dish, from their latest ORDER by order date (Saif confirmed this reading). The count is people. All rows stay stored; 0020 unchanged. His DW1032 = 5 and DW1044 = 3 now give 3.0 (1) on the local server (was 4.0 (2)).
+  - **PENDING: phone recheck**, 3 steps with DW1032 and DW1044. Their edits lock on 24 Dec at about 10:01 pm and 10:25 pm IST; the checklist has a fallback.
+- **Feature 8, restaurant search on Home (D-118): BUILT, NOT SHIPPED, no phone check yet.** One new public read-only route `GET /search/restaurants`; no switch, migration, native module or LLM call. Names first, then cuisines and dishes; chosen area first. Median 8.4 ms on this PC for 1,112 restaurants.
+  - **Left to test:** a real phone (all 7 search steps), the web app against a live server (only the layout was checked), speed on Render.
+  - **Saif to decide:** too-far places go last for plain food words.
+- **Results (all run locally):** backend 3,818 passed, 0 failed, 1 live-Supabase test deselected; app Jest 1,440, tsc 0, lint 0. Planted bugs: ratings 61/61 backend and database, 32/32 app; search 43/43 backend, 32/32 app. `check:release` OK for Android and web, but run before the last ratings wording change ("person/people"), so run it again before shipping.
+- **Tests no longer depend on this PC's backend env file:** every setting is blanked for tests (`test_env_isolation.py`).
+- **NEXT SESSION:** the combined phone checklist is in `docs/V1_1_PLAN.md` section 8. Then: ship search (Render first, then EAS Update and web), Saif's decision on 0020, then support assistant (feature 4), then languages (3).
+- **Housekeeping:** backend (8010), Metro (8081) and both adb reverse rules stopped at the end. CropPulse was never touched.
+- **Rules kept:** no git, no secret values read or printed, no Supabase writes, no LLM calls, nothing shipped by Claude.

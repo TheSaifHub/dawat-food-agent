@@ -81,13 +81,13 @@ Sizes: S under 1 day, M 1 to 3 days, L more than 3 days of work (rough, includes
 
 **Photo zoom.** Tap a food photo to open it full screen, pinch to zoom, double-tap to zoom, tap or back to close. Uses `react-native-gesture-handler` and `reanimated`, already in the APK (no new APK). The "Illustrative photo, not this restaurant's own food" label stays, and the photo credits stay reachable. On web, the same component works with touch pinch (to test on a real iPhone, because `maximum-scale=1` in the page blocks browser zoom but not in-app gestures).
 
-**Ratings (real only):**
-- New migration `0020_dish_ratings.sql`: `dish_ratings(id, user_id, order_item_id UNIQUE, menu_item_id, rating smallint CHECK 1..5, created_at)`, Row Level Security on, no browser-role grants (the same pattern as the wallet tables).
-- **Who may rate:** only the owner of an order whose status is `delivered`, once per order item, and only for items on that order. Checked in the database (a trigger or a foreign-key plus status check) and again in code. Editing a rating: allowed once within 24 hours, never deleted by the user except by account deletion (decision needed).
-- **What is shown:** average (one decimal) and count, computed by the server from the table, never typed by code or model. **Count 0 shows "No ratings yet", never a number or a star.** Demo persona accounts (`is_demo`) are excluded from the average.
-- Account deletion deletes that user's ratings (same idea as D-105 for the wallet), which can change an average; the plan states this openly.
-- API: `POST /orders/{id}/ratings`, menu endpoints add `rating_avg` and `rating_count`. Rate-limited like other writes.
-- The agent does not talk about ratings in v1.1 (no extra LLM risk). It could later, only from tool data.
+**Ratings (real only). Built 2026-12-23 as below (D-117); it replaces the earlier per-`menu_item` design:**
+- **Per DISH, across all of Dawat** (`dishes.dish_id`), never per restaurant or branch (Saif, 2026-12-23): restaurant names are real, so a low score beside one would look like a real review. The menu says so in one line.
+- **Who may rate:** only the owner of a delivered, paid order, 1 to 5 stars, stars only, once per dish per order. One change within 24 hours, then locked. Demo accounts can't rate and don't count.
+- **What is shown:** "4.3 (12)" on menu dishes, computed by the server from the rows on every read; count 0 shows "No ratings yet". One rating per person per dish: the one from their latest rated order; the count is people (Saif, 2026-12-23). All ratings stay stored.
+- Account deletion deletes that user's ratings, which can change an average.
+- API: `POST` and `PUT /orders/{id}/ratings`; the menu adds `rating`, the order page adds `can_rate` and `my_rating`. Switch `DISH_RATINGS=1`, off by default. Migration `0020_dish_ratings.sql`.
+- The agent does not talk about ratings in v1.1.
 
 **Decided (Saif, 2026-12-18):** the wording is **"Rated by Dawat testers; dishes and deliveries are simulated"**, on dishes only, never on restaurants. CLAUDE.md is updated: real tester ratings are allowed and must be clearly labelled; invented ratings stay forbidden.
 
@@ -95,7 +95,7 @@ Sizes: S under 1 day, M 1 to 3 days, L more than 3 days of work (rough, includes
 **Risks:** a handful of testers means counts of 1 or 2; fake-looking if shown as stars. Mitigation: always show the count next to the average. Gaming by one person with many accounts: acceptable for a showcase, noted.
 **Ships:** the migration needs Saif's Supabase approval (backup, plan, apply). Zoom + rating UI by EAS Update; backend on Render. No new APK. **Gemini impact: none.**
 
-**Status (2026-12-22):** part A (photo zoom) is built and passed Saif's Android phone check; zoom is off on the web version until a real iPhone test (D-115 and its addendum). It ships by EAS Update + web redeploy, with no backend change. Part B (ratings, migration 0020) is not started and waits for Saif's approval.
+**Status (2026-12-23):** part A (photo zoom) is **shipped** and checked on Saif's installed APK; zoom stays off on the web version until a real iPhone test (D-115). Part B (ratings) is **built on the local databases, not shipped** (D-117): it waits for Saif's phone check, then migration 0020 on Supabase, then `DISH_RATINGS=1` on Render and an EAS Update.
 
 ### 3.3 New languages: Tamil, Kannada, Malayalam, Odia — size L
 
@@ -189,6 +189,16 @@ Follows `docs/W7_RAZORPAY_PLAN.md` (written 2026-12-10, still unbuilt): Razorpay
 
 **Ships:** **new APK** (Saif builds with EAS, new download link and release notes; old APK users keep working on 1.0.0 updates). **Gemini impact: none added**, but easier input may mean more messages per user; the 12-a-day cap stays.
 
+### 3.8 Restaurant search on Home — size M (added by Saif, 2026-12-23; built before the ratings phone check)
+
+- **What:** a search bar on Home. Results appear while typing (from 2 letters, after a 300 ms pause), for guests too. A tap opens the menu.
+- **Finds:** restaurants by name, then by cuisine or dish ("biryani" shows places that serve it). Half-typed words and small spelling mistakes work ("bawrchi", "biriyani").
+- **Order:** name matches first; inside each group the chosen area, then other areas, nearest first. For a plain food word, places too far to deliver come last.
+- **Same rules as the normal list:** only open branches, only dishes available on the menu, one row per restaurant (its nearest branch), the 8 km delivery limit shown honestly.
+- **How:** one new public read-only route, `GET /search/restaurants`. Code only: no LLM, no migration, no index, no database extension; it reads the in-memory copy the normal list uses and reuses the name matching (D-023) and the dish aliases (D-024). Rate-limited; at most 60 characters in and 20 results out.
+- **App:** no new native module, so an EAS Update. A late old reply never replaces newer results.
+- **Ships by:** Render first (the new route), then EAS Update and web. **Gemini impact: none.**
+
 ## 4. Summary table
 
 | # | Feature | Size | Backend | Mobile | Agent / prompt | DB migration | Ships by | Gemini impact |
@@ -200,6 +210,7 @@ Follows `docs/W7_RAZORPAY_PLAN.md` (written 2026-12-10, still unbuilt): Razorpay
 | 5 | Weekly meal plan | L | yes (no runner: clock-based status) | yes | prompt v10 + tools | **0021** (incl. `orders.scheduled_for`) | Update | heaviest (10 to 20 requests per plan), 8 plans a day proposed |
 | 6 | Razorpay test checkout | L | yes | yes | no | no | Update | none |
 | 7 | Voice | M | no | yes | none | no | **New APK 1.1.0** | none |
+| 8 | Restaurant search | M | yes (one new route) | yes | no | no | Update | none |
 
 ## 5. Suggested order, and why
 
@@ -221,11 +232,51 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 ## 6b. Build status
 
 - **Feature 1, numbered picks: shipped** (Saif: EAS Update 8e393b93, Render, web). It is OFF by default (`NUMBERED_PICKS`) until prompt v9 and a live eval pass. See D-114 addendum.
-- **Feature 2A, photo zoom: built, Android phone check passed** (D-115). Ship commands given to Saif.
-- **Feature 6, Razorpay test checkout: built, not shipped** (D-116). OFF by default (`RAZORPAY_CHECKOUT`). Waiting for Saif's phone check.
-- Features 2B (ratings), 3, 4, 5, 7: not started.
+- **Feature 2A, photo zoom: SHIPPED 2026-12-23**, checked on the installed APK (D-115).
+- **Feature 6, Razorpay test checkout: SHIPPED 2026-12-23** on Render, EAS Update and web (web stays wallet-only), checked on the installed APK (D-116).
+- **Feature 2B, dish ratings: built locally, not shipped** (D-117). OFF by default (`DISH_RATINGS`). **PENDING: the phone check** (postponed by Saif on 2026-12-23 to build feature 8 first), then his approval of migration 0020 on Supabase.
+- **Feature 8, restaurant search: built locally, not shipped** (D-118). No switch and no migration. Waiting for Saif's phone check, together with the ratings one.
+- Features 3, 4, 5, 7: not started. Next: 4 (support), then 3 (languages).
 
 ## 7. Not part of this plan, still open
 
 - (Done 2026-12-18: a `LICENSE` file (MIT, Copyright (c) 2026 Saif Ibrahim) and the iPhone link in the README.)
 - The MCP server stays as it is (D-106); Phase 9 item 4 is not in v1.1.
+
+## 8. Phone checklist: ratings + search (saved 2026-12-23, end of Session 49)
+
+**Status:** both features are built and pass all local checks; neither is shipped. Ratings are OFF by default (`DISH_RATINGS`) and local only; migration 0020 is not on Supabase. Search has no switch and no migration. Local ratings so far: DW1032 = 5 stars, DW1044 = 3 stars (both Chicken Dum Biryani (Full), Raju Gari Biriyani, Madhapur); the local server answers 3.0 (1).
+
+**Before starting:** `DISH_RATINGS=1` in the backend env file (Saif has set it), phone plugged in. Claude starts the backend on port 8010 (8000 belongs to CropPulse), Metro, and adb reverse 8000 → 8010 and 8081 → 8081. Open `exp://127.0.0.1:8081` in Expo Go.
+
+**A. Ratings recheck: one rating per person.** Profile → "Local sign-in (dev only)" → user **Saif**, not "Seed user".
+1. Raju Gari Biriyani, Madhapur: Chicken Dum Biryani (Full) shows **3.0 (1)**.
+2. DW1032 (older order) still shows 5 stars. Change it to 1: the menu stays **3.0 (1)**.
+3. DW1044 (latest order): change it to 4. The menu becomes **4.0 (1)**.
+
+- Pull down on an open menu to refresh it. Each order has one edit.
+- **Time limit:** these edits lock 24 hours after rating: DW1032 at about 10:01 pm and DW1044 at about 10:25 pm IST on **24 Dec 2026**. After that, "locked" is the correct answer. Then test the same rule with two new orders of one dish: rate both, edit the older (score stays), edit the newer (score follows).
+
+**B. Search.** As a guest first, area Madhapur.
+1. `b`: asks for 2 letters. `bawrchi`: Hi-Tech Bawarchi first.
+2. `biryani`: Raju Gari Biriyani first. Scroll with the keyboard open: nothing stays hidden behind it.
+3. Tap a result once with the keyboard open: its menu opens. Go back: the search is still there.
+4. Type and delete quickly: the results always match the final text.
+5. `%%%` and `xyzzy`: "Nothing found". `బిర్యానీ`: lists places.
+6. The ✕ clears the search; Android's back button does too, without closing the app.
+7. Change the area and search `kfc`: the area on the result changes.
+
+**C. Ratings, the rest** (user Saif).
+
+8. Hi-Tech Bawarchi, Madhapur: Chicken Dum Biryani shows "No ratings yet", with the testers label and the "across Dawat" line.
+9. DW1033 (Chicken Dum Biryani): 4 stars, save. Change to 2, save: now locked. The menu shows 2.0 (1).
+10. DW1034 (same dish, newer order): 5 stars. The menu shows **5.0 (1)**. (Corrected: 3.5 (2) was the old rule.)
+11. DW1029: rate only one dish; the others stay open.
+12. A new paid order has no rating card until it is delivered (about 6 minutes).
+13. Large text on: stars easy to tap, nothing cut off, in search too.
+
+**Saif to decide:** for plain food words ("biryani"), places too far to deliver go last even if the word is in their name (Claude's choice, D-118).
+
+**Not tested yet:** search on a real phone, on the web app against a live server (only the layout was checked, with sample results), and its speed on Render.
+
+**Then, to ship:** search: Render first, then EAS Update and web. Ratings: Saif's separate approval of 0020 on Supabase, then `DISH_RATINGS=1` on Render. The app code of both goes out in the same EAS Update; with the switch off, ratings stay invisible.

@@ -18,7 +18,9 @@ from app.api.me import router as me_router
 from app.api.plans import router as plans_router
 from app.api.chat import router as chat_router
 from app.api.payments import router as payments_router
+from app.api.search import router as search_router
 from app.api.wallet import router as wallet_router
+from app.api.ratings import router as ratings_router
 from app.api.razorpay_checkout import router as razorpay_checkout_router
 from app.api.preferences import router as preferences_router
 from app import config, devauth
@@ -61,12 +63,14 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(me_router)
 app.include_router(catalog_router)
+app.include_router(search_router)                     # v1.1 feature 8
 app.include_router(cart_router)
 app.include_router(preferences_router)
 app.include_router(plans_router)
 app.include_router(chat_router)
 app.include_router(payments_router)
 app.include_router(wallet_router)
+app.include_router(ratings_router)                    # v1.1 feature 2B: 404 unless DISH_RATINGS=1
 app.include_router(razorpay_checkout_router)          # v1.1 feature 6: 404 unless RAZORPAY_CHECKOUT=1
 
 # D-059 lock 3: the dev login's routes exist only in a server started for it (dev_server.py start, local database).

@@ -38,7 +38,8 @@ The first load can take about 1 minute, because the free server has to wake up.
 - Log in with your real email and a 6-digit code.
 - Use a test wallet with one-tap pay and instant refunds.
 - Follow your order live on a map.
-- See food photos on dishes (illustrative, not the restaurant's own).
+- See food photos on dishes (illustrative, not the restaurant's own). Tap one to zoom.
+- Try a Razorpay **test** checkout in the Android app (no real money).
 
 You can also browse restaurants and menus as a guest, without logging in.
 
@@ -79,10 +80,8 @@ A test run is a snapshot. Some code changed after the eval run above.
 - Voice ordering
 - Tamil, Kannada, Malayalam and Odia
 - Numbered restaurant picks in chat (reply "2" to choose)
-- Tap-to-zoom food photos
 - Dish ratings
 - Help and support assistant
-- Razorpay test checkout
 
 ---
 

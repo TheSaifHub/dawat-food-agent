@@ -270,7 +270,7 @@ def test_a_live_key_set_later_is_still_refused_at_use(rzp, monkeypatch):
 
 # ═══ the switch: OFF by default, and then the server is exactly what the v1.0 apps know ═════════════════════
 def test_the_switch_is_off_by_default():
-    env = {k: v for k, v in os.environ.items() if k != "RAZORPAY_CHECKOUT"}
+    env = {**os.environ, "RAZORPAY_CHECKOUT": ""}          # blank, so a "1" in this PC's backend/.env can't answer for the default
     code = "from app import config; print(config.RAZORPAY_CHECKOUT)"
     r = subprocess.run([sys.executable, "-c", code], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0 and r.stdout.strip() == "False", r.stderr

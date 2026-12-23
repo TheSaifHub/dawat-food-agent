@@ -6,11 +6,17 @@ Two layers, both on for every test in evals/:
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
 os.environ["DAWAT_EVAL_NO_PROVIDER"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+
+# Settings from this PC's backend/.env never change a test (the same rule as backend/tests/conftest.py).
+_CONFIG = Path(__file__).resolve().parent.parent / "backend" / "app" / "config.py"
+for _name in set(re.findall(r'getenv\("([A-Z0-9_]+)"\)', _CONFIG.read_text(encoding="utf-8"))) - {"DATABASE_URL"}:
+    os.environ[_name] = ""
 
 import litellm  # noqa: E402
 import pytest  # noqa: E402

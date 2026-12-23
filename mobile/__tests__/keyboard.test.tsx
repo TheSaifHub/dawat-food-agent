@@ -142,7 +142,7 @@ function openingTag(src: string, name: string): [string] | null {
   }
   return null;
 }
-const inner = ['components/EmailLogin.tsx', 'components/PhoneLogin.tsx'];
+const inner = ['components/EmailLogin.tsx', 'components/PhoneLogin.tsx', 'components/SearchParts.tsx'];
 
 describe('keyboard protection (source scan)', () => {
   test('the scan finds the text boxes (so the checks below are not empty)', () => {
@@ -162,7 +162,7 @@ describe('keyboard protection (source scan)', () => {
 
   test('every file that renders an inner text-box component is a Screen or the dev login panel', () => {
     const bad = files
-      .filter((f) => /<(EmailLogin|PhoneLogin)[\s>]/.test(read(f)) && !inner.includes(rel(f)))
+      .filter((f) => /<(EmailLogin|PhoneLogin|SearchBar)[\s>]/.test(read(f)) && !inner.includes(rel(f)))
       .filter((f) => !/<Screen[\s>]/.test(read(f)) && rel(f) !== 'components/DevLoginPanel.tsx')
       .map(rel);
     expect(bad).toEqual([]);

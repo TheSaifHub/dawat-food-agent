@@ -2,6 +2,8 @@ import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { ZoomableFoodImage } from './FoodImage';
+import { RatingLine } from './RatingParts';
+import type { DishRating } from '@/lib/ratings';
 import { foodVisual } from '@/lib/photos';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
@@ -109,6 +111,8 @@ export type MenuItem = {
   serves: number;
   category: string;
   course: string;
+  /** The dish's score across Dawat (feature 2B). Missing on a server without ratings: nothing is drawn. */
+  rating?: DishRating | null;
 };
 
 export function MenuItemRow({ item, qty, busy, onAdd, onMinus }: { item: MenuItem; qty: number; busy?: boolean; onAdd: () => void; onMinus: () => void }) {
@@ -122,6 +126,7 @@ export function MenuItemRow({ item, qty, busy, onAdd, onMinus }: { item: MenuIte
           <VegMark isVeg={item.is_veg} />
           <Spice level={item.spice_level} />
         </View>
+        <RatingLine rating={item.rating} />
         <AppText variant="caption" weight={600}>
           ₹{item.price}
           {item.serves > 1 ? ` · Serves ${item.serves}` : ''}

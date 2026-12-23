@@ -13,6 +13,8 @@ import { TrackingMap } from '@/components/TrackingMap';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/lib/session';
 import { WALLET_LABEL, canCancel, cancelOrder, type CancelResult } from '@/lib/wallet';
+import { RateDishes } from '@/components/RatingParts';
+import { sendRating, type MyRating } from '@/lib/ratings';
 import { STEPS, nextPollDelayMs, reachedAt, type Track } from '@/lib/orders';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
@@ -77,6 +79,10 @@ export default function OrderTracking() {
     haptic(r.kind === 'cancelled' ? 'success' : 'failure');
     setReloadN((n) => n + 1);
   }
+
+  // The server's answer is the new rating: put it on its line (nothing is worked out here).
+  const onRated = (itemId: string, rating: MyRating) =>
+    setOrder((o) => (o ? { ...o, items: o.items.map((i) => (i.item_id === itemId ? { ...i, my_rating: rating } : i)) } : o));
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const header = (
@@ -160,6 +166,10 @@ export default function OrderTracking() {
           <Button label="Yes, cancel order" loading={cancelling} disabled={cancelling} onPress={() => void doCancel()} />
           <Button label="Keep my order" variant="secondary" disabled={cancelling} onPress={() => setConfirming(false)} />
         </Card>
+      ) : null}
+
+      {order.can_rate === true && order.order_status === 'delivered' ? (
+        <RateDishes items={order.items} send={(itemId, stars, change) => sendRating(request, order.order_id, itemId, stars, change)} onRated={onRated} />
       ) : null}
 
       <Card>

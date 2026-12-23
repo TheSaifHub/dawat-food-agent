@@ -52,7 +52,8 @@ describe('the release scanner covers the wallet', () => {
     const forbidden = listOf('MARKERS');
     for (const m of ['success@razorpay', 'failure@razorpay', 'Simulate failed payment', '4111 1111 1111 1111', '/payments/simulate', '/wallet/topup', 'top-ups left today'])
       expect(forbidden).toContain(m);
-    for (const m of listOf('REQUIRED')) expect(m).not.toMatch(/topup|simulate/);
+    for (const m of listOf('REQUIRED')) expect(m).not.toMatch(/topup|\/simulate|Simulate/); // ("are simulated" in the ratings label is fine)
+    expect(listOf('REQUIRED')).toContain('Rated by Dawat testers; dishes and deliveries are simulated'); // feature 2B
   });
   test('every forbidden card marker really exists in the dev-only source (so the scan is not guarding a typo)', () => {
     const all = walk(path.join(root, 'src')).map((f) => fs.readFileSync(f, 'utf8') as string).join('\n');

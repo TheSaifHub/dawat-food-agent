@@ -125,14 +125,14 @@ def test_in_production_the_test_routes_are_404_for_everyone(monkeypatch, path, b
 
 
 @pytest.mark.parametrize("path, body", SIMULATED)
-def test_outside_production_the_test_routes_exist(monkeypatch, path, body):
+def test_outside_production_the_test_routes_exist(sign_in_configured, monkeypatch, path, body):
     for env in ("development", "test", "staging"):
         monkeypatch.setattr(config, "ENV", env)
         no_connection()
         assert client.post(path, json=body).status_code == 401, (env, path)                    # there, and asking for a sign-in
 
 
-def test_in_production_the_rest_of_the_wallet_and_payments_still_exist(monkeypatch):
+def test_in_production_the_rest_of_the_wallet_and_payments_still_exist(sign_in_configured, monkeypatch):
     monkeypatch.setattr(config, "ENV", "production")
     no_connection()
     for method, path in [("get", "/wallet"), ("post", "/payments/wallet"), ("post", "/payments/start"), ("post", "/payments/verify"),

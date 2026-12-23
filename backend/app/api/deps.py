@@ -105,6 +105,8 @@ STATUS_CODES = {
     "invalid_amount": 422, "invalid_checkout": 422, "invalid_payment": 422,
     "topup_limit": 429,                       # W3: at most 5 top-ups started a day
     "not_cancellable": 409,                  # W5: too late (Preparing or later), a sample order, an unpaid order
+    # dish ratings (v1.1 feature 2B, D-117): nothing was written in any of these
+    "already_rated": 409, "rating_locked": 409, "not_delivered": 409, "not_rated": 404, "ratings_unavailable": 503,
     # delete my account (R2, D-099): the login failed to go, so nothing was deleted (502); a shared demo account (403)
     "deleted": 200, "demo_account": 403, "login_not_deleted": 502,
 }

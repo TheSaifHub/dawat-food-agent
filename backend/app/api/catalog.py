@@ -11,6 +11,7 @@ from fastapi import APIRouter, Path, Query
 from app.api.deps import Conn, respond
 from app.tools import browse, dishes, restaurants
 from app.tools.menu import get_menu
+from app.tools.ratings import add_to_menu
 from app.tools.reference import get_reference
 
 router = APIRouter(tags=["catalog"])
@@ -47,7 +48,7 @@ def search_dishes(conn: Conn, q: Annotated[str, Query(min_length=1, max_length=d
 @router.get("/branches/{branch_id}/menu")
 def branch_menu(conn: Conn, branch_id: Annotated[str, Path(max_length=20)], category: Category = None,
                 is_veg: IsVeg = None, max_spice: MaxSpice = None, max_price: MaxPrice = None):
-    return respond(get_menu(conn, branch_id, category=category, is_veg=is_veg, max_spice=max_spice, max_price=max_price))
+    return respond(add_to_menu(conn, get_menu(conn, branch_id, category=category, is_veg=is_veg, max_spice=max_spice, max_price=max_price)))
 
 
 AreaId = Annotated[str, Path(min_length=1, max_length=80, description="An area id from GET /areas, e.g. madhapur")]

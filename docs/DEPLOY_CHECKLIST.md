@@ -36,8 +36,13 @@ order. Never paste a key into chat: type it straight into the dashboard.
 | `ALLOWED_ORIGINS` | a real origin or leave blank (never `*`) | no |
 | `PAYMENT_GATEWAY` | `simulated` (already in the file) | no |
 | `CHAT_DAILY_CAP` / `CHAT_USER_DAILY_CAP` / `LLM_MIDDLE_ENABLED` | `100` / `12` / `1` (already in the file) | no |
+| `RAZORPAY_CHECKOUT` | `1` turns on Razorpay **test** checkout; blank or `0` = off | no |
+| `RAZORPAY_KEY_ID` | Razorpay dashboard in Test Mode → API Keys; must start with `rzp_test_`, or the server refuses to start | no |
+| `RAZORPAY_KEY_SECRET` | the same place | yes |
+| `DISH_RATINGS` | not shipped yet: `1` only after migration 0020 is on Supabase; blank or `0` = off | no |
 
-   Do **not** set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, `RAZORPAY_*`, or anything starting with `EXPO_PUBLIC_`.
+   Keep `PAYMENT_GATEWAY=simulated` with Razorpay on: the v1.0 apps use it. There is no callback URL variable (the app builds it from `EXPO_PUBLIC_API_URL`).
+   Do **not** set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, a **live** Razorpay key, or anything starting with `EXPO_PUBLIC_`.
 4. [ ] Deploy by hand (auto-deploy is off). Open `https://<your-service>.onrender.com/health`: it must answer `{"status":"ok",...}`. The free plan sleeps when idle, so the first call can take about a minute ("Waking up Dawat AI…").
 
 ## 4. Production safety check (Claude does it; you read the result)

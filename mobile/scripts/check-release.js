@@ -23,7 +23,9 @@ const MARKERS = ['dawat-dev-login-marker', '/dev/auth', 'Local sign-in (dev only
 // ...and the real email-code login MUST be there (it talks to Supabase Auth), so a release can never quietly lose it.
 const REQUIRED = ['/auth/v1/otp', '/auth/v1/verify', 'Continue with email',
   // v1: paying from the test wallet is the only payment, so its route and its label must be in the bundle.
-  '/payments/wallet', 'Test wallet. No real money.'];
+  '/payments/wallet', 'Test wallet. No real money.',
+  // v1.1 feature 2B (D-117): a dish score may never ship without its approved label.
+  'Rated by Dawat testers; dishes and deliveries are simulated'];
 // Any whole Razorpay key (test or live) in any bundle.
 const KEY_PATTERN = /rzp_(?:test|live)_[A-Za-z0-9]{8,}/;
 // v1.1 feature 6 (D-116): the Razorpay TEST checkout is in the Android app only. The web app stays wallet-only, so none of it

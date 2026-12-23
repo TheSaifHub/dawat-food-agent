@@ -1,6 +1,8 @@
 // Order tracking (simulated, D-061). Everything shown comes from GET /orders/{order}: the status, the timeline, the
 // rider's position and the bill. There is no delivery estimate anywhere: the backend sends none and the app invents none.
 
+import type { MyRating } from './ratings';
+
 export type OrderStatus = 'placed' | 'confirmed' | 'preparing' | 'picked_up' | 'on_the_way' | 'delivered' | 'cancelled';
 export type LatLon = { lat: number; lon: number };
 
@@ -14,7 +16,7 @@ export type Track = {
   branch_label: string;
   delivery_area: string | null;
   is_sample: boolean;
-  items: { item_id: string; dish_name: string; unit_price: number; qty: number; is_veg: boolean }[];
+  items: { item_id: string; dish_name: string; unit_price: number; qty: number; is_veg: boolean; my_rating?: MyRating | null }[];
   items_total: number;
   delivery_fee: number;
   taxes: number;
@@ -27,6 +29,8 @@ export type Track = {
   next_update_in_s: number | null;
   /** Whole seconds in which a paid order can still be cancelled; null when it can't (Preparing or later, or not simulated). Server's number. */
   cancellable_for_s?: number | null;
+  /** True only when the server lets this person rate the dishes of this order (delivered, theirs, feature on). */
+  can_rate?: boolean;
 };
 
 export const STEPS: { status: OrderStatus; label: string }[] = [

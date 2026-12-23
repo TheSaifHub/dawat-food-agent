@@ -18,6 +18,7 @@ import { useLoad } from '@/lib/browse';
 import { qtyInCart, useCart } from '@/lib/cart';
 import { haptic } from '@/lib/haptics';
 import { usePending } from '@/lib/pending';
+import { RATINGS_LABEL, RATINGS_SCOPE } from '@/lib/ratings';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type BranchData = {
@@ -28,7 +29,7 @@ type BranchData = {
   max_delivery_km: number;
   delivery?: { status: string; area?: { name: string }; distance_km?: number; delivery_fee?: number; message?: string };
 };
-type MenuData = { items: MenuItem[] };
+type MenuData = { items: MenuItem[]; ratings_on?: boolean };
 
 export default function RestaurantPage() {
   const router = useRouter();
@@ -104,6 +105,12 @@ export default function RestaurantPage() {
               <AppText variant="caption" color={colors.muted}>
                 Photos are illustrative
               </AppText>
+            ) : null}
+            {items.length > 0 && menu.data.ratings_on === true ? (
+              <View style={{ gap: 2 }}>
+                <AppText variant="caption" color={colors.muted}>{RATINGS_LABEL}</AppText>
+                <AppText variant="caption" color={colors.muted}>{RATINGS_SCOPE}</AppText>
+              </View>
             ) : null}
             {items.length === 0 ? (
               <Tile fill="coralTint" title={vegOnly ? 'No vegetarian dishes here' : 'No dishes available right now'} subtitle={vegOnly ? 'Turn off Veg only to see everything.' : 'Please try another restaurant.'} />

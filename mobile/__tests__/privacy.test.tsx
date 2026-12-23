@@ -23,6 +23,12 @@ describe('what it says', () => {
     const s = section('What Dawat stores about you').toLowerCase();
     for (const w of ['test wallet', 'balance', 'history', 'top-ups', 'payments', 'refunds']) expect(s).toContain(w);
   });
+  test('it names the stars, what others can see of them, and that deleting takes them out of the averages (feature 2B)', () => {
+    expect(section('What Dawat stores about you')).toContain("the stars you give dishes. Others see only a dish's average and count");
+    expect(section('Deleting your data')).toMatch(/dish ratings/);
+    expect(section('Deleting your data')).toMatch(/stars leave the averages/);
+    expect(DELETED_LIST.join(' ')).toMatch(/stars you gave dishes/);
+  });
   test('it says why, and that chat text goes to an AI service', () => {
     const s = section('Why');
     expect(s).toMatch(/only to run the app/i);
