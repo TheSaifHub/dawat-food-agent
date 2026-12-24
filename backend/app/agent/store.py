@@ -17,6 +17,8 @@ from contextlib import contextmanager
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from app.agent.notes import clean_history
+
 HISTORY_MESSAGES = 40       # the most recent messages replayed to the model (the token budget, D-033/D-035)
 CONTENT_LIMIT = 20_000      # messages.content check (0003)
 
@@ -35,13 +37,14 @@ def open_conversation(conn: Connection, user_id: uuid.UUID, conversation_id=None
 
 
 def load_history(conn: Connection, conversation_id: uuid.UUID, limit: int = HISTORY_MESSAGES) -> list[dict]:
-    """The last `limit` messages, starting at a user message so a tool call is never separated from its result."""
+    """The last `limit` messages, starting at a user message so a tool call is never separated from its result.
+    Private notes an old reply leaked are left out of what is read (D-122); the saved rows stay as they are."""
     rows = conn.execute("""select payload from public.messages where conversation_id = %s and payload is not null
                            order by message_id desc limit %s""", (conversation_id, limit)).fetchall()
     history = [r["payload"] for r in reversed(rows)]
     while history and history[0].get("role") != "user":
         history.pop(0)
-    return history
+    return clean_history(history)
 
 
 def _readable(message: dict) -> str:

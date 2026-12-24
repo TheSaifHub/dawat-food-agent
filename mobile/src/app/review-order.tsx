@@ -82,7 +82,7 @@ export default function ReviewOrder() {
       <DeliveryInfo delivery={cart.delivery} browsed={area} hint="Go back if you want to change it." />
       {cart.branches.map((b) => (
         <Card key={b.branch_id}>
-          <AppText weight={800} variant="title">{b.restaurant}</AppText>
+          <AppText weight={800} variant="title" verbatim>{b.restaurant}</AppText>
           <AppText variant="caption" color={colors.muted}>{b.branch_label}</AppText>
           {b.items.map((i) => (
             <View key={i.item_id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>

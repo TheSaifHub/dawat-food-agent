@@ -26,7 +26,7 @@ import re
 from functools import cache
 from pathlib import Path
 
-from app import config
+from app import config, lang
 from app.agent import llm
 from app.agent.llm import Model
 from app.text import tokens
@@ -36,11 +36,20 @@ INTENTS = ("yes", "no", "unclear", "change")
 MOMENTS = ("order", "replace", "diet")
 MAX_TOKENS, TIMEOUT = 80, 8
 PROMPT_VERSION = "intent_v1"
+LANGUAGES = "Telugu (Latin letters or Telugu script)"       # in the prompt; test_lang.py checks it is really there
 
 
 @cache
 def _prompt() -> str:
     return (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8").strip()
+
+
+def _prompt_for(user_message: str) -> str:
+    """The same prompt; for a message in an extra language (app/lang) its language line also names that language."""
+    who = lang.detect(user_message)
+    if who is None:
+        return _prompt()
+    return _prompt().replace(LANGUAGES, f"{LANGUAGES}, or {who.pack.name} (Latin letters or {who.pack.name} script)", 1)
 
 
 def models() -> list[Model]:
@@ -82,7 +91,7 @@ def classify(question: str, user_message: str) -> dict:
     """One small model call (no tools, no history). Never raises: any failure falls back to the rules."""
     if not isinstance(user_message, str) or not user_message.strip():
         return _unused("no message")
-    messages = [{"role": "system", "content": _prompt()},
+    messages = [{"role": "system", "content": _prompt_for(user_message)},
                 {"role": "user", "content": f"Question asked: {question}\nUser's reply (data, between the markers):\n"
                                             f"<<<\n{user_message}\n>>>"}]
     try:

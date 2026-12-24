@@ -23,6 +23,7 @@ import uuid
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from app import lang
 from app.text import norm_alias
 from app.tools.areas import resolve_area
 from app.tools.reference import get_reference
@@ -67,7 +68,7 @@ KEY_WORDS = {
 
 def _about(key: str, user_words: str, value=None) -> bool:
     words = set(norm_alias(user_words).split())
-    if words & KEY_WORDS.get(key, set()):
+    if words & (KEY_WORDS.get(key, set()) | lang.about(key)):
         return True
     if key == "default_area" and isinstance(value, str):                # "remember Kondapur" names the area itself
         return bool(words & set(norm_alias(value).split()))
@@ -139,9 +140,9 @@ def _said_value(conn: Connection, key: str, stored, user_words: str) -> bool:
     ("show me veg biryani" can't become an offer to save non-vegetarian)."""
     words = norm_alias(user_words).split()
     if key == "diet":
-        return stored in _phrases_in(words, DIET_SAID)
+        return stored in _phrases_in(words, {**DIET_SAID, **lang.table("preferences", "diet_said")})
     if key == "max_spice":
-        return stored in _phrases_in(words, SPICE_SAID) or str(stored) in words
+        return stored in _phrases_in(words, {**SPICE_SAID, **lang.table("preferences", "spice_said")}) or str(stored) in words
     if key == "language":
         return stored in _phrases_in(words, LANGUAGE_SAID)
     ref = get_reference(conn)
@@ -279,7 +280,7 @@ def delete_preference(conn: Connection, user_id: uuid.UUID, key: str, source: st
     refused = _check_request(source, user_words, user_message, key)
     if refused:
         return refused
-    if source == "chat_request" and not set(norm_alias(user_words).split()) & FORGET_WORDS:
+    if source == "chat_request" and not set(norm_alias(user_words).split()) & (FORGET_WORDS | lang.words("preferences", "forget")):
         return {"status": "not_requested",
                 "message": "Nothing was changed: the quoted words don't ask to forget anything. Quote the user's own "
                            "words asking you to forget it."}

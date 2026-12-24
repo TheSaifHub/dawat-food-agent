@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.cart import router as cart_router
 from app.api.catalog import router as catalog_router
+from app.api.languages import router as languages_router
 from app.api.health import router as health_router
 from app.api.me import router as me_router
 from app.api.plans import router as plans_router
@@ -64,6 +65,7 @@ app.include_router(health_router)
 app.include_router(me_router)
 app.include_router(catalog_router)
 app.include_router(search_router)                     # v1.1 feature 8
+app.include_router(languages_router)                  # v1.1 feature 3: an empty list unless EXTRA_LANGUAGES is set
 app.include_router(cart_router)
 app.include_router(preferences_router)
 app.include_router(plans_router)

@@ -78,7 +78,7 @@ Future migrations follow the same routine: backup, plan without `--apply`, Saif 
 4. Decide the map Referer URL (see limits above) and tell Claude to put it in `osm.ts` first.
 5. Build: `npx eas-cli build --platform android --profile apk` (first time EAS makes and keeps the signing key: **never lose it**; every update must be signed with it). Package name `com.saifibrahim.dawatai` is permanent.
 6. Download the APK, rename it `dawatAi-1.0.0.apk`, note its SHA-256 (`certutil -hashfile dawatAi-1.0.0.apk SHA256`).
-7. Later JavaScript-only changes (zoom and Razorpay shipped this way on 2026-12-23): `npx eas-cli update --channel production --message "..."` works only for builds with the same `runtimeVersion` (1.0.0). Anything native, or a version bump, needs a new APK with `versionCode` raised by hand in `app.json`.
+7. Later JavaScript-only changes (zoom and Razorpay shipped this way on 2026-12-23): `npx eas-cli update --channel production --environment production --message "..."` (SDK 55 and later need `--environment`) works only for builds with the same `runtimeVersion` (1.0.0). Anything native, or a version bump, needs a new APK with `versionCode` raised by hand in `app.json`.
 
 ## 4. GitHub (you)
 1. Public repo, README first lines = what Dawat is, what is real and simulated, no delivery, no money.

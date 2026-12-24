@@ -120,13 +120,13 @@ function CartScreen() {
                 onPress={() => router.push({ pathname: '/restaurant/[branchId]', params: { branchId: b.branch_id } })}
                 style={{ minHeight: MIN_TARGET, justifyContent: 'center' }}
               >
-                <AppText weight={800} variant="title">{b.restaurant}</AppText>
+                <AppText weight={800} variant="title" verbatim>{b.restaurant}</AppText>
                 <AppText variant="caption" color={colors.muted}>{b.branch_label}</AppText>
               </Pressable>
               {b.items.map((i) => (
                 <View key={i.item_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <AppText weight={600}>{i.name}</AppText>
+                    <AppText weight={600} verbatim>{i.name}</AppText>
                     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                       <VegMark isVeg={i.is_veg} withLabel={false} />
                       <AppText variant="caption" color={colors.muted}>

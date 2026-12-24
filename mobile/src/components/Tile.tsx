@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText } from './AppText';
+import { useTranslate } from '@/lib/language';
 import { MIN_TARGET, colors, radii, subtleTextOn, textOn, type FillName } from '@/theme/tokens';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 
 /** A bento tile. Text colour comes from the fill, so contrast is decided in one place (tokens.ts). */
 export function Tile({ fill, title, subtitle, accessory, children, onPress, accessibilityLabel, style }: Props) {
+  const tr = useTranslate();
   const body = (
     <View style={styles.row}>
       <View style={styles.text}>
@@ -38,7 +40,7 @@ export function Tile({ fill, title, subtitle, accessory, children, onPress, acce
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
+      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${tr(title)}. ${tr(subtitle)}` : tr(title))}
       onPress={onPress}
       style={({ pressed }) => [...box, pressed && styles.pressed]}
     >

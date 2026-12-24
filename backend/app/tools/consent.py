@@ -37,6 +37,7 @@ import unicodedata
 
 from rapidfuzz.distance import DamerauLevenshtein
 
+from app import lang
 from app.text import tokens
 
 MAX_LEN = 200
@@ -193,7 +194,8 @@ assert HESITATION <= NO
 
 def only_hesitation(said: dict) -> bool:
     """True when a "no" from consent() is only hesitation words (no real refusal like "no", "nahi", "vaddu")."""
-    return said["consent"] == "no" and all(tuple(w.split()) in HESITATION for w in said["no_words"])
+    extra = {p for pack in lang.active() for p in pack.consent["hesitation"]}
+    return said["consent"] == "no" and all(tuple(w.split()) in HESITATION | extra for w in said["no_words"])
 
 
 _KNOWN = {w for table in (YES, NO, FILLER, THANKS, ACK, REPLACE_YES, DIET_YES, REMOVE_YES) for phrase in table
@@ -233,6 +235,19 @@ def _repair(word: str) -> str:
 
 _LONGEST = max(len(p) for p in YES | NO | FILLER | THANKS | ACK | REPLACE_YES | DIET_YES | REMOVE_YES)
 assert WEAK_YES <= YES
+_ALSO = (("replace", REPLACE_YES), ("diet", DIET_YES), ("remove", REMOVE_YES))
+
+
+def _pack_tables(also_yes) -> tuple[dict, set, int]:
+    """The switched-on languages' own words (app/lang, D-119), used beside the tables above and under the same rules. They are
+    compared as whole words only, never fuzzily: a near miss is an unknown word, so the message is unclear and Dawat AI asks."""
+    packs = lang.active()
+    kinds = [k for k, table in _ALSO if table is also_yes]
+    tables = {"no_words": {p for k in packs for p in k.consent["no"]},
+              "yes_words": {p for k in packs for t in ("yes", *kinds) for p in k.consent[t]},
+              "thanks": {p for k in packs for t in ("thanks", "ack") for p in k.consent[t]},
+              None: {p for k in packs for p in k.consent["filler"]}}
+    return tables, {w for k in packs for w in k.consent_words}, max((k.longest for k in packs), default=0)
 
 
 def consent(message, also_yes: frozenset | set = frozenset()) -> dict:
@@ -244,19 +259,24 @@ def consent(message, also_yes: frozenset | set = frozenset()) -> dict:
     # A question, an emoji, or a trailing "…" is never a yes, but its NO words still count (D-046: "for someone
     # else? no, it's for me" hid the "no" from the rules, so a wrong classifier yes could add meat).
     doubtful = _question(message) or not _plain(message) or bool(TRAILING_OFF.search(message))
-    words = []
-    for w in (_squeeze(t) for t in tokens(message)):
-        fixed = _repair(w)
+    words, folded = [], []                                             # the same words, in the two spellings compared below
+    pack, pack_words, pack_longest = _pack_tables(also_yes)
+    for t in tokens(message):
+        w, f = _squeeze(t), lang.fold(t)
+        fixed = w if f in pack_words and w not in _KNOWN else _repair(w)     # another language's word is not a typo of an English one
         if fixed != w:
             out["typos"].append([w, fixed])
         words.append(fixed)
+        folded.append(TYPOS.get(w, f))
     thanks = []
     i = 0
     while i < len(words):
-        for size in range(min(_LONGEST, len(words) - i), 0, -1):      # longest phrase first; NO before YES
-            chunk = tuple(words[i:i + size])
+        for size in range(min(max(_LONGEST, pack_longest), len(words) - i), 0, -1):      # longest phrase first; NO before YES
+            chunk, other = tuple(words[i:i + size]), tuple(folded[i:i + size])
             hit = next((name for name, table in (("no_words", NO), ("yes_words", yes), ("thanks", THANKS | ACK),
-                                                 (None, FILLER)) if chunk in table), False)
+                                                 (None, FILLER)) if chunk in table or other in pack[name]), False)
+            if hit is not False and other in pack[hit]:
+                chunk = other
             if hit is not False:
                 if hit == "thanks":
                     thanks.append(" ".join(chunk))
@@ -274,7 +294,8 @@ def consent(message, also_yes: frozenset | set = frozenset()) -> dict:
     elif out["yes_words"].count("ha") > 1:                              # "ha ha": laughter, not a yes
         pass
     elif out["yes_words"] and not out["other_words"]:
-        if thanks and all(tuple(w.split()) in WEAK_YES for w in out["yes_words"]):
+        if thanks and all(tuple(w.split()) in WEAK_YES or any(
+                tuple(w.split()) in p.consent["weak_yes"] for p in lang.active()) for w in out["yes_words"]):
             out["other_words"] = thanks                                  # "ok thanks": an acknowledgement
         else:
             out["consent"] = "yes"

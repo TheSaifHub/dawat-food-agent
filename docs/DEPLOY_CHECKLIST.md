@@ -36,9 +36,11 @@ order. Never paste a key into chat: type it straight into the dashboard.
 | `ALLOWED_ORIGINS` | a real origin or leave blank (never `*`) | no |
 | `PAYMENT_GATEWAY` | `simulated` (already in the file) | no |
 | `CHAT_DAILY_CAP` / `CHAT_USER_DAILY_CAP` / `LLM_MIDDLE_ENABLED` | `100` / `12` / `1` (already in the file) | no |
+| `NUMBERED_PICKS` | **`1` in production since 2026-12-22**: numbered picks in chat, with the picks prompt (D-114, D-120); `0` = off, prompt v8 | no |
 | `RAZORPAY_CHECKOUT` | `1` turns on Razorpay **test** checkout; blank or `0` = off | no |
 | `RAZORPAY_KEY_ID` | Razorpay dashboard in Test Mode → API Keys; must start with `rzp_test_`, or the server refuses to start | no |
 | `RAZORPAY_KEY_SECRET` | the same place | yes |
+| `EXTRA_LANGUAGES` | not shipped yet: `ta` turns on Tamil (Preview) in the chat and in Profile; blank = off. Only after the live eval run passes (D-119) | no |
 | `DISH_RATINGS` | not shipped yet: may be `1` (migration 0020 is on Supabase since 2026-12-24); blank or `0` = off | no |
 
    Keep `PAYMENT_GATEWAY=simulated` with Razorpay on: the v1.0 apps use it. There is no callback URL variable (the app builds it from `EXPO_PUBLIC_API_URL`).

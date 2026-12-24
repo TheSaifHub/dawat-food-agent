@@ -125,7 +125,7 @@ def main():
 
     def tests(home, db):
         env = {**os.environ, "TEST_DATABASE_URL": db, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
-        r = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "--tb=line", "-p", "no:cacheprovider", TESTS],
+        r = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "--tb=line", "-p", "no:cacheprovider", *([TESTS] if isinstance(TESTS, str) else TESTS)],
                            cwd=home, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         lines = r.stdout.strip().splitlines()
         return r.returncode, next((x[:150] for x in lines if x.startswith(("FAILED", "ERROR"))), lines[-1] if lines else r.stderr[-300:])

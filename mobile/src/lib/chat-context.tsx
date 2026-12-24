@@ -30,6 +30,8 @@ export type ChatMessage =
       choices?: Choices | null;
       payment: Reply['payment'] | null;
       steps: Step[];
+      /** The name of the reply's language while it is a preview, e.g. "Tamil". */
+      preview?: string | null;
     }
   | { id: string; role: 'notice'; text: string; tone: 'info' | 'error'; cartLink?: boolean };
 
@@ -198,6 +200,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             choices: r.choices ?? null,
             payment: r.payment ?? null,
             steps: [...steps],
+            preview: r.language?.preview === true && typeof r.language.name === 'string' ? r.language.name : null,
           });
         },
         onSlow: () => alive() && setSlow(true),

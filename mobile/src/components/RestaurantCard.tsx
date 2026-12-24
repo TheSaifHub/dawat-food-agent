@@ -30,7 +30,7 @@ export function RestaurantCard({ r, onPress }: { r: RestaurantCardData; onPress?
     >
       <FoodImage visual={visual} size={64} alt={visual.kind === 'photo' ? visual.label : (r.cuisines[0] ?? r.name)} />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText weight={700}>{r.name}</AppText>
+        <AppText weight={700} verbatim>{r.name}</AppText>
         <AppText variant="caption" color={colors.muted}>
           {r.cuisines.join(' · ')} · {r.branch.label}
         </AppText>

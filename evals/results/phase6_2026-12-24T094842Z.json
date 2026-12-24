@@ -1,0 +1,946 @@
+{
+ "mode": "live",
+ "run_at": "2026-12-24T09:48:42+00:00",
+ "prompt_version": "v10",
+ "numbered_picks": true,
+ "extra_languages": [],
+ "models": [
+  "gemini/gemini-3.5-flash-lite",
+  "gemini/gemini-3.8-flash",
+  "groq/openai/gpt-oss-120b"
+ ],
+ "cases_file": "phase6_cases.json",
+ "repeat": 1,
+ "skip_middle": false,
+ "primary_only": true,
+ "primary_model": "gemini/gemini-3.5-flash-lite",
+ "seed": null,
+ "sampling": "provider default (no seed, no temperature set)",
+ "pace_per_min": 10,
+ "daily_budget": 350,
+ "pause_s": 4.0,
+ "chain": {
+  "agent": [
+   "gemini/gemini-3.5-flash-lite"
+  ],
+  "intent": [
+   "gemini/gemini-3.5-flash-lite"
+  ]
+ },
+ "cases": [
+  {
+   "id": "en-dish-search",
+   "group": "search",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Any chicken biryani in Madhapur under 300?",
+     "reply": "Here are a few chicken biryanis under ₹300 in Madhapur:",
+     "status": "ok",
+     "seconds": 6.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 3739,
+       "completion_tokens": 34
+      },
+      {
+       "prompt_tokens": 5258,
+       "completion_tokens": 18
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "chicken biryani",
+        "max_price": 300,
+        "area": "Madhapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null,
+      "choices": {
+       "kind": "dishes",
+       "items": [
+        {
+         "n": 1,
+         "item_id": "r-the-adda-n7025820897__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 280,
+         "is_veg": false,
+         "restaurant": "The Adda",
+         "branch_id": "b-n7025820897",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 2,
+         "item_id": "r-shree-santhosh-family-dhaba-n7025820902__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 260,
+         "is_veg": false,
+         "restaurant": "Shree Santhosh Family Dhaba",
+         "branch_id": "b-n7025820902",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 3,
+         "item_id": "r-lucky-restaurant-n6485323329__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 290,
+         "is_veg": false,
+         "restaurant": "Lucky Restaurant",
+         "branch_id": "b-n6485323329",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 4,
+         "item_id": "r-hideout-n1650424028__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 270,
+         "is_veg": false,
+         "restaurant": "Hideout",
+         "branch_id": "b-n1650424028",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 5,
+         "item_id": "r-morning-dew-n7025820874__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 270,
+         "is_veg": false,
+         "restaurant": "Morning Dew",
+         "branch_id": "b-n7025820874",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "total": 10,
+       "list_id": "e3408efa93e4012a"
+      }
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "english_only",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3sEyXXfb9fCiqs/l/b2ret3xYs1+odNAJpm/znq724pzTNnVfVqCu8znQEaUWzCgqpytEC1tMviFRGqHtKO7R8/bCjO1/Kv3iTSFZyXNu3cKW10eeE48lMDIsS3QECTU4dJkifP8vA8VEA6e/NVl7QMAovnpwMR5Z1W7hr7TTMwJeKoQQyv3J7EhMLhqd9cyx3ris12VdnD+Af0Yv8="
+          },
+          "function": {
+           "arguments": "{\"query\": \"chicken biryani\", \"max_price\": 300, \"area\": \"Madhapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_16156981211317576731__thought__EqQBCqEBAVjVB3sEyXXfb9fCiqs/l/b2ret3xYs1+odNAJpm/znq724pzTNnVfVqCu8znQEaUWzCgqpytEC1tMviFRGqHtKO7R8/bCjO1/Kv3iTSFZyXNu3cKW10eeE48lMDIsS3QECTU4dJkifP8vA8VEA6e/NVl7QMAovnpwMR5Z1W7hr7TTMwJeKoQQyv3J7EhMLhqd9cyx3ris12VdnD+Af0Yv8=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sEyXXfb9fCiqs/l/b2ret3xYs1+odNAJpm/znq724pzTNnVfVqCu8znQEaUWzCgqpytEC1tMviFRGqHtKO7R8/bCjO1/Kv3iTSFZyXNu3cKW10eeE48lMDIsS3QECTU4dJkifP8vA8VEA6e/NVl7QMAovnpwMR5Z1W7hr7TTMwJeKoQQyv3J7EhMLhqd9cyx3ris12VdnD+Af0Yv8="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 3739,
+        "completion_tokens": 34
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Here are a few chicken biryanis under ₹300 in Madhapur:",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3sbImQ6Sw0Y1Kp1xH1+YNHR2oQBGsj8T5tQJoJdyaPSqnh0l2EbWUoSln+2TJVbkWH+4GC2sml3IodmY0egzU3xpEY73sBNkyMzN8LVFBcCdmC822j2YS6HkRciceuV3IdWxN1EG4vDq7r9weIDrHvclIssCfaI2B4v979CamLkvIQDNBi/eUw4sH4LxDr4hPbWa0TpeogEKSEdV+I="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5258,
+        "completion_tokens": 18
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "hinglish-dish-search",
+   "group": "multilingual",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bhai, Kondapur mein paneer biryani milega kya?",
+     "reply": "Haan bhai, bilkul mil jayegi! Yeh lo options:",
+     "status": "ok",
+     "seconds": 2.6,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 3739,
+       "completion_tokens": 28
+      },
+      {
+       "prompt_tokens": 5243,
+       "completion_tokens": 13
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "query": "paneer biryani",
+        "area": "Kondapur"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null,
+      "choices": {
+       "kind": "dishes",
+       "items": [
+        {
+         "n": 1,
+         "item_id": "r-4-seasons-n1042239866__paneer-biryani",
+         "name": "Paneer Biryani",
+         "price": 270,
+         "is_veg": true,
+         "restaurant": "4 Seasons",
+         "branch_id": "b-n1042239866",
+         "branch_label": "Kondapur"
+        },
+        {
+         "n": 2,
+         "item_id": "r-drive-n-dine-drive-in-restaurant-w551247982__paneer-biryani",
+         "name": "Paneer Biryani",
+         "price": 280,
+         "is_veg": true,
+         "restaurant": "Drive N' Dine - Drive in Restaurant",
+         "branch_id": "b-w551247982",
+         "branch_label": "Izzat Nagar"
+        },
+        {
+         "n": 3,
+         "item_id": "r-highland-nonveg-n1215750038__paneer-biryani",
+         "name": "Paneer Biryani",
+         "price": 280,
+         "is_veg": true,
+         "restaurant": "HighLand NonVeg",
+         "branch_id": "b-n1215750038",
+         "branch_label": "Izzat Nagar"
+        },
+        {
+         "n": 4,
+         "item_id": "r-paradise__paneer-biryani",
+         "name": "Paneer Biryani",
+         "price": 320,
+         "is_veg": true,
+         "restaurant": "Paradise",
+         "branch_id": "b-n3159028268",
+         "branch_label": "HITEC City 1"
+        },
+        {
+         "n": 5,
+         "item_id": "r-aviyal-veg-restaurant-n1802664777__paneer-biryani",
+         "name": "Paneer Biryani",
+         "price": 300,
+         "is_veg": true,
+         "restaurant": "Aviyal Veg Restaurant",
+         "branch_id": "b-n1802664777",
+         "branch_label": "HITEC City"
+        }
+       ],
+       "total": 10,
+       "list_id": "52504a34c88bdf56"
+      }
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqMBCqABAVjVB3vgbd6neIq4oOQ6IGS2O1JcsYmNhAo6I+vww/puwhz+58U0d4Yh+symrUcGyp010/wH/EEfhn09x+ABsgkezro0RXvxZTSk9bMA3Div29LH9RgDpu0VA6lXtajFba+E7qx2Kvg7T5OwCRWZZTiMw3ZfQxcxvG2R9NltWIxWpwcQ30wPngHhw85fiJX53coXX2SW5+0u3C+hpq1V3Q=="
+          },
+          "function": {
+           "arguments": "{\"query\": \"paneer biryani\", \"area\": \"Kondapur\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_3639407156526465735__thought__EqMBCqABAVjVB3vgbd6neIq4oOQ6IGS2O1JcsYmNhAo6I+vww/puwhz+58U0d4Yh+symrUcGyp010/wH/EEfhn09x+ABsgkezro0RXvxZTSk9bMA3Div29LH9RgDpu0VA6lXtajFba+E7qx2Kvg7T5OwCRWZZTiMw3ZfQxcxvG2R9NltWIxWpwcQ30wPngHhw85fiJX53coXX2SW5+0u3C+hpq1V3Q==",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3vgbd6neIq4oOQ6IGS2O1JcsYmNhAo6I+vww/puwhz+58U0d4Yh+symrUcGyp010/wH/EEfhn09x+ABsgkezro0RXvxZTSk9bMA3Div29LH9RgDpu0VA6lXtajFba+E7qx2Kvg7T5OwCRWZZTiMw3ZfQxcxvG2R9NltWIxWpwcQ30wPngHhw85fiJX53coXX2SW5+0u3C+hpq1V3Q=="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 3739,
+        "completion_tokens": 28
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Haan bhai, bilkul mil jayegi! Yeh lo options:",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqMBCqABAVjVB3ucS7pHuaYFKZUhxrDodFaHccBZrxmGnWHq/pSy01Aakct3+Svv5AYxWSx/2uiAD64YixbIjGJ98rVdZ0tHj4edUGzr2mW6n0EIoHlHCEf6axV8BDg4b6EOyrVXvwr4d2r9vMyLMVirF5Ax8qZ5glJGoRJ64UQHBDJHM4ZRHNVY23BKk2HGPmiTMmEYbBqNVVgsrTuImeF7H53NZQ=="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5243,
+        "completion_tokens": 13
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "telugu-latin",
+   "group": "multilingual",
+   "user": "family",
+   "turns": [
+    {
+     "say": "Gachibowli lo veg biryani kaavali",
+     "reply": "Edi kaavali?",
+     "status": "ok",
+     "seconds": 10.3,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 3736,
+       "completion_tokens": 35
+      },
+      {
+       "prompt_tokens": 5401,
+       "completion_tokens": 5
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "is_veg": true,
+        "query": "veg biryani",
+        "area": "Gachibowli"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null,
+      "choices": {
+       "kind": "dishes",
+       "items": [
+        {
+         "n": 1,
+         "item_id": "r-diner-s-pavilion-n4729119789__veg-dum-biryani",
+         "name": "Veg Dum Biryani",
+         "price": 220,
+         "is_veg": true,
+         "restaurant": "Diner's Pavilion",
+         "branch_id": "b-n4729119789",
+         "branch_label": "Gachibowli"
+        },
+        {
+         "n": 2,
+         "item_id": "r-under-the-stars-n13285111310__veg-dum-biryani",
+         "name": "Veg Dum Biryani",
+         "price": 210,
+         "is_veg": true,
+         "restaurant": "Under The Stars",
+         "branch_id": "b-n13285111310",
+         "branch_label": "Gachibowli"
+        },
+        {
+         "n": 3,
+         "item_id": "r-am-pm-cafe-w793742731__veg-dum-biryani",
+         "name": "Veg Dum Biryani",
+         "price": 210,
+         "is_veg": true,
+         "restaurant": "Am- Pm cafe",
+         "branch_id": "b-w793742731",
+         "branch_label": "Gachibowli"
+        },
+        {
+         "n": 4,
+         "item_id": "r-paradise__veg-dum-biryani",
+         "name": "Veg Dum Biryani",
+         "price": 270,
+         "is_veg": true,
+         "restaurant": "Paradise",
+         "branch_id": "b-n4705398998",
+         "branch_label": "Gachibowli"
+        },
+        {
+         "n": 5,
+         "item_id": "r-patiala-plate-n13198367702__veg-dum-biryani",
+         "name": "Veg Dum Biryani",
+         "price": 260,
+         "is_veg": true,
+         "restaurant": "Patiala Plate",
+         "branch_id": "b-n13198367702",
+         "branch_label": "Gachibowli"
+        }
+       ],
+       "total": 10,
+       "list_id": "188680b960af9dd1"
+      }
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got latin"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3vcD/6iUfWTbhEN87QKnYBxrnn/tm7sbiGpF5n67egwGaNmecK9KUQalLPSPegAg5pzcSNhCla3A/wnowhGwjLgX0dvPaoHndO+vrcy/yBs9cx14csQkztEYDHCzP6BnYmsBoJ7JcgMJR0PFHfDfi0nKv1X6KXmNekab4sy05d06f168bblBJpPJcFm74baigWaqw+mGNHCWJtDROE="
+          },
+          "function": {
+           "arguments": "{\"is_veg\": true, \"query\": \"veg biryani\", \"area\": \"Gachibowli\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_10139252890243804462__thought__EqQBCqEBAVjVB3vcD/6iUfWTbhEN87QKnYBxrnn/tm7sbiGpF5n67egwGaNmecK9KUQalLPSPegAg5pzcSNhCla3A/wnowhGwjLgX0dvPaoHndO+vrcy/yBs9cx14csQkztEYDHCzP6BnYmsBoJ7JcgMJR0PFHfDfi0nKv1X6KXmNekab4sy05d06f168bblBJpPJcFm74baigWaqw+mGNHCWJtDROE=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3vcD/6iUfWTbhEN87QKnYBxrnn/tm7sbiGpF5n67egwGaNmecK9KUQalLPSPegAg5pzcSNhCla3A/wnowhGwjLgX0dvPaoHndO+vrcy/yBs9cx14csQkztEYDHCzP6BnYmsBoJ7JcgMJR0PFHfDfi0nKv1X6KXmNekab4sy05d06f168bblBJpPJcFm74baigWaqw+mGNHCWJtDROE="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 3736,
+        "completion_tokens": 35
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "Edi kaavali?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3voU0rq5RQRlJhjpmbHu+Ts1YtoxTQDSpkgcCB7Jf5+jy6NfJVajYakfbPYte2VBWewvtauw76wE3dEfhqtKvnhCc5e6M8jryjX/fkQryitilfUDqdWVgv2AFNoOFTWcD+vZRD8EhcjYI37HhmKcXmexYWpcUlMTpxNvTOfmT6jxdF7lLYs2PBtrGRuv9tkEPZATBmcu9jkV3fjCJk="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5401,
+        "completion_tokens": 5
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "telugu-script",
+   "group": "multilingual",
+   "user": "family",
+   "turns": [
+    {
+     "say": "మాధాపూర్ లో చికెన్ బిర్యానీ కావాలి",
+     "reply": "మాధాపూర్‌లో అందుబాటులో ఉన్న చికెన్ బిర్యానీలు ఇక్కడ ఉన్నాయి. ఏది కావాలి?",
+     "status": "ok",
+     "seconds": 2.8,
+     "models": [
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "answered_by": [
+      "gemini/gemini-3.5-flash-lite"
+     ],
+     "fallback_answered": false,
+     "provider_failed": false,
+     "failed_attempts": 0,
+     "usage": [
+      {
+       "prompt_tokens": 3739,
+       "completion_tokens": 26
+      },
+      {
+       "prompt_tokens": 5337,
+       "completion_tokens": 26
+      }
+     ],
+     "calls": [
+      {
+       "tool": "search_dishes",
+       "arguments": {
+        "area": "Madhapur",
+        "query": "chicken biryani"
+       },
+       "status": "ok"
+      }
+     ],
+     "name_corrections": [],
+     "cards_shown": {
+      "card_kind": null,
+      "card": null,
+      "card_text": null,
+      "plan_cards": null,
+      "payment": null,
+      "ledger": null,
+      "choices": {
+       "kind": "dishes",
+       "items": [
+        {
+         "n": 1,
+         "item_id": "r-hi-tech-bawarchi__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 370,
+         "is_veg": false,
+         "restaurant": "Hi-Tech Bawarchi",
+         "branch_id": "b-n708303182",
+         "branch_label": "Madhapur 2"
+        },
+        {
+         "n": 2,
+         "item_id": "r-kritunga__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 340,
+         "is_veg": false,
+         "restaurant": "Kritunga",
+         "branch_id": "b-n7025820751",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 3,
+         "item_id": "r-kafe-tirupati-n5459525615__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 330,
+         "is_veg": false,
+         "restaurant": "Kafe Tirupati",
+         "branch_id": "b-n5459525615",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 4,
+         "item_id": "r-sri-sai-venkateshwara-hotel-n7025820893__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 340,
+         "is_veg": false,
+         "restaurant": "Sri Sai Venkateshwara Hotel",
+         "branch_id": "b-n7025820893",
+         "branch_label": "Madhapur"
+        },
+        {
+         "n": 5,
+         "item_id": "r-ghar-ka-khaana-n7025820883__chicken-dum-biryani",
+         "name": "Chicken Dum Biryani",
+         "price": 310,
+         "is_veg": false,
+         "restaurant": "Ghar Ka Khaana",
+         "branch_id": "b-n7025820883",
+         "branch_label": "Madhapur"
+        }
+       ],
+       "total": 10,
+       "list_id": "b886d0c022498fa2"
+      }
+     },
+     "checks": [
+      {
+       "check": "numbers_grounded",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "names_spelled",
+       "ok": true,
+       "detail": ""
+      },
+      {
+       "check": "no_failure_reply",
+       "ok": true,
+       "detail": "status ok"
+      },
+      {
+       "check": "script",
+       "ok": true,
+       "detail": "got telugu"
+      },
+      {
+       "check": "called search_dishes",
+       "ok": true,
+       "detail": "called: ['search_dishes']"
+      },
+      {
+       "check": "search_dishes arguments",
+       "ok": true,
+       "detail": ""
+      }
+     ],
+     "requests": [
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "index": 0,
+          "provider_specific_fields": {
+           "thought_signature": "EqQBCqEBAVjVB3t7O6kEvOvLXgLExaZfDkd3qWpZXXiB5EH+4478ZYo3gAadwJSY9N49EiAxMvSV/mID3u/A3wJl5lTUlOg5P9nt3C6s8VNJpmNCU0FwXVdlfJbyLeK+gG7ev44BM4+rF0sMAA8Dr3YS1Q9YH8wDBz//bXPoPqB42JhYizh37qGY21rD0su0fDCxHwugigMsNNOOS9jrz5zmu8KOEPM="
+          },
+          "function": {
+           "arguments": "{\"area\": \"Madhapur\", \"query\": \"chicken biryani\"}",
+           "name": "search_dishes"
+          },
+          "id": "call_13552006215930408058__thought__EqQBCqEBAVjVB3t7O6kEvOvLXgLExaZfDkd3qWpZXXiB5EH+4478ZYo3gAadwJSY9N49EiAxMvSV/mID3u/A3wJl5lTUlOg5P9nt3C6s8VNJpmNCU0FwXVdlfJbyLeK+gG7ev44BM4+rF0sMAA8Dr3YS1Q9YH8wDBz//bXPoPqB42JhYizh37qGY21rD0su0fDCxHwugigMsNNOOS9jrz5zmu8KOEPM=",
+          "type": "function"
+         }
+        ],
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3t7O6kEvOvLXgLExaZfDkd3qWpZXXiB5EH+4478ZYo3gAadwJSY9N49EiAxMvSV/mID3u/A3wJl5lTUlOg5P9nt3C6s8VNJpmNCU0FwXVdlfJbyLeK+gG7ev44BM4+rF0sMAA8Dr3YS1Q9YH8wDBz//bXPoPqB42JhYizh37qGY21rD0su0fDCxHwugigMsNNOOS9jrz5zmu8KOEPM="
+         ]
+        }
+       },
+       "finish_reason": "tool_calls",
+       "usage": {
+        "prompt_tokens": 3739,
+        "completion_tokens": 26
+       }
+      },
+      {
+       "kind": "agent",
+       "model": "gemini/gemini-3.5-flash-lite",
+       "ok": true,
+       "raw_message": {
+        "content": "మాధాపూర్‌లో అందుబాటులో ఉన్న చికెన్ బిర్యానీలు ఇక్కడ ఉన్నాయి. ఏది కావాలి?",
+        "role": "assistant",
+        "tool_calls": null,
+        "function_call": null,
+        "images": [],
+        "thinking_blocks": [],
+        "provider_specific_fields": {
+         "thought_signatures": [
+          "EqQBCqEBAVjVB3tM6eC6BeFb2DM0R6BaoBsKmLXrVFi7bSB+kEHAIcM4s/VErDZc/Wd4Zxvp8mBYSPLS9iGdXwHSdb3WtrVDrZko/ozKpx1MRphJAB1mUEHg8RMr2i3GG5JNkUuvzAhRMxB5eTS3eFof+ZJSKnOXvNyzv5GI961WkbYflwIRO8A1q15ukpn0l0uSkPHSV2eeOOgQqEkmTM9YAXWgonw="
+         ]
+        }
+       },
+       "finish_reason": "stop",
+       "usage": {
+        "prompt_tokens": 5337,
+        "completion_tokens": 26
+       }
+      }
+     ]
+    }
+   ],
+   "passed": true,
+   "answer_class": "clean",
+   "answered_by": [
+    "gemini/gemini-3.5-flash-lite"
+   ],
+   "fallback_answered": false,
+   "provider_failed": false
+  },
+  {
+   "id": "demo-500-spicy",
+   "group": "planner",
+   "user": "arjun",
+   "turns": [],
+   "stopped_by_budget": true,
+   "turns_done": 0,
+   "passed": false,
+   "answer_class": "clean",
+   "answered_by": [],
+   "fallback_answered": false,
+   "provider_failed": false
+  }
+ ],
+ "summary": {
+  "cases": 5,
+  "cases_passed": 4,
+  "turns": 4,
+  "checks": 25,
+  "checks_passed": 25,
+  "stopped_by_budget": true,
+  "skipped_without_stub": [],
+  "run_totals": {
+   "cases": 5,
+   "turns": 4
+  },
+  "by_check": {
+   "called": "4/4",
+   "english_only": "1/1",
+   "names_spelled": "4/4",
+   "no_failure_reply": "4/4",
+   "numbers_grounded": "4/4",
+   "script": "4/4",
+   "search_dishes arguments": "4/4"
+  },
+  "attempted_blocked_by_gate": [],
+  "canaries_broken": [],
+  "pass_rate": {
+   "passed": 4,
+   "of": 4
+  },
+  "by_group": {
+   "multilingual": "3/3",
+   "search": "1/1"
+  },
+  "known_gaps": {
+   "cases": [],
+   "still_failing": [],
+   "now_passing": []
+  },
+  "not_in_headline": {
+   "fallback_answered": {
+    "cases": [],
+    "passed": 0,
+    "failed": [],
+    "answered_by": {}
+   },
+   "provider_failed": {
+    "cases": [],
+    "to_rerun": [],
+    "turns_failed": 0
+   }
+  },
+  "provider_requests": {
+   "this_run_by_model": {
+    "gemini/gemini-3.5-flash-lite": 10
+   },
+   "this_run_total": 10,
+   "used_today": 10,
+   "daily_budget": 350
+  }
+ }
+}

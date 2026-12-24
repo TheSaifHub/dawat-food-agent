@@ -1,14 +1,16 @@
 import { Pressable } from 'react-native';
 import { AppText } from './AppText';
+import { useTranslate } from '@/lib/language';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 /** A filter chip. Selected = navy with white text; not selected = white with a navy outline. 44pt tall. */
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const tr = useTranslate();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={label}
+      accessibilityLabel={tr(label)}
       onPress={onPress}
       style={{
         minHeight: MIN_TARGET,

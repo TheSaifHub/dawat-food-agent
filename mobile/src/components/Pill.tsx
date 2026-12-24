@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
+import { useTranslate } from '@/lib/language';
 import { colors, radii } from '@/theme/tokens';
 
 type Props = {
@@ -10,8 +11,9 @@ type Props = {
 
 /** Small label pill: navy with white text (12.4:1). Replaces the design's low-contrast white-on-colour pills. */
 export function Pill({ label, dot }: Props) {
+  const tr = useTranslate();
   return (
-    <View style={styles.pill} accessible accessibilityLabel={label}>
+    <View style={styles.pill} accessible accessibilityLabel={tr(label)}>
       {dot ? <View style={[styles.dot, { backgroundColor: colors[dot] }]} /> : null}
       <AppText variant="caption" weight={700} color={colors.white}>
         {label}

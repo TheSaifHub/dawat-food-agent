@@ -265,3 +265,30 @@ def test_final_reply_names_catches_cut_names_unclosed_brackets_and_ignores_list_
     assert final_reply_names("Biryani is great here.", three) is None                  # no name mentioned: nothing to check
     two = [{"results": [{"restaurant": "Paradise Hotel"}]}]
     assert final_reply_names("Paradise is famous.", two) is None                         # a brand shorthand is not a cut name
+
+
+# ─── private notes (D-122) ───────────────────────────────────────────────────────────────────────────────
+
+def turn_checks(reply, said=("hi",)):
+    done = check_turn(reply=reply, status="ok", calls=[], tool_results_so_far=[], this_turn_results=[], user_words=list(said), expect={}, orders_placed=0)
+    return {c["check"] if "check" in c else c["name"]: c["ok"] for c in done}
+
+
+def test_a_private_note_or_an_empty_reply_fails_every_turn():
+    for bad in ("Shall I place it?\n\n[The app showed this card under your reply: Place this order?]", "[The app displays the cart summary card here]",
+                "(The App  showed this card under your reply: x", "Ok. This card is under your reply: x", "[Order card: total]", "Reply yes to place it."):
+        assert turn_checks(bad)["no_private_note"] is False, bad
+    for good in ("Shall I place it?", "Soft Drink (300 ml)", "Chicken 65 [Boneless]", "Please check the card below.", "[Appam] is here"):
+        assert turn_checks(good)["no_private_note"] is True, good
+    assert turn_checks("You wrote [the app showed a card].", ["why [the app showed a card]?"])["no_private_note"] is True
+    assert turn_checks("  ")["reply_not_empty"] is False and turn_checks("Hi")["reply_not_empty"] is True
+
+
+def test_the_saved_day_1_run_scored_again():
+    import json
+    from pathlib import Path
+
+    from rescore_notes import rescore
+    saved = Path(__file__).parent / "results" / "phase6_2026-12-24_day1_v10.json"
+    out = rescore(json.loads(saved.read_text(encoding="utf-8"))["cases"])
+    assert (out["passed_before"], out["passed_with_check"], len(out["leaks"]), out["leaks_after_remover"]) == (58, 51, 12, [])

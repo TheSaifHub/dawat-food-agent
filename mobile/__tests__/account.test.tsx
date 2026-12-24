@@ -585,3 +585,34 @@ describe('the source files', () => {
     }
   });
 });
+
+describe('App language in Profile (v1.1 feature 3)', () => {
+  const { LanguageProvider } = require('@/lib/language'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const open = async (languages: unknown[] | null) => {
+    routes['GET /me/preferences'] = () => ({ status: 200, body: PREFS });
+    routes['GET /me/addresses'] = () => ({ status: 200, body: ADDRESSES });
+    if (languages) routes['GET /languages'] = () => ({ status: 200, body: { status: 'ok', languages } });
+    const S = ProfileScreen();
+    await render(<LanguageProvider>{wrap(<S />)}</LanguageProvider>);
+    await waitFor(() => expect(screen.getByText('12 Road No 2')).toBeTruthy());
+  };
+  test('a server without the feature, or with it off: no setting at all', async () => {
+    await open(null);
+    expect(screen.queryByText('App language')).toBeNull();
+    await screen.unmount();
+    await open([]);
+    expect(screen.queryByText('App language')).toBeNull();
+  });
+  test('offered: marked Preview, changes the screens, keeps names, and saves nothing on the account', async () => {
+    await open([{ code: 'ta', name: 'Tamil', native: 'தமிழ்', preview: true }]);
+    await waitFor(() => expect(screen.getByText('App language')).toBeTruthy());
+    expect(screen.getByText(/a native speaker has not checked it yet/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('தமிழ் (Tamil) · Preview'));
+    expect(screen.getByText('ஆப் மொழி')).toBeTruthy();
+    expect(screen.getByText(/^Home/)).toBeTruthy(); // the label a person gave an address is not the Home tab
+    expect(screen.getAllByText('Asha Rao').length).toBeGreaterThan(0);
+    expect(reqs.filter((r) => r.method !== 'GET')).toEqual([]);
+    await fireEvent.press(screen.getByText('English'));
+    expect(screen.getByText('App language')).toBeTruthy();
+  });
+});

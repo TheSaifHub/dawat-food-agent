@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import Constants from 'expo-constants';
@@ -14,6 +14,7 @@ import { Loading, ErrorBox } from '@/components/LoadState';
 import { Card } from '@/components/BillParts';
 import { WalletHistory, WalletTile } from '@/components/WalletParts';
 import { RazorpayAddMoney } from '@/components/RazorpayPay';
+import { useLanguage } from '@/lib/language';
 import { useSession } from '@/lib/session';
 import { useUserLoad } from '@/lib/userload';
 import { isWalletView, type WalletView } from '@/lib/wallet';
@@ -78,7 +79,7 @@ function Profile() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Avatar name={name} />
             <View style={{ flex: 1 }}>
-              <AppText variant="title" weight={700}>
+              <AppText variant="title" weight={700} verbatim>
                 {name}
               </AppText>
               {how ? (
@@ -127,6 +128,8 @@ function Profile() {
         ? PREF_KEYS.map((key) => <PrefRow key={key} prefKey={key} saved={prefs.data.preferences?.[key]} change={change} />)
         : null}
 
+      <LanguageSetting />
+
       <AppText variant="title" weight={800} accessibilityRole="header">
         Addresses
       </AppText>
@@ -136,7 +139,7 @@ function Profile() {
       {addresses.status === 'ok'
         ? addresses.data.addresses.map((a) => (
             <Card key={a.address_id}>
-              <AppText weight={700}>
+              <AppText weight={700} verbatim>
                 {a.label}
                 {a.is_default ? ' · Default' : ''}
               </AppText>
@@ -177,6 +180,29 @@ function Profile() {
         }}
       />
     </Screen>
+  );
+}
+
+/** The language of the screens, kept on this phone. Drawn only while the server offers an extra language (D-119). */
+function LanguageSetting() {
+  const { pack, offered, choose, check } = useLanguage();
+  useEffect(() => check(), [check]);
+  if (offered.length === 0) return null;
+  return (
+    <>
+      <AppText variant="title" weight={800} accessibilityRole="header">
+        App language
+      </AppText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Chip label="English" selected={pack === null} onPress={() => choose(null)} />
+        {offered.map((o) => (
+          <Chip key={o.code} label={`${o.native} (${o.name})${o.preview ? ' · Preview' : ''}`} selected={pack?.code === o.code} onPress={() => choose(o.code)} />
+        ))}
+      </View>
+      <AppText variant="caption" color={colors.muted}>
+        {`This changes the words on the screens, on this phone only. Dawat AI answers in the language you write in.${offered.some((o) => o.preview) ? ' Preview: a native speaker has not checked it yet, so some words may be wrong and some stay in English.' : ''}`}
+      </AppText>
+    </>
   );
 }
 

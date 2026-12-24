@@ -28,6 +28,7 @@ from collections import Counter
 
 from psycopg import Connection
 
+from app import lang
 from app.tools.areas import resolve_area
 from app.tools.categories import CATEGORIES, normalise_category
 from app.tools.dish_query import EXACT, NAME, ALIAS, understand
@@ -57,7 +58,7 @@ def _check(is_veg, max_spice, max_price, category, limit) -> dict | None:
                                   or not 1 <= max_price <= MAX_PRICE_LIMIT):
         return _invalid(f"max_price must be a whole number of rupees from 1 to {MAX_PRICE_LIMIT}")
     if category is not None and (not isinstance(category, str) or not normalise_category(category)):
-        return _invalid(f"unknown category {category!r}", allowed_categories=CATEGORIES)
+        return _invalid("unknown category", allowed_categories=CATEGORIES)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
         return _invalid(f"limit must be a whole number from 1 to {MAX_LIMIT}")
     return None
@@ -107,7 +108,7 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
         r = resolve_area(ref, text)
         return r["status"] == "ok" and r.get("matched_by") == "exact"
 
-    m = understand(query, idx, area_score, area_exact)
+    m = understand(query, idx, area_score, area_exact, packs=True)
     u = m.understood
 
     # ── filters: explicit and understood, combined so they only get stricter ──
@@ -155,7 +156,7 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
     # ── the dishes ──
     if m.status == "confirm":
         return {"status": "confirm_dish", **base, "confirm": m.confirm,
-                "message": f"Ask the user: did you mean '{m.confirm['candidate']}' (for '{m.confirm['word']}')? "
+                "message": "Ask the user: did you mean `confirm.candidate` (they wrote `confirm.word`)? "
                            "Search again only if they say yes."}
     if m.status == "none":
         return {"status": "no_dish_match", **base, "suggestions": m.suggestions,
@@ -223,10 +224,10 @@ def search_dishes(conn: Connection, query: str, area: str | None = None, is_veg:
         msg.append(f"The ₹{price_max} limit is for all {qty} together: every result shows total_for_quantity (food only, "
                    "delivery and GST are added at checkout). Quote that total, not only the price of one.")
     if u.unmatched_words:
-        msg.append(f"No dish matched the words {u.unmatched_words}: these results ignore them. Tell the user we "
+        msg.append("No dish matched the words in `understood.unmatched_words`: these results ignore them. Tell the user we "
                    "don't have that; never present these results as that dish.")
     if u.corrections:
-        msg.append(f"Typos read as {u.corrections}; mention it.")
+        msg.append("Typos were corrected (`understood.typo_corrections`); mention it.")
     if u.quantity or user_qty:
         msg.append(f"The user wants {u.quantity or user_qty}: use it as the quantity when adding to the cart.")
     if u.people:
@@ -246,13 +247,13 @@ def _users_quantity_budget(ref, idx, area_score, area_exact, user_text, query) -
     if not isinstance(user_text, str) or not user_text.strip() or len(user_text) > 2000:
         return None
     try:
-        uu = understand(user_text.strip(), idx, area_score, area_exact).understood
+        uu = understand(user_text.strip(), idx, area_score, area_exact, packs=True).understood
     except Exception:                              # a message the parser can't read is simply not a budget request
         return None
     q, b = uu.quantity, uu.max_price
     if not (isinstance(q, int) and not isinstance(q, bool) and q > 1 and isinstance(b, int) and not isinstance(b, bool) and b > 0):
         return None
-    if not (_tokens(" ".join(uu.words)) & _tokens(query)):
+    if not (_tokens(" ".join(uu.words)) & _tokens(lang.to_core(query))):
         return None
     return q, b
 
@@ -271,7 +272,7 @@ def user_quantity_budget(conn: Connection, user_text: str | None) -> tuple[int, 
         return r["status"] == "ok" and r.get("matched_by") == "exact"
 
     try:
-        uu = understand(user_text.strip(), ref.dish_index, area_score, area_exact).understood
+        uu = understand(user_text.strip(), ref.dish_index, area_score, area_exact, packs=True).understood
     except Exception:
         return None
     q, b = uu.quantity, uu.max_price
@@ -324,8 +325,7 @@ def _over_budget_for_quantity(out: dict, ref, priced_out: list, tiers: dict, nea
     out["reason"] = "over_budget_for_quantity"
     out["over_budget_for_quantity"] = {"quantity": qty, "budget": budget, "cheapest": item, "price_each": each,
                                        "total_for_quantity": total, "short_by": total - budget, "one_fits": each <= budget}
-    where = f"{item['restaurant']['name']} ({item['branch']['area']})"
-    out["message"] = (f"{qty} of these cost more than the ₹{budget} limit. The cheapest is {item['name']} at {where}: "
+    out["message"] = (f"{qty} of these cost more than the ₹{budget} limit. The cheapest is `over_budget_for_quantity.cheapest`: "
                       f"₹{each} for one, ₹{total} for {qty} (food only; delivery and GST are added at checkout). Say it "
                       f"plainly: one is ₹{each}, {qty} would be ₹{total}, over their ₹{budget}. Then ask whether to raise "
                       "the limit or pick something cheaper. Add nothing and never present these as within the limit.")

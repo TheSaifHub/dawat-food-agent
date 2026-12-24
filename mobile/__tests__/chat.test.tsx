@@ -605,6 +605,23 @@ describe('cards: the answer is a plain "Yes" or "No" in the chat, nothing else',
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   };
 
+  test('a reply in a preview language says so once in the chat; other replies never do (v1.1 feature 3)', async () => {
+    const note = /is a preview: a Tamil speaker has not checked it yet/;
+    const tamil = REPLY({ text: 'வணக்கம்', language: { code: 'ta', name: 'Tamil', preview: true } });
+    await open();
+    happyTurn(REPLY({ text: 'Hello.' }));
+    await typeAndSend('hi');
+    await screen.findByText('Hello.');
+    expect(screen.queryByText(note)).toBeNull();
+    happyTurn(tamil);
+    await typeAndSend('vanakkam');
+    await waitFor(() => expect(screen.getAllByText(note)).toHaveLength(1));
+    happyTurn(tamil);
+    await typeAndSend('vanakkam');
+    await waitFor(() => expect(screen.getAllByText('வணக்கம்')).toHaveLength(2));
+    expect(screen.getAllByText(note)).toHaveLength(1);
+  });
+
   test('Yes sends exactly "Yes" and No sends exactly "No"; no confirm, order or payment route is ever called', async () => {
     await open();
     happyTurn(REPLY({ text: 'Ready to order?', card: ORDER_CARD, cardText: 'Order 2 Idli for Rs 314' } as Partial<Reply>));

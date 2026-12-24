@@ -21,6 +21,7 @@ Only a convenience is behind this list, never a safety rule: save/delete_prefere
 missed phrase here costs the user one more sentence ("please remember that…"), never a wrong change.
 """
 
+from app import lang
 from app.agent import cards
 from app.agent.tools import TOOLS
 from app.tools import cart as cart_tools
@@ -51,7 +52,7 @@ def wants_preferences(history: list[dict], user_message: str | None) -> bool:
     if isinstance(card, dict) and card.get("kind") == "preference":
         return True
     low = _plain(user_message)
-    return any(p in low for p in PREFERENCE_PHRASES)
+    return any(p in low for p in (*PREFERENCE_PHRASES, *lang.words("preferences", "phrases")))
 
 
 def order_yes(history: list[dict], user_message: str | None) -> bool:

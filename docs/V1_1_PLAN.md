@@ -214,7 +214,9 @@ Follows `docs/W7_RAZORPAY_PLAN.md` (written 2026-12-10, still unbuilt): Razorpay
 
 ## 5. Suggested order, and why
 
-Saif's order is 1 to 7 with voice last. My only suggestions: do **4 (support) before 3 (languages)**, because the four-language work is the largest eval cost and support is small and independent; and do **2 (zoom first, ratings second)** so the cheap part ships early. **6 (Razorpay)** waits only on Saif's Razorpay account, so it can start any time he has the keys. **5 (weekly plan)** is last before voice, after the Gemini quota behaviour of 1 to 4 is known.
+**ORDER NOW (Saif, 2026-12-24), replacing everything below in this section:** (1) the "update available" bar + a fresh APK, (2) languages, one at a time, Tamil first, (3) voice, with the new APK 1.1.0, (4) the support assistant, (5) meal planning, (6) the final eval pass. The demo video waits until the app is complete. Languages were started first, at Saif's request.
+
+*Before 2026-12-24:* Saif's order is 1 to 7 with voice last. My only suggestions: do **4 (support) before 3 (languages)**, because the four-language work is the largest eval cost and support is small and independent; and do **2 (zoom first, ratings second)** so the cheap part ships early. **6 (Razorpay)** waits only on Saif's Razorpay account, so it can start any time he has the keys. **5 (weekly plan)** is last before voice, after the Gemini quota behaviour of 1 to 4 is known.
 
 Each feature is built as modules, one at a time: plan, implement, test, show, then the next. After each, an EAS Update and a web redeploy are Saif's commands.
 
@@ -231,12 +233,15 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 
 ## 6b. Build status
 
-- **Feature 1, numbered picks: shipped** (Saif: EAS Update 8e393b93, Render, web). It is OFF by default (`NUMBERED_PICKS`) until prompt v9 and a live eval pass. See D-114 addendum.
+- **Feature 1, numbered picks: shipped** (Saif: EAS Update 8e393b93, Render, web). **ON in production since 2026-12-22** (`NUMBERED_PICKS=1` on Render), so prompt v9 is live; it is over the token cap. Prompt v10 (D-120) is built to replace it and waits for a live eval pass.
 - **Feature 2A, photo zoom: SHIPPED 2026-12-23**, checked on the installed APK (D-115).
 - **Feature 6, Razorpay test checkout: SHIPPED 2026-12-23** on Render, EAS Update and web (web stays wallet-only), checked on the installed APK (D-116).
 - **Feature 2B, dish ratings: phone check PASSED 2026-12-24, not shipped yet** (D-117). OFF by default (`DISH_RATINGS`). Migration 0020 is on Supabase since 2026-12-24 (Saif approved; backup first). Left: ship the code, then `DISH_RATINGS=1` on Render.
 - **Feature 8, restaurant search: phone check PASSED 2026-12-24, not shipped yet** (D-118). No switch and no migration. The full-name rule (D-118) was added after the phone check.
-- Features 3, 4, 5, 7: not started. **On pause (Saif, 2026-12-24):** once ratings and search ship, feature work pauses for the investor demo.
+- **Feature 3, languages: shared part + Tamil BUILT 2026-12-24, OFF by default (`EXTRA_LANGUAGES`), not shipped, no live run and no phone check yet** (D-119). Left for Tamil: the live eval run (Saif approves it), a phone check, a Tamil speaker (`docs/review/TAMIL_REVIEW.csv`). Then Kannada, Malayalam, Odia: data only.
+- **Private notes removed from replies + four small Day 1 fixes: BUILT 2026-12-24, not shipped** (D-122).
+- **Update bar: BUILT 2026-12-24, not shipped, no phone check yet** (D-121). Fresh APK: planned in `docs/FRESH_APK_PLAN.md`, not built.
+- 7 (voice), 4 (support), 5 (meal planning): not started, in the order of section 5. The earlier pause for the investor demo is cancelled (Saif, 2026-12-24).
 
 ## 7. Not part of this plan, still open
 

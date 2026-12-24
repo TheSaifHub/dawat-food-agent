@@ -30,7 +30,7 @@ function RichText({ text, color }: { text: string; color: string }) {
     runs.forEach((r, j) =>
       children.push(
         r.bold ? (
-          <AppText key={`${i}-${j}`} weight={700} color={color}>
+          <AppText key={`${i}-${j}`} weight={700} color={color} verbatim>
             {r.text}
           </AppText>
         ) : (
@@ -40,7 +40,7 @@ function RichText({ text, color }: { text: string; color: string }) {
     );
   });
   return (
-    <AppText color={color} selectable>
+    <AppText color={color} selectable verbatim>
       {children}
     </AppText>
   );
@@ -63,6 +63,15 @@ export function Bubble({ m }: { m: Extract<ChatMessage, { role: 'user' | 'assist
     >
       <RichText text={m.text} color={mine ? colors.white : colors.ink} />
     </View>
+  );
+}
+
+/** Shown once in a chat, under the first reply in a language no native speaker has checked yet. */
+export function PreviewNote({ name }: { name: string }) {
+  return (
+    <AppText variant="caption" color={colors.muted} verbatim>
+      {`${name} is a preview: a ${name} speaker has not checked it yet.`}
+    </AppText>
   );
 }
 

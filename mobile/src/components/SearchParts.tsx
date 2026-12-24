@@ -5,9 +5,11 @@ import { AppText } from './AppText';
 import { ErrorBox, Loading } from './LoadState';
 import { Tile } from './Tile';
 import { MAX_LETTERS, placeLine, tidy, whyLine, type SearchHit, type SearchState } from '@/lib/search';
+import { useTranslate } from '@/lib/language';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 export function SearchBar({ value, onChange, onSubmit }: { value: string; onChange: (t: string) => void; onSubmit: () => void }) {
+  const tr = useTranslate();
   // The focus mark goes round the whole bar (a browser would draw a square inside it).
   const [focused, setFocused] = useState(false);
   return (
@@ -19,7 +21,7 @@ export function SearchBar({ value, onChange, onSubmit }: { value: string; onChan
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Search restaurants or dishes"
+        placeholder={tr('Search restaurants or dishes')}
         placeholderTextColor={colors.muted}
         accessibilityLabel="Search restaurants or dishes"
         autoCorrect={false}

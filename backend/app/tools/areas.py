@@ -22,6 +22,7 @@ A near-miss is never silently snapped to a covered area.
 
 from rapidfuzz import fuzz
 
+from app import lang
 from app.text import compact
 from app.tools.reference import Reference
 
@@ -29,6 +30,7 @@ AUTO_MIN, CONFIRM_MIN, MARGIN, SUGGEST_MIN, MAX_SUGGESTIONS = 88, 80, 10, 70, 3
 COVERAGE = "Hyderabad city (OpenStreetMap relation 7868535: the old city, Secunderabad and the western IT corridor)"
 CITY_WORDS = {"hyderabad", "hyd", "hyderbad", "hydrabad", "secunderabadhyderabad", "city", "anywhere", "హైదరాబాద్"}
 # Checked against the boundary polygon in Phase 2 (D-009); both lie just outside relation 7868535.
+OUTSIDE_NAMES = {"manikonda": "Manikonda", "bowenpally": "Bowenpally", "bowenpalli": "Bowenpally"}      # as we write them, never as typed
 KNOWN_OUTSIDE = {
     "manikonda": "Manikonda: both OpenStreetMap points for it are outside our boundary (D-009)",
     "bowenpally": "Bowenpally: about 118 m outside our boundary, in the Secunderabad Cantonment notch (D-009)",
@@ -41,13 +43,13 @@ def area_json(area: dict) -> dict:
 
 
 def resolve_area(ref: Reference, text: str | None) -> dict:
-    q = compact(text or "")
+    q = compact(lang.area_name(text or ""))
     if not q or q in CITY_WORDS:
         return {"status": "needs_area", "input": text,
                 "message": "Ask the user for a specific area or locality (e.g. Madhapur, Banjara Hills, Charminar)."}
     if q in KNOWN_OUTSIDE:
-        return {"status": "outside_coverage", "input": text, "reason": KNOWN_OUTSIDE[q], "coverage": COVERAGE,
-                "message": "Tell the user Dawat does not deliver there yet. Do not suggest restaurants there."}
+        return {"status": "outside_coverage", "input": text, "name": OUTSIDE_NAMES[q], "reason": KNOWN_OUTSIDE[q], "coverage": COVERAGE,
+                "message": f"Tell the user Dawat does not deliver to {OUTSIDE_NAMES[q]} yet, naming it. Do not suggest restaurants there."}
 
     best: dict[str, float] = {}
     for area_id, key in ref.area_keys:
@@ -62,7 +64,7 @@ def resolve_area(ref: Reference, text: str | None) -> dict:
     clear_lead = top - runner_up >= MARGIN
     if top >= AUTO_MIN and clear_lead:
         return {"status": "ok", "area": area_json(ref.areas[top_id]), "matched_by": "fuzzy", "input": text,
-                "message": f"Interpreted '{text}' as {ref.areas[top_id]['name']}; mention this to the user."}
+                "message": f"The area was read as {ref.areas[top_id]['name']}; mention this to the user."}
     if top >= CONFIRM_MIN and clear_lead:
         return {"status": "confirm_area", "input": text, "candidate": area_json(ref.areas[top_id]), "coverage": COVERAGE,
                 "message": f"Ask the user: did you mean {ref.areas[top_id]['name']}? Continue with it only if they say "

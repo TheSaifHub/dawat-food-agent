@@ -39,20 +39,24 @@ from typing import Callable
 
 from psycopg import Connection
 
-from app.agent import cards, ledger, llm, offer, picks
+from app import lang
+from app.agent import cards, ledger, llm, notes, offer, picks
 from app.agent.names import correct_names
+from app.agent.prompts import for_language
 from app.tools import cart as cart_tools
 from app.tools.reference import get_reference
 from app.tools import wallet_pay
 from app.tools.payments import ATTEMPT_TTL_MINUTES
 from app.tools.preferences import saved_diet
-from app.agent.tools import ToolContext, run_tool, tool_schemas
+from app.text import tokens
+from app.agent.tools import ToolContext, only_unknown_options, run_tool, tool_schemas
 from app.planner.plan import SHOW_PLANS_NOTE
 
 log = logging.getLogger("dawat.agent")
 
 MAX_TOOL_CALLS = 8                  # actions: tools that change the cart, ask for a yes, order, pay or save something
 MAX_LOOKUPS = 12                    # read-only lookups: they change nothing, so they have their own, larger budget
+MAX_FREE_RETRIES = 4                # calls refused only for an option that doesn't exist: this many a turn cost no step
 LOOKUP_TOOLS = frozenset({"search_restaurants", "search_dishes", "get_menu", "plan_meal", "view_cart", "get_user_history",
                           "get_preferences", "track_order"})
 STEP_CAP_MESSAGE = "That took more steps than I can manage in one go. Could you say it again, a bit more simply?"
@@ -84,6 +88,8 @@ class Turn:
     plans: list[dict] | None = None                 # this turn's plan options, shown as cards in the web chat (D-058)
     payment: dict | None = None                     # {cart_id, quote_id, grand_total, wallet}: the app shows the Pay buttons (D-061, W4)
     ledger: dict | None = None                      # {entries, text}: what was / wasn't added, built by code (Session 32)
+    language: object | None = None                  # app.lang.Spoken when the turn is in an extra language (D-119), else None
+    notes_removed: int = 0                          # private notes the model wrote into its text, taken out before anyone saw them (D-122)
     choices: dict | None = None                     # the numbered list shown under the reply (v1.1, agent/picks.py); None = none
 
 
@@ -135,6 +141,10 @@ def _arguments_for_trace(raw) -> dict:
     return parsed if isinstance(parsed, dict) else {"_unparsed": str(raw)[:SUMMARY_TEXT]}
 
 
+def _item_of(attempt: dict) -> tuple:
+    return attempt["arguments"].get("item_id"), attempt["arguments"].get("branch_id")
+
+
 def _tool_results(messages: list[dict]) -> list:
     out = []
     for m in messages:
@@ -182,10 +192,19 @@ def _run_one(conn: Connection, call: dict, ctx: ToolContext) -> tuple[dict, str 
     return result, error, round((time.perf_counter() - started) * 1000)
 
 
-def _payment_pending_reply(payment: dict) -> str:
+def _payment_pending_reply(payment: dict, who=None) -> str:
     """Built by code when the model fails after the user said yes (D-061): the order is NOT placed until they pay."""
-    return (f"Your order is not placed yet: total ₹{payment['grand_total']}. Dawat AI is busy right now, so I can't "
-            "say more. Tap Pay to finish, or open your cart.")
+    return lang.say(who, "Your order is not placed yet: total ₹{total}. Dawat AI is busy right now, so I can't "
+                    "say more. Tap Pay to finish, or open your cart.", total=payment["grand_total"])
+
+
+def _spoken(conn: Connection, history: list[dict], message: str):
+    """The extra language this turn is in (app/lang), or None. Dish and area names say nothing about the language."""
+    if not lang.active():
+        return None
+    ref = get_reference(conn)
+    names = {w for a in ref.areas.values() for w in tokens(a["name"])}
+    return lang.spoken(history, message, ref.dish_index.dish_vocab | names)
 
 
 # ─── the turn ────────────────────────────────────────────────────────────────────────────────────────────
@@ -221,13 +240,17 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     ends with status "cancelled" and a code-built reply, and it shows NO card and NO plan options: a card nobody
     saw must never be something a later "yes" can act on. Whatever was committed before stays."""
     stopped = should_stop or (lambda: False)
-    resolved = picks.resolve(history, user_message) if picks.enabled() else None       # v1.1: "2", "second one", "2 wala" against the previous reply's list
+    who = _spoken(conn, history, user_message)
+    if who:
+        system_prompt, prompt_version = for_language(system_prompt, prompt_version, who)
+    resolved = picks.resolve(history, user_message, get_reference(conn).dish_index.name_numbers) if picks.enabled() else None       # v1.1: "2", "second one", "2 wala" against the previous reply's list
     if resolved and resolved["type"] == "refusal":        # answered by code: no model request, and the list stays open
-        final = {"role": "assistant", "content": resolved["reply"]}
+        reply = picks.refusal_in(who, resolved) if who else resolved["reply"]
+        final = {"role": "assistant", "content": reply}
         if resolved["choices"]:
             final[picks.CHOICES_KEY] = resolved["choices"]
-        return Turn(reply=resolved["reply"], status="ok", messages=[{"role": "user", "content": user_message}, final],
-                    choices=resolved["choices"])
+        return Turn(reply=reply, status="ok", messages=[{"role": "user", "content": user_message}, final],
+                    choices=resolved["choices"], language=who)
     had_items = False
     if user_id:
         # D-045: a confirmation lasts only for the turn of its yes. Any cart still confirmed when a new message
@@ -252,9 +275,9 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     new = [{"role": "user", "content": user_message}]
     if resolved:                                          # a pick: the item is the list's own; the model only gets its ids
         new[0][picks.PICK_KEY] = {k: resolved[k] for k in ("n", "kind", "item", "list_id")}
-    turn = Turn(reply="", status="ok", messages=new)
+    turn = Turn(reply="", status="ok", messages=new, language=who)
     tools = tool_schemas(ctx.offered)
-    calls_made = actions_made = lookups_made = 0
+    calls_made = actions_made = lookups_made = unknown_options = 0
     added_to_cart, payment = False, None
     results: list[tuple[str, dict]] = []                  # this turn's tool results, for its one card (D-046)
     add_attempts: list[dict] = []                         # every add_to_cart call and its status, for the ledger
@@ -265,7 +288,7 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     while True:
         if stopped():
             turn.status = "cancelled"
-            turn.reply = CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE
+            turn.reply = lang.say(who, CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE)
             break
         try:
             answer = chat([{"role": "system", "content": system_prompt}, *cards.for_model(history), *cards.for_model(new)],
@@ -273,14 +296,15 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
         except llm.LLMUnavailable as e:
             turn.llm_calls.append({"model": None, "attempts": e.attempts, "seconds": None, "usage": None})
             turn.status = "busy"
-            turn.reply = (_payment_pending_reply(payment) if payment else
-                          BUSY_WITH_CART if added_to_cart else llm.BUSY_MESSAGE)
+            turn.reply = (_payment_pending_reply(payment, who) if payment else
+                          lang.say(who, BUSY_WITH_CART if added_to_cart else llm.BUSY_MESSAGE))
             break
         turn.llm_calls.append({"model": answer["model"], "attempts": answer["attempts"],
                                "seconds": answer["seconds"], "usage": answer["usage"]})
         calls = answer["message"]["tool_calls"]
         if not calls:
-            turn.reply, turn.corrections = correct_names(answer["message"]["content"], _tool_results(history + new),
+            said, turn.notes_removed = notes.strip_notes(answer["message"]["content"], user_message)
+            turn.reply, turn.corrections = correct_names(said, _tool_results(history + new),
                                                          [r["name"] for r in get_reference(conn).restaurants.values()])
             if turn.corrections:                              # logged like a step, so evals and the panel see it
                 turn.traces.append({"step": calls_made + 1, "tool_name": "name_correction", "arguments": {},
@@ -288,7 +312,12 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                                     "error": None, "latency_ms": 0, "provider": answer["model"].split("/", 1)[0],
                                     "model": answer["model"], "prompt_version": prompt_version})
             break
-        new.append(answer["raw_message"])                     # unchanged: Gemini needs its thought signatures
+        raw = answer["raw_message"]                           # otherwise unchanged: Gemini needs its thought signatures
+        if isinstance(raw.get("content"), str):               # text beside a tool call is saved too
+            text, removed = notes.strip_notes(raw["content"], user_message)
+            if removed:
+                raw = {**raw, "content": text or None}
+        new.append(raw)
 
         capped = False
         cancelled = False
@@ -307,7 +336,10 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                             "content": '{"status":"not_run","message":"Step limit reached for this turn."}'})
                 continue
             calls_made += 1
-            lookups_made, actions_made = lookups_made + is_lookup, actions_made + (not is_lookup)
+            if unknown_options < MAX_FREE_RETRIES and only_unknown_options(call["name"], call["arguments"]):
+                unknown_options += 1                           # D-122: refused for an option that doesn't exist: nothing ran, so no step is spent
+            else:
+                lookups_made, actions_made = lookups_made + is_lookup, actions_made + (not is_lookup)
             call_key = call["name"] + json.dumps(_arguments_for_trace(call["arguments"]), sort_keys=True, default=str)
             if call_key in refused:                            # D-103: the same refused call again: not run, not counted in the ledger
                 no_more_tools = True
@@ -354,16 +386,20 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                         "content": to_model(result)})
         if cancelled:
             turn.status = "cancelled"
-            turn.reply = CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE
+            turn.reply = lang.say(who, CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE)
             break
         if capped:
-            turn.status, turn.reply = "step_cap", STEP_CAP_MESSAGE
+            turn.status, turn.reply = "step_cap", lang.say(who, STEP_CAP_MESSAGE)
             break
 
     if turn.status == "ok" and stopped():                    # the client left while the model was finishing
         turn.status = "cancelled"
+    model_text = bool(turn.reply.strip())
+    fixed = {_item_of(a) for a in add_attempts if a["status"] == "ok"}      # a quantity put right in the same turn is not a failed add
+    add_attempts = [a for a in add_attempts if a["status"] != "wrong_quantity" or _item_of(a) not in fixed]
+    never_fixed = any(a["status"] == "wrong_quantity" for a in add_attempts)
     if user_id and add_attempts and turn.status in ("ok", "step_cap", "busy"):
-        turn.ledger = ledger.build(conn, add_attempts, cart_tools.view_cart(conn, user_id), force=usual_turn)
+        turn.ledger = ledger.build(conn, add_attempts, cart_tools.view_cart(conn, user_id), force=usual_turn or never_fixed, who=who)
         if turn.ledger:                                       # code's own words, appended after the model's reply
             turn.reply = turn.reply + "\n\n" + turn.ledger["text"] if turn.reply else turn.ledger["text"]
     turn.payment = payment              # code-built from the tool result, so it shows even if the model failed after
@@ -380,5 +416,9 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             turn.choices = picks.build(results)
             if turn.choices:
                 final[picks.CHOICES_KEY] = turn.choices
+    if not model_text and (turn.card or turn.choices or turn.plans or payment or not turn.reply):    # the reply was only a private note
+        lead = lang.say(who, notes.fallback(payment=payment, card=turn.card, plans=turn.plans, choices=turn.choices))
+        turn.reply = lead + "\n\n" + turn.reply if turn.reply else lead
+        final["content"] = turn.reply
     new.append(final)
     return turn

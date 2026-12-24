@@ -173,11 +173,11 @@ def search_restaurants(conn: Connection, query: str, area: str | None = None, li
         # Telugu-script chain names are unreviewed transliterations: offer the name, show nothing until the user agrees
         names = list(dict.fromkeys(r["name"] for r in results))[:3]
         return {"status": "confirm_name", "query": query, "did_you_mean": names,
-                "message": f"Ask the user: Did you mean {' or '.join(names)}? Do not show a menu or branches until "
+                "message": "Ask the user whether they meant one of the names in `did_you_mean`. Do not show a menu or branches until "
                            "they say yes; then search again with that name."}
     if not results and not not_near and (names := _did_you_mean(ref, core_c)):
         return {"status": "confirm_name", "query": query, "did_you_mean": names,
-                "message": f"Ask the user: Did you mean {' or '.join(names)}? Do not show a menu or branches until "
+                "message": "Ask the user whether they meant one of the names in `did_you_mean`. Do not show a menu or branches until "
                            "they say yes; then search again with that name."}
     if results:
         best_tier = results[0]["match"]

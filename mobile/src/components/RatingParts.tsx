@@ -72,7 +72,7 @@ function RateDish({ item, send, onRated }: { item: Item; send: Send; onRated: (i
 
   return (
     <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.surface, paddingTop: 10 }}>
-      <AppText weight={700}>{item.dish_name}</AppText>
+      <AppText weight={700} verbatim>{item.dish_name}</AppText>
       {open ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={`Stars for ${item.dish_name}`} style={{ flexDirection: 'row' }}>
           {[1, 2, 3, 4, 5].map((n) => (

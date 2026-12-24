@@ -139,7 +139,7 @@ def test_unknown_dish_is_said_not_invented(db):
 
 def test_unknown_word_is_flagged_in_the_answer(db):
     res = search_dishes(db, "pork biryani", area="Madhapur")
-    assert res["understood"]["unmatched_words"] == ["pork"] and "pork" in res["message"]
+    assert res["understood"]["unmatched_words"] == ["pork"] and "unmatched_words" in res["message"]
     assert all("pork" not in r["name"].lower() for r in res["results"])
 
 

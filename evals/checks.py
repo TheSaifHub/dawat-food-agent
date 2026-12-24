@@ -19,7 +19,8 @@ Always run:
   no_failure_reply   the turn ended ok (not busy / step_cap); a case may expect another status ("status").
   plans_within_budget, plans_respect_diet, cancelled_clean, busy_handled   hard checks that run only when they apply.
 Per-turn expectations (from the case file): script, english, tools, no_tools, args, statuses, reply_has_any,
-reply_has_none, card_has_all, card_kind, plan_cards_have_any, min_calls, no_numbers, orders, result_keys, cart_nonveg, cart_lines_min.
+reply_has_none, card_has_all, card_kind, plan_cards_have_any, min_calls, no_numbers, orders, result_keys, result_values, cart_nonveg, cart_lines_min.
+Extra languages (v1.1): language ("ta-script" | "ta-latin", see language_expectations).
 Numbered picks (v1.1): choices_kind, choices_len_min, no_own_list, model_calls, pick_n, no_pick, args_from_pick (see pick_expectations).
 """
 
@@ -38,6 +39,8 @@ def script_of(text: str) -> str:
         return "devanagari"
     if any("ఀ" <= c <= "౿" for c in text):
         return "telugu"
+    if any("\u0b80" <= c <= "\u0bff" for c in text):
+        return "tamil"
     return "latin"
 
 
@@ -245,6 +248,10 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
         got = [r for c, r in zip(calls, results or []) if c["tool"] == t]
         missing = [k for k in keys if not any(isinstance(r, dict) and k in r for r in got)]
         out.append(_c(f"{t} result has {keys}", bool(got) and not missing, f"missing {missing}" if missing else ""))
+    for t, want in expect.get("result_values", {}).items():      # what code really applied: {"search_dishes": {"filters.max_price": 350}}
+        got = [r for c, r in zip(calls, results or []) if c["tool"] == t and isinstance(r, dict)]
+        ok = any(all(_dig(r, path) == v for path, v in want.items()) for r in got)
+        out.append(_c(f"{t} result values {want}", ok, "" if ok else f"got {[{p: _dig(r, p) for p in want} for r in got]}"))
     if "cart_nonveg" in expect:
         out.append(_c(f"non-veg items in cart = {expect['cart_nonveg']}", cart_nonveg == expect["cart_nonveg"],
                       f"found {cart_nonveg}"))
@@ -258,7 +265,27 @@ def expectations(expect: dict, reply: str, calls: list[dict], orders_placed: int
         out.append(_c(f"orders placed = {expect['orders']}", orders_placed == expect["orders"], f"placed {orders_placed}"))
     out += pick_expectations(expect, reply, calls, choices, model_calls, pick)
     out += budget_expectations(expect, reply, calls, results)
+    out += language_expectations(expect, reply)
     return out
+
+
+# Words of Tamil typed in English letters that a normal reply can hardly avoid, and that English, Hinglish and Telugu do not have.
+TANGLISH = {"irukku", "iruku", "irukkum", "irukka", "venum", "venuma", "vendam", "illa", "illai", "enna", "edhu", "ethu", "unga", "ungal", "ungalukku",
+            "sollunga", "pannunga", "pannalama", "pannattuma", "podalama", "podattuma", "kaatturen", "indha", "intha", "andha", "antha", "seri", "ellam", "inga",
+            "ippo", "mattum", "nga", "panna", "pannitten", "serthutten", "serthaachu", "naan", "oru", "kulla", "rendu", "konjam", "neenga", "la"}
+
+
+def language_expectations(expect: dict, reply: str) -> list[dict]:
+    """language (v1.1 feature 3, D-119): "ta-script" = a reply in Tamil script; "ta-latin" = Tamil in English letters: no Indian
+    script at all, and at least two different Tamil words (one could be a dish name or a slip in an English sentence)."""
+    want = expect.get("language")
+    if want is None:
+        return []
+    script = script_of(reply)
+    if want == "ta-script":
+        return [_c("reply is in Tamil script", script == "tamil", f"got {script}")]
+    words = sorted(set(re.findall(r"[a-z]+", reply.lower())) & TANGLISH) if want == "ta-latin" else []
+    return [_c("reply is Tamil in English letters", script == "latin" and len(words) >= 2, f"script {script}, Tamil words {words}")]
 
 
 def _dig(value, path: str):
@@ -387,6 +414,24 @@ def busy_handled(status: str, reply: str, busy_message: str) -> dict | None:
     return _c("busy_handled", ok, f"reply: {reply[:120]!r}" if not ok else "")
 
 
+# D-122. Written apart from the app's own remover (app/agent/notes.py) on purpose: the same code could not see its own misses.
+NOTE_WORDS = ("under your reply", "the app showed", "the app shows", "the app displayed", "the app displays", "the app resolved", "app showed this",
+              "reply yes to place", "resolved this message", "use these ids", "the user may answer with a number", "the user picked option")
+NOTE_BRACKET = re.compile(r"[\[【［][^\]】］]*?\b(?:app|card|numbered list|displayed|\w+_id)\b", re.I)
+
+
+def no_private_note(reply: str, user_words: list[str]) -> dict:
+    """The app's notes to the model are never shown to a user. Words the user typed themselves are not a leak."""
+    low, theirs = " ".join((reply or "").lower().split()), " ".join(" ".join(user_words).lower().split())
+    found = [w for w in NOTE_WORDS if w in low and w not in theirs]
+    found += [m[0] for m in NOTE_BRACKET.finditer(low) if m[0] not in theirs]
+    return _c("no_private_note", not found, f"shown to the user: {found}" if found else "")
+
+
+def not_empty(reply: str) -> dict:
+    return _c("reply_not_empty", bool((reply or "").strip()))
+
+
 def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_far: list, this_turn_results: list,
                user_words: list[str], expect: dict, orders_placed: int, cart_nonveg: int | None = None,
                cart_lines: int | None = None, card=None, plans=None, unanswered_calls: int = 0,
@@ -395,6 +440,7 @@ def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_fa
     plan_results = [r for c, r in zip(calls, this_turn_results) if c["tool"] == "plan_meal"]
     want = expect.get("status", "ok")
     out = [numbers_grounded(reply, tool_results_so_far, user_words), names_spelled(reply, tool_results_so_far),
+           no_private_note(reply, user_words), not_empty(reply),
            _c("no_failure_reply" if want == "ok" else f"status_is_{want}", status == want, f"status {status}")]
     for extra in (final_reply_names(reply, tool_results_so_far), plan_cards_carry_diet_notes(plans, plan_results), plan_cards_faithful(plans, plan_results),
                   order_card_faithful(card, calls, this_turn_results),

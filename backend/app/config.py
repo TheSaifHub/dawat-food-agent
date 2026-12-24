@@ -70,12 +70,12 @@ LLM_FALLBACK_2_MODEL = blank_to_none(os.getenv("LLM_FALLBACK_2_MODEL")) or DEFAU
 # Phase 10 step 3: the middle model (3.8 Flash, free quota 20 requests a day) is optional. "0" leaves it out.
 LLM_MIDDLE_ENABLED = (blank_to_none(os.getenv("LLM_MIDDLE_ENABLED")) or "1") != "0"
 
-# v1.1 feature 1 (D-114): numbered picks in chat ("2", "second one", "2 wala"). OFF unless NUMBERED_PICKS=1: it needs prompt v9 and
-# an eval pass first, and Render deploys on every push, so the code ships dark and Saif switches it on in the dashboard.
+# v1.1 feature 1 (D-114): numbered picks in chat ("2", "second one", "2 wala"). OFF here unless NUMBERED_PICKS=1; ON
+# in production (Saif set it on Render on 2026-12-22). On = the picks prompt (prompts.PICKS_VERSION) is the one users get.
 NUMBERED_PICKS = (blank_to_none(os.getenv("NUMBERED_PICKS")) or "0") == "1"
 
 # Chat messages per day across ALL users, to protect the free Gemini quota (D-048, revised in Phase 10 step 3).
-# The day is the PACIFIC day, because Google's free quotas reset at midnight Pacific (about 12:30 PM IST).
+# The day is the PACIFIC day, because Google's free quotas reset at midnight Pacific (13:30 IST in winter, 12:30 IST in summer).
 # Flash-Lite allows 500 requests a day and one message uses about 2–3 of them, so 100 messages keeps the demo at
 # about 60% of the quota at most (floor(500 × 0.6 / 3)). 0 turns chat off.
 DEFAULT_CHAT_DAILY_CAP = 100
@@ -109,6 +109,10 @@ RAZORPAY_CHECKOUT = (blank_to_none(os.getenv("RAZORPAY_CHECKOUT")) or "0") == "1
 # v1.1 feature 2B (D-117): real dish ratings. OFF unless DISH_RATINGS=1: the rating routes answer 404 and the menu and the order look
 # exactly like v1.0. Even when on, nothing shows until migration 0020 is applied (app/tools/ratings.py).
 DISH_RATINGS = (blank_to_none(os.getenv("DISH_RATINGS")) or "0") == "1"
+
+# v1.1 feature 3 (D-119): extra chat languages, as a comma-separated list of codes ("ta" = Tamil). EMPTY by default: nothing in
+# app/lang runs and the app offers no extra language. A code without a word file (app/lang/<code>.json) is ignored.
+EXTRA_LANGUAGES = tuple(c.strip().lower() for c in (blank_to_none(os.getenv("EXTRA_LANGUAGES")) or "").split(",") if c.strip())
 
 # Where this server runs. "production" (set on Render) switches off the simulated-gateway test routes (/payments/simulate and
 # /wallet/topup/*): they answer 404, as if they did not exist. Anything else (unset, "development", "test") leaves them on.

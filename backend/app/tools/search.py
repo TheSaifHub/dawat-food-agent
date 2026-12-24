@@ -28,7 +28,7 @@ from app.text import compact, tokens
 from app.tools.areas import area_json
 from app.tools.browse import NOT_A_SHORTCUT, _area
 from app.tools.categories import CATEGORY_ALIASES
-from app.tools.dish_query import DishIndex, understand
+from app.tools.dish_query import DishIndex, understand, with_rupees
 from app.tools.reference import FOOD_WORDS, GENERIC_WORDS, Reference, get_reference, km
 from app.tools.restaurants import FUZZY_MIN, WORD_FUZZY_MIN_LEN, _fold_query
 
@@ -198,7 +198,7 @@ def find_restaurants(conn: Connection, q: str, area_id: str | None = None, limit
         for r, *_ in names.rows:
             if r["restaurant_id"] not in hits and (c := next((c for c in r["cuisines"] or [] if c in cuisines), None)):
                 hits[r["restaurant_id"]] = (2, 0, 0, "cuisine", [c])
-    tiers, partial, corrected, veg = _dishes(ref.dish_index, words)
+    tiers, partial, corrected, veg = _dishes(ref.dish_index, _usual(tokens(with_rupees(q))[:MAX_WORDS]))       # "₹150" stays a price
     if tiers and not (partial and hits) and not (corrected and sure):
         served: dict[str, list] = {}
         for d, t in tiers.items():

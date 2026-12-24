@@ -13,19 +13,23 @@ It covers items the assistant TRIED to add. A dish nobody could find never reach
 (not the ledger) has to say so; the ledger does not pretend to know what the user meant to order.
 """
 
+from app import lang
 from app.pricing import MAX_CART_BRANCHES, MAX_DELIVERY_KM, MAX_QTY
 
+LIMIT_REASONS = ("too far to deliver (our limit is {km} km)", "at most {qty} of one item per order",
+                 "a cart holds at most {branches} restaurants")
+STUCK = "in your cart but can't be delivered now ("
 REASONS = {
     "confirm_diet": "needs your OK first (it isn't vegetarian and your saved diet says it should be)",
     "diet_declined": "you said no",
-    "too_far": f"too far to deliver (our limit is {MAX_DELIVERY_KM} km)",
+    "too_far": LIMIT_REASONS[0].format(km=MAX_DELIVERY_KM),
     "branch_unavailable": "that branch isn't taking orders right now",
     "item_unavailable": "not available right now",
     "not_on_this_menu": "not on that restaurant's menu",
     "unknown_item": "not found",
-    "qty_limit": f"at most {MAX_QTY} of one item per order",
+    "qty_limit": LIMIT_REASONS[1].format(qty=MAX_QTY),
     "over_budget_for_quantity": "over the budget you set; I asked you first",
-    "too_many_restaurants": f"a cart holds at most {MAX_CART_BRANCHES} restaurants",
+    "too_many_restaurants": LIMIT_REASONS[2].format(branches=MAX_CART_BRANCHES),
     "cart_locked": "the cart can't change in this step",
     "sign_in_required": "you need to sign in first",
     "unknown_user": "you need to sign in again",
@@ -99,7 +103,7 @@ def reconcile(entries: list[dict], cart_view: dict) -> list[dict]:
         if key in billable and billable[key] >= running[key]:
             out.append(e)
         elif key in stuck:
-            out.append({**e, "state": "not_added", "reason": f"in your cart but can't be delivered now ({stuck[key]})"})
+            out.append({**e, "state": "not_added", "reason": f"{STUCK}{stuck[key]})"})
         else:
             out.append({**e, "state": "not_added", "reason": "couldn't be confirmed in your cart"})
     return out
@@ -114,10 +118,10 @@ def worthy(attempts: list[dict], cart_view: dict, force: bool = False) -> bool:
     return len(attempts) >= 2 or (len(attempts) >= 1 and len(branches) >= 2)
 
 
-def _label(e: dict) -> str:
+def _label(e: dict, who=None) -> str:
     """The dish and, when the database knows it, where: never a made-up or placeholder restaurant."""
-    who = ", ".join(x for x in (e.get("restaurant"), e.get("branch_label")) if x)
-    return f"{e['name'] or 'an item'} ×{e['qty']}" + (f" ({who})" if who else "")
+    where = ", ".join(x for x in (e.get("restaurant"), e.get("branch_label")) if x)
+    return f"{e['name'] or lang.say(who, 'an item')} ×{e['qty']}" + (f" ({where})" if where else "")
 
 
 def dedupe(entries: list[dict]) -> list[dict]:
@@ -134,21 +138,34 @@ def dedupe(entries: list[dict]) -> list[dict]:
     return out
 
 
-def text(entries: list[dict], cart_view: dict) -> str:
+def _reason(who, reason: str) -> str:
+    """The fixed reason in the user's language. The limits come from the code, so they are put back in after the lookup."""
+    if reason.startswith(STUCK):
+        return lang.say(who, STUCK + "{why})", why=reason[len(STUCK):-1])
+    limits = {"km": MAX_DELIVERY_KM, "qty": MAX_QTY, "branches": MAX_CART_BRANCHES}
+    for template in LIMIT_REASONS:
+        if reason == template.format(**limits):
+            return lang.say(who, template, **limits)
+    return lang.say(who, reason)
+
+
+def text(entries: list[dict], cart_view: dict, who=None) -> str:
+    """`who`: the language of the turn (app.lang.Spoken); None is English, exactly as before."""
     added = [e for e in entries if e["state"] == "added"]
     missed = [e for e in entries if e["state"] != "added"]
-    lines = ["Cart check (from your cart, not from the chat):"]
-    lines += [f"✓ Added: {_label(e)}" for e in added]
-    lines += [f"✗ Not added: {_label(e)} — {e['reason']}" for e in missed]
+    lines = [lang.say(who, "Cart check (from your cart, not from the chat):")]
+    lines += [lang.say(who, "✓ Added: {item}", item=_label(e, who)) for e in added]
+    lines += [lang.say(who, "✗ Not added: {item} — {reason}", item=_label(e, who), reason=_reason(who, e["reason"])) for e in missed]
     n = len((cart_view or {}).get("branches") or [])
     if n:
-        lines.append(f"Your cart now has items from {n} restaurant{'s' if n != 1 else ''}.")
+        lines.append(lang.say(who, "Your cart now has items from {n} restaurants." if n != 1 else
+                              "Your cart now has items from {n} restaurant.", n=n))
     return "\n".join(lines)
 
 
-def build(conn, attempts: list[dict], cart_view: dict, force: bool = False) -> dict | None:
+def build(conn, attempts: list[dict], cart_view: dict, force: bool = False, who=None) -> dict | None:
     """The ledger for a turn, or None when it isn't worth showing. {entries, text}"""
     if not attempts or not worthy(attempts, cart_view, force):
         return None
     entries = dedupe(reconcile(entries_from(conn, attempts), cart_view))
-    return {"entries": entries, "text": text(entries, cart_view)}
+    return {"entries": entries, "text": text(entries, cart_view, who)}

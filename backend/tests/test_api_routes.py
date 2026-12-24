@@ -25,6 +25,7 @@ PUBLIC = {("get", "/health"), ("get", "/health/db"), ("get", "/areas"), ("get", 
           ("get", "/branches/{branch_id}/menu"), ("post", "/plans"),
           ("get", "/areas/{area_id}/home"), ("get", "/areas/{area_id}/restaurants"),
           ("get", "/branches/{branch_id}"),
+          ("get", "/languages"),                           # the extra languages switched on (feature 3, D-119): no user data
           ("get", "/search/restaurants"),                  # the Home search bar (feature 8, D-118): read-only, rate-limited
           ("post", "/payments/razorpay/return")}   # Razorpay's callback page (feature 6, D-116): no sign-in, writes nothing, 404 when off
 DUMMY_BODIES = {"/cart/items": {"item_id": "x", "branch_id": "y"}, "/cart/delivery": {"area": "Madhapur"},

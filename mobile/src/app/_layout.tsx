@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LanguageProvider } from '@/lib/language';
 import { SessionProvider } from '@/lib/session';
 import { useWebViewportFit } from '@/lib/viewport';
 import { AreaProvider } from '@/lib/area';
@@ -51,6 +52,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <LanguageProvider>
       <SessionProvider>
         <AreaProvider>
           <CartProvider>
@@ -62,6 +64,7 @@ export default function RootLayout() {
           </CartProvider>
         </AreaProvider>
       </SessionProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

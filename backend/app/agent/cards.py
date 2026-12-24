@@ -21,6 +21,7 @@ step-cap turns show no card. The model never writes a card: it only sees, in its
 
 import hashlib
 import json
+import re
 
 CARD_KEY = "dawat_card"          # on the reply message: the card shown under it
 RESULT_KEY = "confirm_card"      # in a tool result: the card this result asks the user about
@@ -222,6 +223,14 @@ def pending(history: list[dict]) -> dict | None:
     return card if _valid(card) else None
 
 
+_NOTE_START = re.compile(r"\[(?=\s*the\s+app\b)", re.IGNORECASE)
+
+
+def _inside(note: str) -> str:
+    """Text for inside one of the app's [notes]: a dish or restaurant name can't close the note or start another (D-121)."""
+    return " ".join(note.replace("[", "(").replace("]", ")").split())
+
+
 def for_model(messages: list[dict]) -> list[dict]:
     """The history as the model sees it: the card key removed (providers refuse unknown fields), and a note of the
     card the app showed added to that reply's text."""
@@ -231,11 +240,13 @@ def for_model(messages: list[dict]) -> list[dict]:
         if not isinstance(m, dict):
             out.append(m)
             continue
+        if isinstance(m.get("content"), str) and m.get("role") != "tool" and _NOTE_START.search(m["content"]):
+            m = {**m, "content": _NOTE_START.sub("(", m["content"])}      # typed by the user (or the model), not by the app
         if CARD_KEY in m:
             card = m[CARD_KEY]
             m = {k: v for k, v in m.items() if k != CARD_KEY}
             if _valid(card):
-                m["content"] = (m.get("content") or "") + f"\n\n[The app showed this card under your reply: {text(card)}]"
+                m["content"] = (m.get("content") or "") + f"\n\n[The app showed this card under your reply: {_inside(text(card))}]"
         if picks.CHOICES_KEY in m:
             choices = m[picks.CHOICES_KEY]
             m = {k: v for k, v in m.items() if k != picks.CHOICES_KEY}

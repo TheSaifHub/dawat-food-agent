@@ -29,7 +29,7 @@ def get_menu(conn: Connection, branch_id: str, category: str | None = None, is_v
     cat = None
     if category is not None:
         if not isinstance(category, str) or not (cat := normalise_category(category)):
-            return _invalid(f"unknown category {category!r}", allowed_categories=CATEGORIES)
+            return _invalid("unknown category", allowed_categories=CATEGORIES)
     if is_veg is not None and not isinstance(is_veg, bool):
         return _invalid("is_veg must be true, false or omitted")
     if max_spice is not None and (isinstance(max_spice, bool) or not isinstance(max_spice, int) or not 0 <= max_spice <= 3):

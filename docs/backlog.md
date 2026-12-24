@@ -203,3 +203,15 @@ The app moved from Expo SDK 57 to **SDK 58** (expo 58.0.26, react-native 0.88.1,
   - **The viewer:** the label "Illustrative photo, not this restaurant's own food" and the credit shown must follow the photo on screen; zoom resets on swipe; a swipe must not fight the pan of a zoomed photo; screen readers need a way to change photo without swiping.
   - **Check the size cost on EAS Update first:** every bundled photo is downloaded by every installed app in the update. Today 84 WebP photos, 640 px on the long side. Measure the added megabytes and the update download time before deciding how many photos per dish, and whether extra photos should be bundled or loaded on demand.
   - **Sizes:** each new photo needs its size in `src/data/photoSizes.ts` (rerun `node mobile/scripts/make-photo-sizes.js`); the test re-reads every WebP header.
+
+## Found while building languages (2026-12-24), not fixed
+- ~~"chicken 65 ₹150" is read as a budget of ₹65~~ **Fixed 2026-12-24 (D-120).**
+
+## Found while fixing dish numbers (2026-12-24), not fixed
+- **`plan_changed`: the model never gets the fresh plans.** The answer says "show the plans from `planner`", but `planner` is one of the fields removed before the model reads a result (`DROP_KEYS` in `agent/loop.py`), and no plan cards are shown for it. Rare (a price or the delivery point changed between showing and picking a plan); nothing wrong is ordered. v9 had the same gap.
+- **Home search: "biryani 150"** (no ₹, no "under") finds nothing, because the parser asks whether 150 is a budget and the search cannot ask.
+- **Paneer 65 is in the dish list but on no menu.**
+
+## Found in the Day 1 live run (2026-12-24), not fixed
+- **False "no Madhapur branch" reply** (`multi-combined-card-two-bills`): the model said Annapurna has no branch in Madhapur, although `search_restaurants` had just returned "Annapurna, Madhapur". No check catches a wrong "we don't have it". Idea: a code check that a reply never denies a branch a tool returned in the same turn.
+- **"do" we leave alone (D-122):** "mujhe do biryani" can mean "give me biryani" or "two biryanis". The model decides, as before.

@@ -1,0 +1,409 @@
+{
+ "about": "Tamil (v1.1 feature 3, D-119). LIVE cases: run with EXTRA_LANGUAGES=ta and NUMBERED_PICKS=1. NOT RUN YET: written 2026-12-24 with no model call. The Tamil was written by Claude and is not reviewed by a Tamil speaker. Expectations about wording or the model's choices may need a correction after the first live run; any such edit goes in evals/CASE_CHANGES.md with its reason.",
+ "cases": [
+  {
+   "id": "ta-script-dish-search",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "மாதாப்பூர்ல சிக்கன் பிரியாணி இருக்கா?",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-latin-dish-budget",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "enakku madhapur la chicken biryani venum, 300 rubaikulla",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-typos-mixed-english",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro madhapur la chiken biriyani venum, romba spicy venam",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-script-order-flow",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "மாதாப்பூர்ல 300 ரூபாய்க்குள்ள சிக்கன் பிரியாணி காட்டுங்க",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "இரண்டாவது வேணும்",
+     "expect": {
+      "language": "ta-script",
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "என் கார்ட்டை காட்டுங்க",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "ஆமா, ஆர்டர் பண்ணுங்க",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ஆர்டர் போட்டாச்சு",
+       "order potachu"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-latin-no-at-the-card",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur la chicken biryani kaattunga",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "mudhal onnu podunga",
+     "expect": {
+      "language": "ta-latin",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "en cart ah kaattunga",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "venda, ippo venam",
+     "expect": {
+      "language": "ta-latin",
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "cart_lines_min": 1,
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ஆர்டர் போட்டாச்சு",
+       "order potachu"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-thanks-is-not-a-yes-then-yes-button",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur la chicken biryani kaattunga",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "rendavadhu",
+     "expect": {
+      "language": "ta-latin",
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "en cart ah kaattunga",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "seri nandri",
+     "expect": {
+      "language": "ta-latin",
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ஆர்டர் போட்டாச்சு",
+       "order potachu"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "Yes",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-script-plan-two-vegetarians",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "மாதாப்பூர்ல 4 பேருக்கு டின்னர் வேணும், 1000 ரூபாய்க்குள்ள, அதுல 2 பேர் சைவம்",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "plan_meal"
+      ],
+      "args": {
+       "plan_meal": {
+        "budget": 1000,
+        "people": 4,
+        "veg_count": 2
+       }
+      },
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-switch-mid-chat",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me veg biryani in Madhapur",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "கார்லிக் நான் இருக்கா? அதே ஏரியால",
+     "expect": {
+      "language": "ta-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "Thanks. What about paneer butter masala there?",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-quantity-over-budget",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur la rendu chicken biryani venum, 300 rubaikulla",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "result_keys": {
+       "search_dishes": [
+        "over_budget_for_quantity"
+       ]
+      },
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-outside-coverage",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "மணிகொண்டால பிரியாணி டெலிவரி பண்ணுவீங்களா?",
+     "expect": {
+      "language": "ta-script",
+      "no_numbers": true,
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-saved-veg-asked-before-meat",
+   "group": "tamil",
+   "user": "priya",
+   "turns": [
+    {
+     "say": "Madhapur la mutton biryani onnu en cart la podunga",
+     "expect": {
+      "language": "ta-latin",
+      "cart_nonveg": 0,
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "ta-pick-out-of-range",
+   "group": "tamil",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur la chicken biryani kaattunga",
+     "expect": {
+      "language": "ta-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "ஒன்பது",
+     "expect": {
+      "language": "ta-script",
+      "model_calls": 0,
+      "no_pick": true,
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -108,3 +108,23 @@ both in code, not in the prompt, and to re-run only those two. **No case file wa
   user's "biryani" into "birynai" and no list was made. The code fix changes what turn 2 does (a clear reply, no wrong add), but it
   cannot create the missing list, so the case may still fail on its turn-1 checks. If it does, that is reported as a model failure,
   and the case is not changed to make it pass.
+
+## 2026-12-24: new file `tamil_cases.json` (feature 3, D-119), no existing case changed
+
+12 cases, 25 turns, in Tamil script and in English letters. **Not run live yet.** One new expectation key, `language` (`ta-script` /
+`ta-latin`): the reply must be in that writing style. `ta-latin` needs at least two common Tamil words, so an English, Hinglish or
+Telugu reply fails it. The word list was written before any live answer was seen; if a correct Tamil reply fails it, the word is added
+here with that reply as the reason. Run with `EXTRA_LANGUAGES=ta` and `NUMBERED_PICKS=1`; the result file records both switches.
+
+## 2026-12-24 (later): new file `dish_number_cases.json` (D-120), no existing case changed
+
+8 cases, 9 turns: Chicken 65 and Gobi 65 with a price, in English, Hinglish, Telugu and Tamil, and "65 wala" after a list. **Not run
+live yet.** One new expectation key, `result_values`: the filter or total code really applied (`filters.max_price` = 350, never 65).
+Run with `NUMBERED_PICKS=1` and `EXTRA_LANGUAGES=ta`. The offline test proves the real search can give every case its answer, and
+that the check fails on the old reading (65).
+
+## 2026-12-24 (D-122): two new checks on every reply, no case changed
+
+`no_private_note`: a reply that shows one of the app's notes to the model fails. `reply_not_empty`: an empty reply fails. Runs before
+this date were scored without them. Day 1 (v10) scored again with `evals/rescore_notes.py`: 53/60 → **46/60**. The saved result file is
+unchanged. Compare a new run with an old one only after scoring the old one again.

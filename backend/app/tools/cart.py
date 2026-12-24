@@ -128,7 +128,7 @@ def add_to_cart(conn: Connection, user_id: uuid.UUID, item_id: str, branch_id: s
                 "message": "This item is not on that branch's menu. Use the branch_id that came with the item."}
     if not item["is_available"]:
         return {"status": "item_unavailable", "item_id": item_id, "name": item["name"],
-                "message": f"{item['name']} is not available right now. Say so; do not add a substitute silently."}
+                "message": "This dish is not available right now. Say so; do not add a substitute silently."}
 
     try:
         cart = _active_cart(conn, user_id, create=True)

@@ -39,7 +39,9 @@ from app.text import tokens
 from app.tools.areas import resolve_area
 from app.tools.consent import (DIET_YES, REMOVE_YES, REPLACE_YES, TRAILING_OFF, _plain, _question, consent,
                                only_hesitation)
+from app.tools.dish_query import only_in_a_name
 from app.tools.reference import get_reference
+from app.tools.said_do import said_two
 
 MAX_ARGUMENT_CHARS = 4000
 
@@ -131,10 +133,11 @@ def _intent_fields(check: dict) -> dict:
             "intent_evidence": check.get("evidence"), "intent_fallback": check.get("fallback_reason")}
 
 
+# D-121: a `message` is written by code and holds no text from anywhere else (names, the user's words): prompt v10 tells the
+# model to follow it. Such text goes in its own field, and the message names the field.
 def _wants_change(check: dict, nothing_done: str) -> dict:
-    what = f" ({check['change']})" if check.get("change") else ""
-    return {"status": "wants_change", **_intent_fields(check),
-            "message": f"{nothing_done} The user wants a change first: \"{check['evidence']}\"{what}. Make that change "
+    return {"status": "wants_change", **_intent_fields(check), "echo": check["evidence"], "change": check.get("change"),
+            "message": f"{nothing_done} The user wants a change first (their words are in `echo`). Make that change "
                        "with the tools, then show the new summary and ask again."}
 
 
@@ -157,6 +160,9 @@ def _view_cart(ctx: ToolContext, a: dict) -> dict:
                        "then confirm_cart with this cart_id and quote_id. " + CARD_NOTE} if card else view
 
 
+NO_PAY = " No Pay button is showing: don't tell the user to pay or tap Pay. Ask for a clear yes."      # D-122: an unclear yes is not a payment
+
+
 def _confirm_cart(ctx: ToolContext, a: dict) -> dict:
     """confirm_cart from chat: only the order card shown under the previous reply (D-046), on a clear yes (the
     rules, D-030), with the intent check in front (D-043). The tool's own yes check still runs inside."""
@@ -166,7 +172,7 @@ def _confirm_cart(ctx: ToolContext, a: dict) -> dict:
         return {"status": "not_shown", **({cards.RESULT_KEY: fresh} if fresh else {}),
                 "message": "Nothing was confirmed: the user hasn't been shown this order's card. " +
                            ("The app shows it now: ask them to say yes. " + CARD_NOTE if fresh else
-                            "Call view_cart.")}
+                            "Call view_cart.") + NO_PAY}
     rules = consent(ctx.user_message)["consent"]
     check, verdict = {"used": False}, "rules"
     if rules != "no":
@@ -176,11 +182,11 @@ def _confirm_cart(ctx: ToolContext, a: dict) -> dict:
             fresh = cards.order_card(cart.view_cart(ctx.conn, ctx.user_id))
             return {"status": "confirm_intent", "question_type": "order", "total": card["grand_total"],
                     "echo": check["evidence"], **_intent_fields(check), **({cards.RESULT_KEY: fresh} if fresh else {}),
-                    "message": f"Not confirmed yet: nothing was ordered. The user seems to agree (their words: "
-                               f"\"{check['evidence']}\") but didn't say a plain yes. Ask ONE short natural question, "
+                    "message": "Not confirmed yet: nothing was ordered. The user seems to agree (their words are in "
+                               "`echo`) but didn't say a plain yes. Ask ONE short natural question, "
                                f"in the SAME language and script as the user's latest message, echoing what they told "
                                f"you: place this order? {CARD_NOTE} Do NOT call confirm_cart or place_order again in "
-                               "this turn."}
+                               "this turn." + NO_PAY}
         if verdict == "wants_change":
             return _wants_change(check, "Nothing was ordered and the cart is unchanged.")
     result = orders.confirm_cart(ctx.conn, _uid(ctx), a["cart_id"], a["quote_id"], source="chat",
@@ -203,7 +209,7 @@ def _place_order(ctx: ToolContext, a: dict) -> dict:
     confirms is the yes that orders."""
     if consent(ctx.user_message)["consent"] != "yes":
         return {"status": "no_clear_yes", "message": "Nothing was ordered: the user's latest message isn't a clear yes "
-                "to placing the order. Show the summary and ask; the items are still in the cart."}
+                "to placing the order. Show the summary and ask; the items are still in the cart." + NO_PAY}
     # Phase 8 (D-061): an order exists only after a verified test payment, which the user does with the Pay button.
     # This runs the same checks as placing an order always did and creates nothing.
     return _with_order_card(orders.payment_required(ctx.conn, _uid(ctx), a["cart_id"]))
@@ -255,8 +261,8 @@ def _add_plan_to_cart(ctx: ToolContext, a: dict) -> dict:
         if verdict == "ask_confirm":
             return {"status": "confirm_intent", "question_type": "replace", "echo": check["evidence"],
                     **_intent_fields(check), cards.RESULT_KEY: fresh,
-                    "message": f"Not added yet: the cart is unchanged. The user seems to agree (their words: "
-                               f"\"{check['evidence']}\") but didn't say a plain yes. Ask ONE short natural question, in "
+                    "message": "Not added yet: the cart is unchanged. The user seems to agree (their words are in "
+                               "`echo`) but didn't say a plain yes. Ask ONE short natural question, in "
                                f"the SAME language and script as the user's latest message, echoing what they said. "
                                f"{CARD_NOTE}"}
         if verdict == "wants_change":
@@ -316,8 +322,8 @@ def _build_usual(ctx: ToolContext, a: dict) -> dict:
         if verdict == "ask_confirm":
             return {"status": "confirm_intent", "question_type": "replace", "echo": check["evidence"],
                     **_intent_fields(check), cards.RESULT_KEY: fresh,
-                    "message": f"Not replaced yet: the cart is unchanged. The user seems to agree (their words: "
-                               f"\"{check['evidence']}\") but didn't say a plain yes. Ask ONE short natural question, in "
+                    "message": "Not replaced yet: the cart is unchanged. The user seems to agree (their words are in "
+                               "`echo`) but didn't say a plain yes. Ask ONE short natural question, in "
                                f"the SAME language and script as the user's latest message. {CARD_NOTE}"}
         if verdict == "wants_change":
             return _wants_change(check, "The cart is unchanged.")
@@ -445,9 +451,19 @@ def _over_budget_add(ctx: ToolContext, a: dict) -> dict | None:
         return None
     return {"status": "over_budget_for_quantity", "item": row["name"], "price_each": each, "qty": a["qty"],
             "total_for_quantity": total, "budget": budget, "short_by": total - budget,
-            "message": f"Nothing was added: {a['qty']} x {row['name']} is \u20b9{total} (\u20b9{each} each, food only), over the "
+            "message": f"Nothing was added: {a['qty']} of `item` is \u20b9{total} (\u20b9{each} each, food only), over the "
                        f"user's \u20b9{budget} limit. Say it plainly: one is \u20b9{each}, {a['qty']} would be \u20b9{total}, over their "
                        f"\u20b9{budget}. Ask whether to raise the limit or pick something cheaper. Do not add anything until they answer."}
+
+
+def _said_two(ctx: ToolContext, a: dict) -> bool:
+    if ctx.conn is None or not re.search(r"\bdo\b", ctx.user_message or "", re.I):
+        return False
+    said = said_two(ctx.user_message, get_reference(ctx.conn).dish_index.dish_vocab)
+    if said is None or said[0] == "last":
+        return said is not None
+    row = ctx.conn.execute("select d.name from public.menu_items m join public.dishes d using (dish_id) where m.item_id = %s", (a["item_id"],)).fetchone()
+    return row is not None and said[1] in re.findall(r"\w+", row["name"].lower())
 
 
 def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
@@ -457,6 +473,9 @@ def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
         return {"status": "qty_limit", "requested": a["qty"], "max_qty": MAX_QTY,
                 "message": f"Nothing was added: at most {MAX_QTY} of one item can be ordered, and the user asked for "
                            f"{a['qty']}. Do not choose a quantity for them: say the limit and ask how many they want."}
+    if a["qty"] != 2 and _said_two(ctx, a):               # "do biryani": the user's own word decides, not the model's reading (D-122)
+        return {"status": "wrong_quantity", "qty": a["qty"], "user_said": 2,
+                "message": "Nothing was added: the user asked for 2 (\"do\" is two here). Call add_to_cart again with qty 2."}
     refused, extra = _diet_check(ctx, a)                 # the diet check first: a refused add moves nothing
     if refused is not None:
         return refused
@@ -522,7 +541,7 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
                     if it["item_id"] == a["item_id"] and it["branch_id"] == a["branch_id"]), None)
     left = on_card["qty"] - ctx.spent.get((a["item_id"], a["branch_id"]), 0) if on_card else 0
     if qty > left:
-        return {**ask, "message": f"Not added. The user's saved diet is {diet} and {item['name']} is not vegetarian. "
+        return {**ask, "message": f"Not added. The user's saved diet is {diet} and `item` is not vegetarian. "
                                   f"Ask, in the user's language, naming the item: \"{DIET_QUESTION}\" {CARD_NOTE} "
                                   "Call add_to_cart again only after they answer." + DIET_WAIT}, {}
     said = consent(ctx.user_message, also_yes=DIET_YES)
@@ -543,10 +562,10 @@ def _diet_check(ctx: ToolContext, a: dict) -> tuple[dict | None, dict]:
     if verdict == "wants_change":
         return _wants_change(check, "Nothing was added."), {}
     if verdict == "ask_confirm":
-        return {**ask, "asked_again": True, **_intent_fields(check),
+        return {**ask, "asked_again": True, **_intent_fields(check), "echo": check["evidence"],
                 "message": f"Not added yet. Ask once more, naturally, in the SAME language and script as the "
-                           f"user's latest message, echoing their words (\"{check['evidence']}\"): is the "
-                           f"{item['name']} for someone else? {CARD_NOTE}" + DIET_WAIT}, {}
+                           f"user's latest message, echoing their words (in `echo`): is this dish (`item`) "
+                           f"for someone else? {CARD_NOTE}" + DIET_WAIT}, {}
     if not (verdict == "proceed" or rules == "yes"):
         return {**ask, "asked_again": True, **_intent_fields(check),
                 "message": f"Not added: the user's answer wasn't a clear yes or no. Ask again, in the user's "
@@ -716,12 +735,56 @@ def _tidy(value, schema: dict):
     return value
 
 
+# search_dishes looks across restaurants. A place option it doesn't have is left out and the search still runs. Any OTHER unknown option is
+# refused, never dropped: it could be a diet, spice or price limit, and dropping one silently could show meat to a vegetarian.
+PLACE_OPTIONS = frozenset({"branch_id", "restaurant_id", "restaurant", "restaurant_name", "branch"})
+PLACE_NOTE = ("search_dishes can't search one restaurant, so these results are from every restaurant near the area. Use only the ones from "
+              "the restaurant the user named, or call get_menu with its branch_id.")
+
+
+def _drop_place_options(name: str, a: dict) -> tuple[dict, bool]:
+    if name != "search_dishes" or not PLACE_OPTIONS & set(a):
+        return a, False
+    return {k: v for k, v in a.items() if k not in PLACE_OPTIONS}, True
+
+
+def only_unknown_options(name: str, arguments) -> bool:
+    """Would this call be refused for nothing but an option the tool doesn't have? (loop.py: such a call costs no step)"""
+    try:
+        a = json.loads(arguments) if isinstance(arguments, str) and len(arguments) <= MAX_ARGUMENT_CHARS else arguments
+    except json.JSONDecodeError:
+        return False
+    if name not in TOOLS or not isinstance(a, dict):
+        return False
+    errors = list(_VALIDATORS[name].iter_errors(_drop_place_options(name, _tidy(a, TOOLS[name].parameters))[0]))
+    return bool(errors) and all(e.validator == "additionalProperties" for e in errors)
+
+
+def _drop_dish_number_budgets(ctx: ToolContext, a: dict) -> None:
+    """The model may read "chicken 65" as a ₹65 limit. A max_price or budget that the user's message and the search text hold
+    ONLY as part of a dish name is taken out; the same number written as money too ("chicken 65 under 65") stays."""
+    where = [a, a["request"]] if isinstance(a.get("request"), dict) else [a]
+    texts = [t for t in (ctx.user_message, a.get("query")) if isinstance(t, str) and len(t) <= 2000]
+    limits = [(d, k) for d in where for k in ("max_price", "budget")
+              if isinstance(d.get(k), int) and any(str(d[k]) in t for t in texts)]
+    if not limits:
+        return
+    idx = get_reference(ctx.conn).dish_index
+    for d, k in limits:
+        said = [only_in_a_name(t, d[k], idx) for t in texts]
+        if True in said and False not in said:
+            del d[k]
+
+
 def run_tool(name: str, arguments, ctx: ToolContext) -> dict:
     """One tool call from the model. Never trusts the model for identity, the user's words or the source."""
     tool = TOOLS.get(name)
     if tool is None:
-        return {"status": "unknown_tool", "message": f"There is no tool called {name!r}. Use one of: "
+        return {"status": "unknown_tool", "message": f"There is no tool by that name. Use one of: "
                                                      f"{', '.join(TOOLS)}."}
+    if ctx.offered is not None and name not in ctx.offered and name in ("confirm_cart", "place_order"):
+        return {"status": "not_offered", "message": "Nothing was ordered: the user hasn't given a clear yes to an order card. If "
+                "their order isn't shown yet, call view_cart." + NO_PAY}
     if ctx.offered is not None and name not in ctx.offered:
         return {"status": "not_offered", "message": f"{name} is not available for this message of the user. Answer without it."}
     if isinstance(arguments, str):
@@ -734,6 +797,7 @@ def run_tool(name: str, arguments, ctx: ToolContext) -> dict:
     if not isinstance(arguments, dict):
         return _refuse("The arguments must be a JSON object.")
     arguments = _tidy(arguments, tool.parameters)
+    arguments, dropped = _drop_place_options(name, arguments)
     errors = sorted(_VALIDATORS[name].iter_errors(arguments), key=lambda e: list(e.absolute_path))
     if errors:
         return _refuse(f"Invalid arguments for {name}. Fix them and call again.",
@@ -742,4 +806,6 @@ def run_tool(name: str, arguments, ctx: ToolContext) -> dict:
     if tool.needs_user and ctx.user_id is None:
         return {"status": "sign_in_required", "message": "The user isn't signed in. Ask them to sign in to use the "
                                                          "cart, orders, history or saved preferences."}
-    return tool.run(ctx, arguments)
+    _drop_dish_number_budgets(ctx, arguments)
+    result = tool.run(ctx, arguments)
+    return {**result, "search_note": PLACE_NOTE} if dropped else result

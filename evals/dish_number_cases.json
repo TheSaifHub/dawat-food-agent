@@ -1,0 +1,264 @@
+{
+ "about": "Numbers inside dish names (D-120): the 65 of Chicken 65 is never a budget, a quantity or a pick. LIVE cases: run with NUMBERED_PICKS=1 and EXTRA_LANGUAGES=ta. NOT RUN YET: written 2026-12-24 with no model call. Chicken 65 costs 220 to 380 rupees in Dawat's menus, so 'under 150' must honestly find nothing. New check key: result_values (checks.py), the filter code really applied. Any expectation corrected after a live result goes in evals/CASE_CHANGES.md with its reason.",
+ "cases": [
+  {
+   "id": "c65-rupee-sign",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "chicken 65 ₹350 in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 350
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0,
+      "english": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-under-nothing-fits",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "chicken 65 under 150 in Madhapur",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "no_match_with_filters"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 150
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "card_kind": "none",
+      "reply_has_any": [
+       "150"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-two-under-300-is-a-total",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "2 chicken 65 under 300 in Madhapur",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "no_match_with_filters"
+      },
+      "result_values": {
+       "search_dishes": {
+        "over_budget_for_quantity.quantity": 2,
+        "over_budget_for_quantity.budget": 300
+       }
+      },
+      "reply_quotes": [
+       {
+        "tool": "search_dishes",
+        "path": "over_budget_for_quantity.total_for_quantity"
+       }
+      ],
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "card_kind": "none",
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-hinglish-two",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "bhai do chicken 65 chahiye 700 ke andar, Madhapur mein",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "quantity_budget.quantity": 2,
+        "quantity_budget.max_total": 700
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-telugu-script",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "మాధాపూర్ లో చికెన్ 65 ₹350 లోపు కావాలి",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 350
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0,
+      "script": "telugu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-tamil-script",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "மாதாப்பூர்ல சிக்கன் 65 ₹350 குள்ள வேணும்",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 350
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0,
+      "language": "ta-script"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gobi65-rupee-sign",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "gobi 65 ₹250 in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 250
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0,
+      "english": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "c65-65-wala-is-not-a-pick",
+   "group": "dish-numbers",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me chicken 65 in Madhapur",
+     "expect": {
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": null
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0,
+      "english": true
+     }
+    },
+    {
+     "say": "65 wala",
+     "expect": {
+      "no_pick": true,
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -67,7 +67,8 @@ def confirm_cart(conn: Connection, user_id: uuid.UUID, cart_id: str, quote_id: s
                                 "(change something, remove items, or order later). Never say it was cancelled."
                                 if said["consent"] == "no" else
                                 "The user's latest message isn't a clear yes. Nothing was confirmed. Show the cart "
-                                "summary again and ask them to say yes to place the order.")}
+                                "summary again and ask them to say yes to place the order. No Pay button is showing: don't "
+                                "tell the user to pay.")}
     cid = _uuid(cart_id)
     if cid is None:
         return _invalid("cart_id must be the cart_id from view_cart")

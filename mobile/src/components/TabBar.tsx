@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
+import { useTranslate } from '@/lib/language';
 import { useKeyboardOpen } from '@/lib/keyboard';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
@@ -36,6 +37,7 @@ export function tabLabel(label: string, badge?: string | number): string {
 export { useKeyboardOpen };
 
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const tr = useTranslate();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   if (keyboardOpen) return null;
@@ -54,7 +56,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
           <Pressable
             key={route.key}
             accessibilityRole="tab"
-            accessibilityLabel={tabLabel(meta.label, badge)}
+            accessibilityLabel={tabLabel(tr(meta.label), badge)}
             accessibilityState={{ selected: focused }}
             onPress={onPress}
             style={styles.tab}

@@ -14,7 +14,7 @@ TESTS = ["backend/tests/test_dish_quantity_budget.py"]
 
 MUTANTS = [
     ("the quantity is ignored (the budget stays per item)", DISHES, "    total_mode = qty is not None and price_max is not None", "    total_mode = False"),
-    ("a quantity of 1 is also treated as a total", DISHES, "and u.quantity > 1 else None", "and u.quantity >= 1 else None"),
+    ("a quantity of 1 is also treated as a total", DISHES, "and u.quantity > 1 else user_qty", "and u.quantity >= 1 else user_qty"),
     ("the budget is multiplied instead of the price", DISHES, 'return r["price"] * (qty if total_mode else 1) <= price_max',
      'return r["price"] <= price_max * (qty if total_mode else 1)'),
     ("a total exactly at the budget is refused (off by one)", DISHES, 'return r["price"] * (qty if total_mode else 1) <= price_max',

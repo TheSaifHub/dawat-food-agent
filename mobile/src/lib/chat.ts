@@ -88,6 +88,8 @@ export type Reply = {
   plans: PlanOption[] | null;
   /** A numbered list to pick from (optional: older servers never send it). */
   choices?: Choices | null;
+  /** Set only on a turn in an extra language (D-119); `preview`: not checked by a native speaker yet. */
+  language?: { code: string; name: string; preview: boolean } | null;
   /** `wallet` is the server's view of the test wallet for this total (built by code, never by the model); only shown, never used to pay from the chat. */
   payment?: { cart_id: string; quote_id: string; grand_total: number; wallet?: { balance: number; covers: boolean; shortfall: number } | null } | null;
   /** How many of today's Dawat AI messages this user has left (the server's number, never counted in the app). */

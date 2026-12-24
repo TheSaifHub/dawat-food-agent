@@ -44,7 +44,7 @@ from app.localdb import use_test_database  # noqa: E402
 
 TEST_DSN = use_test_database()          # D-052: evals run on the local test database only, never Supabase
 
-from app import config  # noqa: E402
+from app import config, lang  # noqa: E402
 from app.agent import cards, intent, llm, loop, picks, store  # noqa: E402
 from app.agent.prompts import system_prompt  # noqa: E402
 from app.db import CONNECT_KWARGS  # noqa: E402
@@ -266,14 +266,14 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                                     this_turn_results=results, user_words=user_words, expect=t.get("expect", {}),
                                     orders_placed=orders_of(conn, user) - before, cart_nonveg=cart_nonveg(conn, user),
                                     cart_lines=cart_lines(conn, user), card=turn.card, plans=turn.plans,
-                                    unanswered_calls=unanswered(turn.messages), busy_message=llm.BUSY_MESSAGE,
+                                    unanswered_calls=unanswered(turn.messages), busy_message=lang.say(turn.language, llm.BUSY_MESSAGE),
                                     choices=turn.choices, model_calls=len(turn.llm_calls),
                                     pick=turn.messages[0].get(picks.PICK_KEY))
                 who = attribute_turn(turn.llm_calls, turn.status, primary)
                 out["turns"].append({"say": t["say"], "reply": turn.reply, "status": turn.status, "seconds": seconds,
                                      "models": [c["model"] for c in turn.llm_calls], **who,
                                      "usage": [c["usage"] for c in turn.llm_calls], "calls": calls,
-                                     "name_corrections": turn.corrections, "cards_shown": cards_shown(turn), "checks": checks,
+                                     "name_corrections": turn.corrections, "notes_removed": turn.notes_removed, "cards_shown": cards_shown(turn), "checks": checks,
                                      "requests": provider.drain()})
     except BudgetExhausted:
         out["stopped_by_budget"] = True
@@ -434,6 +434,7 @@ def main() -> int:
     prompt = system_prompt()
     run = {"mode": "stub" if args.stub else "live", "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "prompt_version": prompt[1], "numbered_picks": bool(config.NUMBERED_PICKS),
+           "extra_languages": [p.code for p in lang.active()],
            "models": [config.LLM_PRIMARY_MODEL, config.LLM_FALLBACK_MODEL, config.LLM_FALLBACK_2_MODEL],
            "cases_file": cases_file.name, "repeat": args.repeat, "skip_middle": args.skip_middle,
            "primary_only": args.primary_only, "primary_model": primary_model(args.stub),

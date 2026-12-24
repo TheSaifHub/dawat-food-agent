@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 
 from rapidfuzz import fuzz, process
 
+from app import lang
 from app.text import compact, tokens
 from app.tools.categories import CATEGORIES, CATEGORY_ALIASES, normalise_category
 
@@ -77,6 +78,11 @@ PRICE_PATTERNS = [   # on normalised text: lower case, punctuation (₹, .) remo
     r"se kam|or less|or below|and below|and under|max|maximum|లోపు|లోపల|budget lo|budget mein|budget me|budget)(?=\s|$)",
     r"(?:" + RUPEES + r"|inr)\s+(\d{2,5})|(\d{2,5})\s+(?:" + RUPEES + r"|bucks)(?=\s|$)",
 ]
+# A number right after one of these is money, even when the next words make a dish name ("under 65 biryani": "65 biryani" is an
+# alias of Chicken 65 Biryani, but the 65 is the budget).
+PRICE_LEADS = {"rs", "inr", "rupees", "under", "below", "within", "upto", "to", "than", "lessthan", "max", "maximum", "budget", "of"}
+_HAS_DIGIT = re.compile(r"\d+")
+_RUPEE_AFTER = re.compile(r"(?<=\d)(?:₹|\s+₹(?!\s*\d))")   # "150₹", "150 ₹"
 # Number and group words the food_terms table does not hold (kept in code; the table is not touched here).
 EXTRA_NUMBERS = {"oka": "1", "ఒక": "1", "okati": "1", "okkati": "1", "ఒకటి": "1", "ఒక్కటి": "1",
                  "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
@@ -157,6 +163,9 @@ class DishIndex:
         for a in aliases:
             self.exact.setdefault(compact(a["alias_norm"].split()), a["dish_id"])
             forms[a["dish_id"]].append((False, a["alias_norm"].split()))
+        self.longest_name = max(len(ws) for fs in forms.values() for _, ws in fs)
+        # Numbers written in dish names that no pick list reaches: 65 (Chicken 65), 300 (ml), 500 (g). See agent/picks.py.
+        self.name_numbers = {int(w) for fs in forms.values() for _, ws in fs for w in ws if w.isdigit() and int(w) > QTY_MAX}
         # each form as a set of concepts: its own words plus their translations ("natu kodi" → country chicken)
         self.forms = {d: [(is_name, set(ws) | set(self._translate(ws))) for is_name, ws in fs] for d, fs in forms.items()}
         # dish_vocab: words that can name food. vocab adds the lexicon's other words (spicy, veg, rendu), as
@@ -193,6 +202,30 @@ class DishIndex:
 
     def exact_dish(self, words: list[str]) -> str | None:
         return self.exact.get(compact(words)) if words else None
+
+    def numbers_in_names(self, words: list[str]) -> set[int]:
+        """Positions of the numbers that are part of a dish name: the 65 of "chicken 65", "kodi 65", "chikken 65", the 2 of
+        "samosa 2 pcs", the five of "chicken sixty five". Read from the dish names and aliases, so a new dish needs no code.
+        Such a number is never a budget, a quantity or a group size."""
+        at = [i for i, w in enumerate(words) if _HAS_DIGIT.search(w) or self.kind(w) == "number"]
+        if not at:
+            return set()
+
+        def spelled(w: str) -> str:
+            if w.isdigit() or w in self.dish_vocab or w in self.terms or w in FILLERS or w in SOFT:
+                return w
+            verdict, cand, _ = self.correct(w)
+            return cand if verdict == "auto" else w
+
+        fixed, found = [spelled(w) for w in words], set()
+        for s in range(len(words)):
+            for e in range(s + 1, min(len(words), s + self.longest_name) + 1):                # one word: "chicken65"
+                inside = [i for i in at if s <= i < e]
+                if not inside or (words[s].isdigit() and s > 0 and words[s - 1] in PRICE_LEADS):
+                    continue
+                if self.exact_dish(fixed[s:e]) or self.exact_dish(self._translate(fixed[s:e])):
+                    found.update(inside)
+        return found
 
     def correct(self, w: str) -> tuple[str, str | None, float]:
         """("auto"|"confirm"|"none", candidate, score) for an unknown word. Auto only when the best word scores
@@ -273,12 +306,30 @@ class DishIndex:
         return [n for _, n in sorted(scored)[:limit]]
 
 
-def _take_price(text: str, u: Understood) -> str:
+def with_rupees(text: str) -> str:
+    """₹ as a word, on the side it was written: "₹150" → "inr 150" (inr only ever reads forwards), "150₹" → "150 rs"."""
+    return _RUPEE_AFTER.sub(" rs ", text).replace("₹", " inr ")
+
+
+def _take_price(words: list[str], idx: DishIndex, u: Understood) -> list[str]:
+    """The budget and its words, taken out. Numbers inside dish names are hidden from the patterns first, so "chicken 65 rs 150"
+    can only mean 150."""
+    hidden = {i: chr(0xE000 + k) for k, i in enumerate(sorted(idx.numbers_in_names(words)))}      # private-use letters
+    text = " ".join(hidden.get(i, w) for i, w in enumerate(words))
     for p in PRICE_PATTERNS:
         if m := re.search(p, text):
             u.max_price = int(next(g for g in m.groups() if g))
-            return (text[:m.start()] + " " + text[m.end():]).strip()
-    return text
+            text = text[:m.start()] + " " + text[m.end():]
+            break
+    back = {mark: words[i] for i, mark in hidden.items()}
+    return [back.get(w, w) for w in text.split()]
+
+
+def only_in_a_name(text: str, number: int, idx: DishIndex) -> bool | None:
+    """Is `number` in this text only as part of a dish name? None when the text does not hold it at all."""
+    words = tokens(lang.to_core(with_rupees(text)))
+    at = {i for i, w in enumerate(words) if str(number) in _HAS_DIGIT.findall(w)}
+    return at <= idx.numbers_in_names(words) if at else None
 
 
 def _take_people(text: str, idx: DishIndex, u: Understood) -> str:
@@ -303,27 +354,24 @@ def _take_people(text: str, idx: DishIndex, u: Understood) -> str:
 def _take_quantity(words: list[str], idx: DishIndex, u: Understood) -> list[str]:
     """A number word or small number next to the dish: "ek mutton biryani", "rendu kodi biryani", "idli 2".
     Not "65" in "chicken 65" (part of the name) and not "do" in "do you have" (a filler phrase)."""
-    out = []
+    out, named = [], idx.numbers_in_names(words)
     for i, w in enumerate(words):
         is_word = idx.kind(w) == "number"
         is_num = is_word or (w.isdigit() and 1 <= int(w) <= QTY_MAX)
         before_food = i + 1 < len(words) and words[i + 1] not in FILLERS
         after_food = i == len(words) - 1 and i > 0 and (w.isdigit() or w in TRAILING_NUMBERS)
         if is_num and u.quantity is None and (before_food or after_food):
-            # a digit that, with the words next to it, spells a dish name stays in it ("2 pc chicken karam kam")
-            in_name = any(idx.exact_dish(words[s:e]) for s in range(max(0, i - 3), i + 1)
-                          for e in range(i + 1, min(len(words), i + 4) + 1) if e - s >= 2)
-            if is_word or not in_name:
+            if i not in named:                          # "2 pc chicken karam kam": the 2 belongs to the name
                 u.quantity = int(idx.meaning(w)) if is_word else int(w)
                 continue
         out.append(w)
     return out
 
 
-def _ask(u: Understood, reason: str, question: str) -> None:
+def _ask(u: Understood, reason: str, question: str, word: str | None = None) -> None:
     """A doubtful diet or spice reading: set no filter for it and make the tool ask (first doubt wins)."""
     if u.ask is None:
-        u.ask = {"reason": reason, "question": question}
+        u.ask = {"reason": reason, "question": question, **({"word": word} if word else {})}      # `word`: as typed, data
 
 
 def _take_modifiers(words: list[str], idx: DishIndex, u: Understood) -> list[str]:
@@ -417,8 +465,8 @@ def _take_exclusions(words: list[str], u: Understood) -> None:
         if target in EGG_WORDS:
             _ask(u, "egg", "Do you mean no egg dishes, or fully vegetarian?")
         else:
-            _ask(u, "exclusion", f"You said no '{target}'. Dawat cannot leave out one ingredient: what would you "
-                                 "like instead, or should it be vegetarian only?")
+            _ask(u, "exclusion", "Dawat cannot leave out one ingredient: what would you "
+                                 "like instead, or should it be vegetarian only?", target)
 
 
 def find_area_text(words: list[str], area_score, food_words: set[str]) -> tuple[list[str], str | None]:
@@ -462,16 +510,22 @@ def _markerless_area(words: list[str], area_exact, idx: DishIndex) -> tuple[list
     return words, None
 
 
-def understand(query: str, idx: DishIndex, area_score, area_exact=None) -> DishMatch:
+def understand(query: str, idx: DishIndex, area_score, area_exact=None, packs: bool = False) -> DishMatch:
+    """`packs`: first put a message in one of the extra languages (app/lang) into the words this parser knows."""
     u = Understood()
-    raw = tokens(query.replace("₹", " rs "))
+    raw = tokens(with_rupees(query))
     if d := idx.exact_dish(raw):                                       # step 1
         u.is_veg = _diet_only(raw, idx)
         u.words = raw
         return DishMatch("exact", {**idx.match_words(raw), d: EXACT}, u)
+    if packs:
+        raw = tokens(lang.to_core(with_rupees(query), area_exact))
+        if d := idx.exact_dish(raw):
+            u.is_veg, u.words = _diet_only(raw, idx), raw
+            return DishMatch("exact", {**idx.match_words(raw), d: EXACT}, u)
 
-    text = _take_price(" ".join(raw), u)                               # step 2: price and area
-    words, u.area_text = find_area_text(text.split(), area_score, idx.dish_vocab)
+    words = _take_price(raw, idx, u)                                   # step 2: price and area
+    words, u.area_text = find_area_text(words, area_score, idx.dish_vocab)
     if u.area_text is None and area_exact is not None:
         words, u.area_text = _markerless_area(words, area_exact, idx)
     joined = f" {' '.join(words)} "
@@ -489,11 +543,10 @@ def understand(query: str, idx: DishIndex, area_score, area_exact=None) -> DishM
         u.is_veg, u.words = _diet_only(words, idx), words              # its own words stay part of the name
         return DishMatch("exact", {**idx.match_words(words), d: EXACT}, u)
 
+    named = idx.numbers_in_names(words)
     for i, w in enumerate(words):                                      # "biryani 300": a budget? a count? ask
         if w.isdigit() and int(w) > QTY_MAX and u.max_price is None:
-            in_name = any(idx.exact_dish(words[s:e]) for s in range(max(0, i - 2), i + 1)
-                          for e in range(i + 1, min(len(words), i + 3) + 1) if e - s >= 2)
-            if not in_name:                                            # "chicken 65" keeps its 65
+            if i not in named:                                         # "chicken 65" keeps its 65
                 _ask(u, "number", f"Is {w} a budget in rupees (a maximum price), or a quantity?")
     words = _take_modifiers(words, idx, u)                             # step 5
     _take_exclusions(words, u)

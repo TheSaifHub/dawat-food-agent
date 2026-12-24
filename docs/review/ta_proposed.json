@@ -1,0 +1,12 @@
+{
+ "about": "Tamil drafts of the honesty lines. NOT used by the app: these lines stay in English until a Tamil speaker approves the drafts.",
+ "lines": {
+  "Showcase app: menus, prices, orders and payments are simulated.": "மாதிரி ஆப்: மெனு, விலை, ஆர்டர், பணம் செலுத்துதல் எல்லாம் பாவனையே, உண்மையானவை அல்ல.",
+  "Test wallet. No real money.": "சோதனை வாலட். உண்மையான பணம் இல்லை.",
+  "Rated by Dawat testers; dishes and deliveries are simulated": "Dawat சோதனையாளர்களின் மதிப்பீடு; உணவுகளும் டெலிவரிகளும் பாவனையே",
+  "No food is delivered and no real money is charged.": "உணவு எதுவும் டெலிவரி ஆகாது, உண்மையான பணம் எடுக்கப்படாது.",
+  "Restaurant names and locations are real, from OpenStreetMap.": "உணவகப் பெயர்களும் இடங்களும் உண்மையானவை, OpenStreetMap-இல் இருந்து.",
+  "Dawat is not affiliated with any restaurant.": "Dawat எந்த உணவகத்துடனும் தொடர்புடையது அல்ல.",
+  "Tamil is a preview: a Tamil speaker has not checked it yet.": "தமிழ் ஒரு முன்னோட்டம்: தமிழ் பேசுபவர் இதை இன்னும் சரிபார்க்கவில்லை."
+ }
+}

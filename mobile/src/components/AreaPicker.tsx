@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { Loading, ErrorBox } from './LoadState';
 import { ShowcaseNote } from './ShowcaseNote';
+import { useTranslate } from '@/lib/language';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 import { useLoad, type Area } from '@/lib/browse';
 import type { PickedArea } from '@/lib/area';
@@ -11,6 +12,7 @@ import { KEYBOARD_BEHAVIOR } from '@/lib/keyboard';
 
 /** Pick the delivery area from GET /areas. Search by English or Telugu name. The Android back button closes it. */
 export function AreaPicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (a: PickedArea) => void }) {
+  const tr = useTranslate();
   const load = useLoad<{ status: string; areas: Area[] }>(visible ? '/areas' : null);
   const [q, setQ] = useState('');
   useEffect(() => {
@@ -49,7 +51,7 @@ export function AreaPicker({ visible, onClose, onPick }: { visible: boolean; onC
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="Search your area"
+            placeholder={tr('Search your area')}
             placeholderTextColor={colors.muted}
             accessibilityLabel="Search your area"
             autoCorrect={false}
@@ -80,7 +82,7 @@ export function AreaPicker({ visible, onClose, onPick }: { visible: boolean; onC
                   onPress={() => onPick({ area_id: item.area_id, name: item.name })}
                   style={{ minHeight: MIN_TARGET, justifyContent: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.surface }}
                 >
-                  <AppText weight={600}>{item.name}</AppText>
+                  <AppText weight={600} verbatim>{item.name}</AppText>
                   {item.name_te ? (
                     <AppText variant="caption" color={colors.muted}>
                       {item.name_te}

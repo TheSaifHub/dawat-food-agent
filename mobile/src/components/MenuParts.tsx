@@ -121,7 +121,7 @@ export function MenuItemRow({ item, qty, busy, onAdd, onMinus }: { item: MenuIte
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radii.md, padding: 12 }}>
       <ZoomableFoodImage visual={visual} size={64} alt={item.name} />
       <View style={{ flex: 1, gap: 3 }}>
-        <AppText weight={700}>{item.name}</AppText>
+        <AppText weight={700} verbatim>{item.name}</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>
           <VegMark isVeg={item.is_veg} />
           <Spice level={item.spice_level} />

@@ -6,8 +6,9 @@ import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { FadeIn } from '@/components/FadeIn';
 import { Chip } from '@/components/Chip';
-import { Bubble, CardView, ChoiceList, Notice, PaymentNote, PlanOptions, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
+import { Bubble, CardView, ChoiceList, Notice, PaymentNote, PlanOptions, PreviewNote, StepsSummary, ThinkingPanel } from '@/components/ChatParts';
 import { useChat } from '@/lib/chat-context';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { useKeyboardOpen } from '@/lib/keyboard';
 import { useCart } from '@/lib/cart';
 import { MAX_MESSAGE_CHARS, leftLine } from '@/lib/chat';
@@ -19,6 +20,8 @@ function ChatScreen() {
   const { messages, sending, slow, liveSteps, send, stop, actionableId, left, blocked } = useChat();
   const { refresh } = useCart();
   const router = useRouter();
+  const tr = useTranslate();
+  const { pack } = useLanguage();
   const [draft, setDraft] = useState('');
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   // The keyboard shrinks the list; keep the newest message in view instead of leaving it hidden above the keyboard.
@@ -59,6 +62,7 @@ function ChatScreen() {
     else submit(ask);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per new n
   }, [ask, n]);
+  const firstPreview = messages.find((m) => m.role === 'assistant' && m.preview)?.id;
   const empty = messages.length === 0 && !sending;
 
   return (
@@ -79,7 +83,7 @@ function ChatScreen() {
             <View style={{ gap: 10 }}>
               <AppText color={colors.muted}>Tell Dawat AI what you are craving. Nothing is ordered until you say yes.</AppText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {CHAT_PROMPTS.map((t) => (
+                {(pack?.prompts ?? CHAT_PROMPTS).map((t) => (
                   <Chip key={t} label={t} selected={false} onPress={() => submit(t)} />
                 ))}
               </View>
@@ -93,6 +97,7 @@ function ChatScreen() {
             return (
               <FadeIn key={m.id} style={{ gap: 8 }}>
                 <Bubble m={m} />
+                {m.id === firstPreview && m.preview ? <PreviewNote name={m.preview} /> : null}
                 {m.card ? <CardView card={m.card} cardText={m.cardText} active={active} onAnswer={submit} /> : null}
                 {m.plans && m.plans.length > 0 ? <PlanOptions plans={m.plans} active={active} onPick={(label) => submit(`Go with ${label}`)} /> : null}
                 {m.choices ? <ChoiceList choices={m.choices} active={active} onPick={(n) => submit(String(n))} /> : null}
@@ -113,7 +118,7 @@ function ChatScreen() {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder={blocked ? 'Chat is paused for now' : 'Message Dawat AI'}
+            placeholder={tr(blocked ? 'Chat is paused for now' : 'Message Dawat AI')}
             placeholderTextColor={colors.muted}
             accessibilityLabel="Message Dawat AI"
             accessibilityState={{ disabled: blocked }}

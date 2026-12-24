@@ -146,7 +146,7 @@ def test_the_boyfriend_case_on_the_diet_question_asks_once_more_then_a_plain_yes
     classifier.answer = ("yes", "for my boyfriend")
     r, it = add_meat(db, users, "I'm ordering it for my boyfriend")
     assert r["status"] == "confirm_diet" and r["asked_again"] is True and r["intent_used"] is True
-    assert "for my boyfriend" in r["message"] and r.get(cards.RESULT_KEY)          # echoed, card shown again
+    assert r["echo"] == "for my boyfriend" and "`echo`" in r["message"] and "boyfriend" not in r["message"] and r.get(cards.RESULT_KEY)          # echoed, card shown again
     assert not view_cart(db, users["priya"]).get("branches")
     classifier.answer = ("yes", "yes")
     r, _ = add_meat(db, users, "yes", card=r[cards.RESULT_KEY])

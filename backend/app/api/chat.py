@@ -21,7 +21,7 @@ Events (text/event-stream):
   step   {step, tool, arguments, status, ok, latency_ms, counts}     one per tool call, live
   reply  {text, status: ok | busy | step_cap, message_id, card, card_text, plans, payment, ledger, remaining, allowed}   card: the confirmation card to
          show under the reply (D-046), or null; the user's next yes can act only on it. plans: this turn's plan_meal
-         options as cards (D-058), or null. choices (optional, v1.1): the numbered list under the reply, only when there is one. payment: {cart_id, quote_id, grand_total, wallet: {balance, covers, shortfall, ...}} when the user said yes to an
+         options as cards (D-058), or null. choices (optional, v1.1): the numbered list under the reply, only when there is one. language (optional, v1.1): {code, name, preview}, only on a turn in an extra language (app/lang). payment: {cart_id, quote_id, grand_total, wallet: {balance, covers, shortfall, ...}} when the user said yes to an
          order and it now needs paying (D-061): show a Pay button that calls POST /payments/start; or null
   error  {message}                                                   only if something crashed (details in the log)
   done   {}
@@ -52,9 +52,11 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr
 
 from app import config
 from app.agent import cards, limits, llm, loop, picks, store
+from app.agent.notes import strip_notes
 from app.agent.prompts import system_prompt
 from app.api.deps import Conn, CurrentUser
 from app.db import get_pool
+from app.tools.reference import get_reference
 
 log = logging.getLogger("dawat.chat")
 router = APIRouter(tags=["dawat ai"])
@@ -91,8 +93,9 @@ def _sse(event: str, data: dict) -> str:
 
 
 def _step(trace: dict) -> dict:
-    summary = trace["result_summary"]
-    return {"step": trace["step"], "tool": trace["tool_name"], "arguments": trace["arguments"],
+    summary = trace["result_summary"]           # the app shows the search words, which the model wrote: no private note there either (D-122)
+    arguments = {k: strip_notes(v)[0] if isinstance(v, str) else v for k, v in trace["arguments"].items()}
+    return {"step": trace["step"], "tool": trace["tool_name"], "arguments": arguments,
             "status": summary.get("status"), "ok": trace["ok"], "latency_ms": trace["latency_ms"],
             "counts": {k: v for k, v in summary.items() if k.endswith("_count")}}
 
@@ -145,6 +148,9 @@ async def _events(request: Request, open_conn: Callable, user_id: uuid.UUID, con
                      "plans": turn.plans, "payment": turn.payment, "ledger": turn.ledger, **quota}
             if turn.choices:             # v1.1 (D-114): present only when there is a numbered list, so the v1.0 reply shape is unchanged
                 reply["choices"] = turn.choices
+            if turn.language:            # v1.1 feature 3 (D-119): only on a turn in an extra language; the app labels it Preview
+                pack = turn.language.pack
+                reply["language"] = {"code": pack.code, "name": pack.name, "preview": pack.data["preview"]}
             emit(("reply", reply))
         except Exception:
             log.exception("chat turn failed")
@@ -187,7 +193,7 @@ def chat(request: Request, body: ChatBody, user: CurrentUser, conn: Conn,
     allowed = config.CHAT_USER_DAILY_CAP
     if picks.enabled():                                        # "last one" with no list open: code answers, no daily message is spent
         said = picks.resolve(store.load_history(conn, conversation_id) if conversation_id is not None else [],
-                             body.message.strip())
+                             body.message.strip(), get_reference(conn).dish_index.name_numbers)
         if said and said["type"] == "refusal" and said["reason"] in picks.NO_MODEL_REASONS:
             if conversation_id is None:
                 conversation_id = store.open_conversation(conn, user.user_id)

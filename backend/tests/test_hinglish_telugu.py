@@ -75,7 +75,7 @@ def test_egg_wording_asks_instead_of_becoming_veg(run, q):
 def test_other_ingredient_rejections_ask_and_do_not_search_for_the_ingredient(run):
     m = run("chicken vaddu biryani")
     assert m.status == "clarify" and m.understood.ask["reason"] == "exclusion" and m.tiers == {}
-    assert "chicken" in m.understood.ask["question"]
+    assert m.understood.ask["word"] == "chicken" and "chicken" not in m.understood.ask["question"]      # data, never in the message (D-121)
 
 
 # ── 2. spice ──
@@ -182,7 +182,7 @@ def test_telugu_chain_names_only_offer_did_you_mean(db_conn, q, fragment):
     r = search_restaurants(db_conn, q)
     assert r["status"] == "confirm_name" and any(fragment in n.lower() for n in r["did_you_mean"])
     assert "results" not in r and "choices" not in r and "selected_branch_id" not in r
-    assert r["message"].startswith("Ask the user: Did you mean")
+    assert "ask the user whether they meant" in r["message"].lower() and "until they say yes" in r["message"]
 
 
 @pytest.mark.parametrize("q", ["mehfeel", "mehfeal"])

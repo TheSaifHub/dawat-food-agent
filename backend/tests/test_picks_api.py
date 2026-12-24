@@ -55,8 +55,9 @@ def test_the_prompt_is_v8_until_the_switch_is_on(monkeypatch):
     assert system_prompt()[1] == CURRENT == "v8"
     monkeypatch.setattr(config, "NUMBERED_PICKS", True)
     text, version = system_prompt()
-    assert version == PICKS_VERSION == "v9" and "# Numbered lists" in text
+    assert version == PICKS_VERSION == "v10" and "# Numbered lists" in text
     v8 = system_prompt("v8")[0]
+    text = system_prompt("v9")[0]                          # kept for going back
     removed = [ln for ln in v8.splitlines() if ln not in text.splitlines()]
     assert len(removed) == 1 and removed[0].startswith("- Short lists, never tables")          # v9 changes exactly one v8 line
 
@@ -114,8 +115,9 @@ def test_a_list_nobody_saw_cannot_be_picked_from(db, signed_in, on, monkeypatch)
     assert picks.CHOICES_KEY not in payload and payload["content"] == "Here are some options."
 
 
-def test_prompt_v9_keeps_the_picks_rules_in_words(monkeypatch):
-    text = system_prompt("v9")[0]
+@pytest.mark.parametrize("version", ["v9", "v10"])
+def test_the_picks_prompts_keep_the_picks_rules_in_words(version):
+    text = system_prompt(version)[0]
     for rule in ("Never write your own numbered or bulleted list", "never repeat their names or prices",
                  "Use those ids exactly", "never pick a different option", "never guess a number's meaning yourself",
                  "quantity 1", "A bare number or \"second one\" with no such note is not resolved: ask what they mean"):
@@ -240,3 +242,12 @@ def test_a_first_message_that_is_a_pick_phrase_is_also_free_and_opens_the_conver
     cid = events(r)[0][1]["conversation_id"]
     assert reply_of(r)["text"] == picks.NO_LIST_REPLY and script.seen == [] and _counts(db, users["priya"]) == before
     assert rows(db, "select count(*) as n from public.messages where conversation_id = %s", cid)[0]["n"] == 2
+
+
+def test_65_wala_is_the_dish_and_uses_a_message_like_any_other(signed_in, db, on, users, monkeypatch):
+    """65 belongs to Chicken 65 (D-120): the model reads it, so the route counts it as a normal message."""
+    before = _counts(db, users["priya"])
+    script = model(monkeypatch, "Chicken 65, right?")
+    r = post(signed_in["priya"], {"message": "65 wala"})
+    assert reply_of(r)["text"] == "Chicken 65, right?" and len(script.seen) == 1
+    assert _counts(db, users["priya"]) == tuple((n or 0) + 1 for n in before)

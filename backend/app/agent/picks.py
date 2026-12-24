@@ -24,6 +24,9 @@ import json
 import re
 import unicodedata
 
+from app import lang
+from app.agent import cards
+
 CHOICES_KEY = "dawat_choices"        # on the assistant reply message: the numbered list shown under it
 PICK_KEY = "dawat_pick"              # on the user message: the item code resolved the message to
 MAX_CHOICES = 5                      # the prompt's "at most 5 options per reply"
@@ -36,6 +39,11 @@ CART_AND_ORDER_TOOLS = frozenset({"add_to_cart", "remove_from_cart", "set_delive
 NO_LIST_REPLY = "I haven't shown a list yet. What would you like? Tell me a dish or a restaurant and I'll show some options."
 STALE_REPLY = "That list isn't open any more. Tell me what you'd like, or ask me to search again, and I'll show a fresh one."
 
+# {n} is filled in after the sentence is put in the user's language (loop.py, lang.say)
+PICK_RANGE = "Please pick a number from 1 to {n}."
+ONE_AT_A_TIME = "Please pick one option at a time: a number from 1 to {n}."
+ONLY_ONE = "There is only 1 option in that list. Reply 1 to pick it."
+
 
 def enabled() -> bool:
     """The feature switch (app.config.NUMBERED_PICKS, off by default). Read at call time so tests can turn it on."""
@@ -44,14 +52,11 @@ def enabled() -> bool:
 
 
 def out_of_range_reply(n_items: int) -> str:
-    if n_items == 1:
-        return "There is only 1 option in that list. Reply 1 to pick it."
-    return f"Please pick a number from 1 to {n_items}."
+    return ONLY_ONE if n_items == 1 else PICK_RANGE.format(n=n_items)
 
 
 def one_at_a_time_reply(n_items: int) -> str:
-    return (f"Please pick one option at a time: a number from 1 to {n_items}." if n_items > 1
-            else "There is only 1 option in that list. Reply 1 to pick it.")
+    return ONE_AT_A_TIME.format(n=n_items) if n_items > 1 else ONLY_ONE
 
 
 # ─── the list ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -157,7 +162,7 @@ def text(choices: dict) -> str:
 
 
 def for_model_note(choices: dict) -> str:
-    return (f"[The app showed this numbered list under your reply: {text(choices)}. The user may answer with a number; the app "
+    return (f"[The app showed this numbered list under your reply: {cards._inside(text(choices))}. The user may answer with a number; the app "
             "resolves it, never you.]")
 
 
@@ -173,7 +178,7 @@ def pick_note(pick: dict) -> str:
         what = "the dish to add to the cart (add_to_cart with this item_id and branch_id, quantity 1)"
     ids = {k: v for k, v in ids.items() if v is not None}
     return (f"[The app resolved this message: the user picked option {pick['n']} of the list it showed. That is {what}: "
-            f"{json.dumps(ids, ensure_ascii=False)}. Use these ids exactly; do not search for it again.]")
+            f"{cards._inside(json.dumps(ids, ensure_ascii=False))}. Use these ids exactly; do not search for it again.]")
 
 
 # ─── reading the user's message ─────────────────────────────────────────────────────────────────────────────
@@ -238,6 +243,11 @@ def _number(word: str) -> tuple[int, bool] | None:
         return (value, False) if value <= MAX_PICK_NUMBER else None
     if word in _WORD_NUMBERS:
         return (_WORD_NUMBERS[word], word in _ORDINAL_WORDS)
+    for p in lang.active():
+        if word in p.data["picks"]["last"]:
+            return (-1, True)
+        if word in p.numbers:
+            return (p.numbers[word], word in p.data["picks"]["ordinals"])
     return None
 
 
@@ -251,6 +261,7 @@ def parse(message: str | None) -> dict:
     if not words or len(words) > 6:
         return {"kind": "none"}
     numbers, marked = [], False
+    fillers, marks = lang.words("picks", "fillers"), lang.words("picks", "marks")
     for w in words:
         num = _number(w)
         if num is not None and not (w == "one" and len(words) > 1 and any(
@@ -260,6 +271,8 @@ def parse(message: str | None) -> dict:
         elif w in _FILLERS:
             marked = marked or w in ("number", "num", "nr", "option", "opt", "item", "choice", "wala", "wali", "waala",
                                      "waali", "wale", "vala", "vali", "pick", "choose", "select", "nambar")
+        elif w in fillers or w in marks:                               # another language's (app/lang)
+            marked = marked or w in marks
         else:
             return {"kind": "none"}                                    # a word that means something else: the model's job
     if not numbers:
@@ -274,14 +287,24 @@ NO_MODEL_REASONS = ("stale", "no_list")      # refusals about a list that is not
 
 # ─── resolving it against the previous reply's list ─────────────────────────────────────────────────────────
 
-def resolve(history: list[dict], message: str | None) -> dict | None:
+def refusal_in(who, refusal: dict) -> str:
+    """The refusal in the user's language (app/lang); the English sentence itself when there is none."""
+    sentence = {"stale": STALE_REPLY, "no_list": NO_LIST_REPLY, "several": ONE_AT_A_TIME, "out_of_range": PICK_RANGE}[refusal["reason"]]
+    total = len(refusal["choices"]["items"]) if refusal["choices"] else 0
+    return lang.say(who, ONLY_ONE if total == 1 else sentence, n=total)
+
+
+def resolve(history: list[dict], message: str | None, name_numbers: frozenset | set = frozenset()) -> dict | None:
     """None: not a pick, the model handles the message as before.
     {"type": "pick", "n", "kind", "item", "list_id"}: the user chose that item of the list under the previous reply.
     {"type": "refusal", "reply", "reason", "choices"}: answered by code, no model request; `choices` is the list to keep
-    showing (None when the list is not open any more)."""
+    showing (None when the list is not open any more).
+    `name_numbers`: numbers that dish names hold (DishIndex.name_numbers, all above any list length): never a pick."""
     parsed = parse(message)
     if parsed["kind"] == "none":
         return None
+    if parsed["kind"] == "number" and parsed["n"] in name_numbers:
+        return None                       # "65 wala", "the 65 one": Chicken 65, not option 65 (no list is that long)
     choices = pending(history)
     if choices is None:
         # Nothing is open. A bare "2" may answer any other question ("how many people?"), so it goes to the model; a clearly

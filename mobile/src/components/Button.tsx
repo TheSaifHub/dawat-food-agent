@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText } from './AppText';
+import { useTranslate } from '@/lib/language';
 import { MIN_TARGET, colors, radii } from '@/theme/tokens';
 
 type Props = {
@@ -14,12 +15,13 @@ type Props = {
 };
 
 export function Button({ label, onPress, variant = 'primary', disabled, loading, accessibilityLabel, style }: Props) {
+  const tr = useTranslate();
   const primary = variant === 'primary';
   const inactive = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? tr(label)}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
       onPress={onPress}

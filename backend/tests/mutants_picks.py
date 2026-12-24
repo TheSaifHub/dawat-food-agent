@@ -1,5 +1,5 @@
 """Planted-bug runner for numbered picks (v1.1 feature 1, D-114): each mutant breaks ONE thing in the picks code, the loop, the chat
-route, the store or prompt v9, and expects test_picks.py / test_picks_api.py to fail. Every file is put back byte for byte.
+route, the store or prompt v10, and expects test_picks.py / test_picks_api.py to fail. Every file is put back byte for byte.
 
     .venv\\Scripts\\python backend\\tests\\mutants_picks.py"""
 
@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "backend" / "app"
 PICKS, LOOP, CHAT, STORE = (APP / "agent" / "picks.py", APP / "agent" / "loop.py", APP / "api" / "chat.py", APP / "agent" / "store.py")
-CARDS, PROMPTS, V9 = APP / "agent" / "cards.py", APP / "agent" / "prompts" / "__init__.py", APP / "agent" / "prompts" / "system_v9.md"
+CARDS, PROMPTS, V10 = APP / "agent" / "cards.py", APP / "agent" / "prompts" / "__init__.py", APP / "agent" / "prompts" / "system_v10.md"
 TESTS = ["backend/tests/test_picks.py", "backend/tests/test_picks_api.py"]
 
 MUTANTS = [
@@ -20,9 +20,9 @@ MUTANTS = [
     ("any older list can be picked from (not only the previous reply's)", PICKS,
      "    last = history[-1]\n    choices = last.get(CHOICES_KEY) if last.get(\"role\") == \"assistant\" else None\n    return choices if valid(choices) else None",
      "    for last in reversed(history):\n        choices = last.get(CHOICES_KEY) if last.get(\"role\") == \"assistant\" else None\n        if valid(choices):\n            return choices\n    return None"),
-    ("the stale answer is removed", PICKS, 'if parsed["kind"] == "number" and parsed["marked"] and older_list_exists(history):', "if False:"),
+    ("the stale answer is removed", PICKS, "if older_list_exists(history):", "if False:"),
     ("a bare number with no open list is answered by code (hijacks 'how many people?')", PICKS,
-     'if parsed["kind"] == "number" and parsed["marked"] and older_list_exists(history):', 'if parsed["kind"] == "number" and older_list_exists(history):'),
+     'if parsed["kind"] == "number" and parsed["marked"]:', 'if parsed["kind"] == "number":'),
     ("two numbers are not refused", PICKS, "    if len(set(numbers)) > 1:\n        return {\"kind\": \"several\"}", "    if False:\n        return {\"kind\": \"several\"}"),
     ("a budget-sized number counts as a pick", PICKS, "MAX_PICK_NUMBER = 99 ", "MAX_PICK_NUMBER = 99999 "),
     ("an unknown word is ignored ('2 biryani' becomes a pick)", PICKS, '            return {"kind": "none"}                                    # a word that means something else: the model\'s job',
@@ -41,13 +41,13 @@ MUTANTS = [
     ("branches are listed even without needs_choice", PICKS, "if result.get(\"needs_choice\") else []", "if True else []"),
     # the model's view
     ("the model is not told the picked ids", PICKS, '''    return (f"[The app resolved this message: the user picked option {pick['n']} of the list it showed. That is {what}: "
-            f"{json.dumps(ids, ensure_ascii=False)}. Use these ids exactly; do not search for it again.]")''',
+            f"{cards._inside(json.dumps(ids, ensure_ascii=False))}. Use these ids exactly; do not search for it again.]")''',
      '''    return "[The app resolved this message.]"'''),
     ("the saved list keys are sent to the provider", CARDS, "        if picks.CHOICES_KEY in m:\n            choices = m[picks.CHOICES_KEY]\n            m = {k: v for k, v in m.items() if k != picks.CHOICES_KEY}",
      "        if picks.CHOICES_KEY in m:\n            choices = m[picks.CHOICES_KEY]"),
     ("the model is not told which list its reply was shown with", CARDS, 'm["content"] = (m.get("content") or "") + "\\n\\n" + picks.for_model_note(choices)', "pass"),
     # the loop, route and store
-    ("the switch is ignored: resolving is always on", LOOP, "picks.resolve(history, user_message) if picks.enabled() else None", "picks.resolve(history, user_message)"),
+    ("the switch is ignored: resolving is always on", LOOP, "picks.resolve(history, user_message, get_reference(conn).dish_index.name_numbers) if picks.enabled() else None", "picks.resolve(history, user_message)"),
     ("the switch is ignored: lists are always built", LOOP, "if picks.enabled() and turn.card is None and turn.plans is None:", "if turn.card is None and turn.plans is None:"),
     ("a list is attached next to a confirmation card", LOOP, "if picks.enabled() and turn.card is None and turn.plans is None:", "if picks.enabled():"),
     ("the model is called on a refused number", LOOP, "    if resolved and resolved[\"type\"] == \"refusal\":", "    if False:"),
@@ -56,13 +56,13 @@ MUTANTS = [
     ("a v1.0 client gets an always-present choices key", CHAT, "            if turn.choices:             # v1.1", "            if True:                     # v1.1"),
     ("a list nobody saw stays pickable", STORE, "(CARD_KEY, CHOICES_KEY, message_id))", "(CARD_KEY, CARD_KEY, message_id))"),
     ("the unseen-list check is dropped in the route", CHAT, "if cancel.is_set() and (turn.card or turn.choices):", "if cancel.is_set() and turn.card:"),
-    ("prompt v9 is always used", PROMPTS, "version = PICKS_VERSION if config.NUMBERED_PICKS else CURRENT", "version = PICKS_VERSION"),
-    # prompt v9
-    ("v9: the model may write its own numbered list", V9, "Never write your own numbered or bulleted list of those options, ", ""),
-    ("v9: the model may pick a different option", V9, "never pick a different option, ", ""),
-    ("v9: the model may guess what a number means", V9, ", never guess a number's meaning yourself", ""),
-    ("v9: quantity 1 removed", V9, ", quantity 1", ""),
-    ("v9: the unresolved-number rule removed", V9, "- A bare number or \"second one\" with no such note is not resolved: ask what they mean.", "-"),
+    ("prompt v10 is always used", PROMPTS, "version = PICKS_VERSION if config.NUMBERED_PICKS else CURRENT", "version = PICKS_VERSION"),
+    # prompt v10
+    ("v10: the model may write its own numbered list", V10, "Never write your own numbered or bulleted list of those options, ", ""),
+    ("v10: the model may pick a different option", V10, "never pick a different option, ", ""),
+    ("v10: the model may guess what a number means", V10, ", never guess a number's meaning yourself", ""),
+    ("v10: quantity 1 removed", V10, ", quantity 1", ""),
+    ("v10: the unresolved-number rule removed", V10, "- A bare number or \"second one\" with no such note is not resolved: ask what they mean.", "-"),
 ]
 
 
