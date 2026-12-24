@@ -9,6 +9,7 @@ from pathlib import Path
 
 import litellm
 import pytest
+from rapidfuzz.distance import DamerauLevenshtein
 
 from app import config, lang
 from app.agent import cards, intent, ledger, llm, loop, notes, offer, picks
@@ -56,7 +57,7 @@ def core_messages() -> list[str]:
     """Everything a user says in the English, Hinglish and Telugu eval cases, and every phrase of the consent tables."""
     said = []
     for f in EVALS.glob("*_cases.json"):
-        if f.name != "tamil_cases.json":
+        if f.name not in ("tamil_cases.json", "kannada_cases.json"):
             said += [t["say"] for c in json.loads(f.read_text(encoding="utf-8"))["cases"] for t in c["turns"]
                      if "language" not in t.get("expect", {})]            # a case in an extra language, in another file
     for name in ("YES", "NO", "FILLER", "THANKS", "ACK", "REPLACE_YES", "DIET_YES", "REMOVE_YES"):
@@ -105,8 +106,9 @@ def test_no_marker_or_consent_word_means_something_in_another_language(db, code)
     taken |= {w for a in ref.areas.values() for w in tokens(a["name"])} | {w for r in ref.restaurants.values() for w in tokens(r["name"])}
     taken = {lang.fold(w) for w in taken}
     assert not pack.markers & taken
-    shared = {w for w in pack.consent_words & taken if w not in {"order", "confirm", "place", "replace", "remove", "friend"}}
-    assert shared <= {"nimisham"}                                    # part of "oru nimisham" (one minute), a wait in Telugu too
+    assert not any(pack.markers & (lang.load(c).markers | lang.load(c).consent_words) for c in CODES if c != code)
+    shared = {w for w in pack.consent_words & taken if w not in {"order", "confirm", "place", "replace", "remove", "friend", "bok"}}
+    assert shared <= {"nimisham", "sari", "tumba"}                           # part of "oru nimisham" (one minute), a wait in Telugu too
 
 
 # ─── every pack is complete ──────────────────────────────────────────────────────────────────────────────
@@ -130,6 +132,24 @@ def test_every_sentence_code_writes_is_translated_with_its_numbers(code):
             assert set(re.findall(r"{(\w+)}", said)) == holes, (text, style)
             assert pack.has_script(said) == (style == "script"), (text, style)
             assert set(re.findall(r"\d+", said)) == set(re.findall(r"\d+", text)), (text, style)
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_a_single_yes_word_close_to_a_no_word_is_not_a_yes_before_a_speaker_approves_it(code):
+    """D-124, for every language: one word that starts like a "don't" word, or is two letters from one, makes Dawat ask again."""
+    pack = lang.load(code)
+    close = {y[0] for y in pack.consent["yes"] if len(y) == 1 for n in pack.consent["no"] - pack.consent["hesitation"]
+             if n[0][:3] == y[0][:3] or DamerauLevenshtein.distance(y[0], " ".join(n)) <= 2}
+    # Tamil "do it", written before this rule; left alone until the Day 2 run is over, then Saif decides
+    known = {"ta": {"பண்ணு", "பண்ணுங்க", "பண்ணிடு", "பண்ணிடுங்க", "pannu", "pannunga", "pannidu", "pannidunga"}}
+    assert close == {lang.fold(w) for w in known.get(code, ())}
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_every_held_back_word_asks_again(monkeypatch, code):
+    monkeypatch.setattr(config, "EXTRA_LANGUAGES", (code,))
+    for w in lang.load(code).data["consent"].get("ask_again", []):
+        assert consent(w)["consent"] == "unclear", w
 
 
 @pytest.mark.parametrize("code", CODES)

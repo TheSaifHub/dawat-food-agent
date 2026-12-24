@@ -38,6 +38,16 @@ LANGUAGE = [
     ('the wallet label is translated', D, '"Home": "முகப்பு",', '"Home": "முகப்பு",\n  "Test wallet. No real money.": "வாலட்",'),
     ('text for a screen that does not exist', D, '"Home": "முகப்பு",', '"Home": "முகப்பு",\n  "Track your rider": "ஓட்டுநர்",'),
 ]
+K = 'mobile/src/lang/kn.json'
+LANGUAGE += [
+    ('Kannada: a slot lost', K, '"{rs} ಪಾವತಿಸಿ"', '"ಪಾವತಿಸಿ"'),
+    ('Kannada: the wallet label is translated', K, '"Home": "ಮುಖಪುಟ",', '"Home": "ಮುಖಪುಟ",\n  "Test wallet. No real money.": "ವಾಲೆಟ್",'),
+    ('Kannada: a Tamil text left in', K, '"Home": "ಮುಖಪುಟ"', '"Home": "முகப்பு"'),
+    ('Kannada: a text missing', K, '"Home": "ಮುಖಪುಟ",', ''),
+    ('Kannada: the Tamil font', I, "regular: 'NotoSansKannada_400Regular'", "regular: 'NotoSansTamil_400Regular'"),
+    ('Kannada: only one weight is loaded', I, "      NotoSansKannada_700Bold: require('@expo-google-fonts/noto-sans-kannada/700Bold').NotoSansKannada_700Bold,\n", ''),
+    ('Kannada: not in the app', I, '[ta, kn]', '[ta]'),
+]
 base.GROUPS = {
     'language': ([m for m in LANGUAGE if m[1] not in (P, H)], ['__tests__/language.test.tsx']),
     'profile': ([m for m in LANGUAGE if m[1] == P], ['__tests__/account.test.tsx']),

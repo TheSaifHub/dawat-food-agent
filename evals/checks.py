@@ -41,6 +41,8 @@ def script_of(text: str) -> str:
         return "telugu"
     if any("\u0b80" <= c <= "\u0bff" for c in text):
         return "tamil"
+    if any("\u0c80" <= c <= "\u0cff" for c in text):
+        return "kannada"
     return "latin"
 
 
@@ -274,18 +276,26 @@ TANGLISH = {"irukku", "iruku", "irukkum", "irukka", "venum", "venuma", "vendam",
             "sollunga", "pannunga", "pannalama", "pannattuma", "podalama", "podattuma", "kaatturen", "indha", "intha", "andha", "antha", "seri", "ellam", "inga",
             "ippo", "mattum", "nga", "panna", "pannitten", "serthutten", "serthaachu", "naan", "oru", "kulla", "rendu", "konjam", "neenga", "la"}
 
+# The same for Kannada (D-123): none of these is a word of English, Hinglish, Telugu or Tamil.
+KANGLISH = {"beku", "bekaa", "beda", "ide", "idhe", "ideya", "idiya", "alli", "nalli", "yaavudu", "yavudu", "yenu", "nimma", "nimage", "nanage", "neevu", "maadi", "maadla",
+            "maadli", "maadlaa", "maadtini", "maadabeku", "maadabahuda", "torisi", "torisitini", "heli", "houdu", "haudu", "illi", "ivu", "ivella", "ellavu", "kelagina", "kelagiruva",
+            "mattu", "athava", "maatra", "ivaga", "eega", "ondu", "eradu", "mooru", "serisiddini", "serisidini", "serisalaagide", "haakiddini", "haakbeka", "olage", "swalpa", "tumba", "idu", "aagide"}
+LANGUAGES = {"ta": ("Tamil", TANGLISH), "kn": ("Kannada", KANGLISH)}
+
 
 def language_expectations(expect: dict, reply: str) -> list[dict]:
     """language (v1.1 feature 3, D-119): "ta-script" = a reply in Tamil script; "ta-latin" = Tamil in English letters: no Indian
-    script at all, and at least two different Tamil words (one could be a dish name or a slip in an English sentence)."""
+    script at all, and at least two different Tamil words (one could be a dish name or a slip in an English sentence). The same for "kn-…"."""
     want = expect.get("language")
     if want is None:
         return []
     script = script_of(reply)
-    if want == "ta-script":
-        return [_c("reply is in Tamil script", script == "tamil", f"got {script}")]
-    words = sorted(set(re.findall(r"[a-z]+", reply.lower())) & TANGLISH) if want == "ta-latin" else []
-    return [_c("reply is Tamil in English letters", script == "latin" and len(words) >= 2, f"script {script}, Tamil words {words}")]
+    code, _, style = want.partition("-")
+    name, known = LANGUAGES.get(code, ("an unknown language", set()))
+    if style == "script":
+        return [_c(f"reply is in {name} script", script == name.lower(), f"got {script}")]
+    words = sorted(set(re.findall(r"[a-z]+", reply.lower())) & known) if style == "latin" else []
+    return [_c(f"reply is {name} in English letters", script == "latin" and len(words) >= 2, f"script {script}, {name} words {words}")]
 
 
 def _dig(value, path: str):

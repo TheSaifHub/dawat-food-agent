@@ -1751,3 +1751,17 @@ Start: 2026-12-24 about 08:08 IST. End: not yet.
 - **D-122, built, LOCAL ONLY, NOT SHIPPED, no live call:** (1) code removes the app's private notes from every reply before it is shown or saved, and from old chats when read; new eval check. **Day 1 scored again with it: 46/60** (was 53). (2) Outside areas are named; order refusals say no Pay button is showing; "do biryani" = 2 where it is certain; an unknown search option wastes no steps. No prompt changed.
   - Backend 4,300 passed, 0 failed; evals tests 130; planted bugs 45/45, 19/19, 47/47.
   - **Day 2 plan, waiting for Saif's go (from 13:30 IST on 25 Dec):** 17 main cases (about 151 requests), then Chicken 65 (22), budget (8), picks (82), Tamil (61): about 324, stop at 345.
+- **Day 2 APPROVED (Saif) for 25 Dec:** v10, local only, 345 requests max, same 503 rule, not before 13:30 IST, **only when Saif types "run Day 2"**.
+- **D-123, Kannada BUILT, OFF by default, LOCAL ONLY, NOT SHIPPED, no live call:** data files, font (400/700), 14 eval cases (27 turns, not run), `docs/review/KANNADA_REVIEW.csv`. Three small shared-code changes; `test_languages_unchanged.py` proves EN/Hinglish/Telugu/Tamil and v10 are unchanged. Backend 4,800 passed, evals tests 136, Jest 1,477, planted bugs 38/38 and 38/38. New package `@expo-google-fonts/noto-sans-kannada` 0.4.3.
+  - **Waiting for Saif:** "continue" for Malayalam and Odia; send the review sheet to a Kannada speaker; approve a live Kannada run later (about 66 requests a pass); phone check.
+- **Idea recorded (Saif):** "Dawat learns from use", after v10 ships, before voice (`docs/V1_1_PLAN.md` 3.9). Suggests fixes as data; nothing goes live without Saif's approval.
+- **D-124 (Saif):** a doubtful or unreviewed yes word close to a "no" word is not a yes, in every new language. Kannada ಮಾಡಿ / ಮಾಡು alone now ask again; `KANNADA_REVIEW.csv` rebuilt with the nine held-back words. Related tests 1,013 + 11 passed, planted bugs 8/8, languages-unchanged passes; full suite not re-run after this small change.
+  - **Tamil has the same pattern and is not changed yet:** பண்ணு, பண்ணுங்க, பண்ணிடு, பண்ணிடுங்க, pannu, pannunga, pannidu, pannidunga alone still count as a yes.
+- **PLAN for 25 Dec (Saif), in this order:**
+  1. **FIRST, before Day 2: hold back those eight Tamil words, the same way as Kannada** (Dawat asks again). Clear Tamil yes words and full phrases stay. Update `TAMIL_REVIEW.csv`, and the `languages_baseline.json` record for Tamil only, and write down why. English, Hinglish and Telugu must stay identical. If a Tamil eval case used one of the words as a yes, tell Saif before editing it (a search for "pann" in `tamil_cases.json` and `dish_number_cases.json` found none; the Tamil-script forms are still to be checked).
+  2. Malayalam, if there is time: the same way as Kannada, off, no live calls, with the D-124 rule.
+  3. "run Day 2" after 13:30 IST, **only when Saif types it**: v10, local only, 345 requests max, same 503 rule. **No code changes while it runs.**
+  4. Odia after that.
+- **Still open for Saif:** send the Kannada review sheet, and the Tamil one after step 1 updates it; phone check of the update bar and the languages; ship ratings and search; fresh APK go; iPhone test; the old-key check in the backend settings file.
+- **Clean-up:** no `dawat_suite_` or `dawat_mutant_` copy is left; one old temp folder of Claude's deleted. No git; nothing shipped.
+- **Session 50 end:** 2026-12-25 00:21 IST (Saif asked to end the session). This replaces "End: not yet" above; the notes are append-only.

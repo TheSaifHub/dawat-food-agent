@@ -128,3 +128,9 @@ that the check fails on the old reading (65).
 `no_private_note`: a reply that shows one of the app's notes to the model fails. `reply_not_empty`: an empty reply fails. Runs before
 this date were scored without them. Day 1 (v10) scored again with `evals/rescore_notes.py`: 53/60 → **46/60**. The saved result file is
 unchanged. Compare a new run with an old one only after scoring the old one again.
+
+## 2026-12-24: new file `kannada_cases.json` (feature 3, D-123), no existing case changed
+
+14 cases, 27 turns, in Kannada script and in English letters. **Not run live yet.** The `language` key also takes `kn-script` and `kn-latin`,
+with its own word list, written before any live answer was seen; the Tamil check gives the same answers as before. Run with
+`EXTRA_LANGUAGES=kn` and `NUMBERED_PICKS=1`.

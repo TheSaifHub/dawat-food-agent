@@ -172,6 +172,26 @@ describe('on screen in Tamil', () => {
   });
 });
 
+describe('Kannada', () => {
+  const kn = packOf('kn')!;
+  it('has the same screen texts as Tamil, so no screen is left half translated', () => {
+    expect(Object.keys(kn.text)).toEqual(Object.keys(ta.text));
+    for (const p of PACKS) for (const q of PACKS) if (p !== q) for (const t of Object.values(p.text)) expect(packForScript(t)?.code).not.toBe(q.code);
+  });
+  it('is offered next to Tamil, fills its slots, and its card buttons still send exactly Yes and No', async () => {
+    expect(readOffered({ languages: [{ code: 'ta' }, { code: 'kn' }] })?.map((o) => [o.code, o.preview])).toEqual([['ta', true], ['kn', true]]);
+    expect(translate('Pay ₹1234', kn)).toBe('₹1234 ಪಾವತಿಸಿ');
+    expect(translate('Restaurants near HITEC City', kn)).toBe('HITEC City ಹತ್ತಿರದ ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು');
+    answer(200, { status: 'ok', languages: [{ code: 'kn', preview: true }] });
+    store.getItemAsync.mockResolvedValueOnce('kn');
+    const sent: string[] = [];
+    await show(<CardView card={{ kind: 'order', card_id: 'c1', grand_total: 314, deliver_to: 'Madhapur', lines: [] } as never} cardText={null} active onAnswer={(t) => sent.push(t)} />);
+    expect(screen.getByText('ಈ ಆರ್ಡರ್ ಖಚಿತಪಡಿಸಬಹುದೇ?')).toBeTruthy();
+    for (const b of screen.getAllByRole('button').slice(-2)) await fireEvent.press(b);
+    expect(sent).toEqual(['Yes', 'No']);
+  });
+});
+
 describe('fonts', () => {
   const family = (id: string) => [screen.getByTestId(id).props.style].flat(3).find((s) => s?.fontFamily)?.fontFamily;
   it('loads two Tamil weights, once, only when Tamil text appears', async () => {
@@ -184,6 +204,12 @@ describe('fonts', () => {
     expect(family('en')).toBe('PlusJakartaSans_400Regular');
     expect(loadAsync).toHaveBeenCalledTimes(1);
     expect(Object.keys(loadAsync.mock.calls[0][0])).toEqual(['NotoSansTamil_400Regular', 'NotoSansTamil_700Bold']);
+  });
+  it('Kannada text loads the two Kannada weights and no other', async () => {
+    await show(<><AppText testID="a">ನಮಸ್ಕಾರ</AppText><AppText testID="b" weight={700}>ಕಾರ್ಟ್‌ನಲ್ಲಿ</AppText></>);
+    await waitFor(() => expect(family('a')).toBe('NotoSansKannada_400Regular'));
+    expect(family('b')).toBe('NotoSansKannada_700Bold');
+    expect(loadAsync.mock.calls.map((c) => Object.keys(c[0]))).toEqual([['NotoSansKannada_400Regular', 'NotoSansKannada_700Bold']]);
   });
   it('a font that fails to load leaves the text on screen', async () => {
     loadAsync.mockRejectedValueOnce(new Error('no'));

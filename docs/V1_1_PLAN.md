@@ -212,9 +212,16 @@ Follows `docs/W7_RAZORPAY_PLAN.md` (written 2026-12-10, still unbuilt): Razorpay
 | 7 | Voice | M | no | yes | none | no | **New APK 1.1.0** | none |
 | 8 | Restaurant search | M | yes (one new route) | yes | no | no | Update | none |
 
+### 3.9 "Dawat learns from use" (IDEA, Saif 2026-12-24; not designed, not built)
+
+**When:** after prompt v10 ships and before voice.
+**What:** Dawat looks at where people got stuck (a word nobody understood, a dish search with no result, a "did you mean", a question asked twice) and **suggests fixes as data**: a new spelling for a dish or an area, a word for a language file, a new eval case.
+**The one hard rule:** it only suggests. **Nothing goes live without Saif's approval**, and it never changes a prompt, a rule, a price or code by itself. A new yes/no word is the riskiest suggestion and must be shown as such.
+**To decide before building:** what may be kept from real messages and for how long (privacy page, account deletion), where Saif reviews the suggestions, and how each approved one gets a test. Typed text is untrusted: it is shown as data and never followed.
+
 ## 5. Suggested order, and why
 
-**ORDER NOW (Saif, 2026-12-24), replacing everything below in this section:** (1) the "update available" bar + a fresh APK, (2) languages, one at a time, Tamil first, (3) voice, with the new APK 1.1.0, (4) the support assistant, (5) meal planning, (6) the final eval pass. The demo video waits until the app is complete. Languages were started first, at Saif's request.
+**ORDER NOW (Saif, 2026-12-24), replacing everything below in this section:** (1) the "update available" bar + a fresh APK, (2) languages, one at a time, Tamil first, (3) voice, with the new APK 1.1.0, (4) the support assistant, (5) meal planning, (6) the final eval pass. The demo video waits until the app is complete. Languages were started first, at Saif's request. **Idea added 2026-12-24 (Saif):** "Dawat learns from use" (section 3.9), after v10 ships and before voice.
 
 *Before 2026-12-24:* Saif's order is 1 to 7 with voice last. My only suggestions: do **4 (support) before 3 (languages)**, because the four-language work is the largest eval cost and support is small and independent; and do **2 (zoom first, ratings second)** so the cheap part ships early. **6 (Razorpay)** waits only on Saif's Razorpay account, so it can start any time he has the keys. **5 (weekly plan)** is last before voice, after the Gemini quota behaviour of 1 to 4 is known.
 
@@ -239,6 +246,7 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 - **Feature 2B, dish ratings: phone check PASSED 2026-12-24, not shipped yet** (D-117). OFF by default (`DISH_RATINGS`). Migration 0020 is on Supabase since 2026-12-24 (Saif approved; backup first). Left: ship the code, then `DISH_RATINGS=1` on Render.
 - **Feature 8, restaurant search: phone check PASSED 2026-12-24, not shipped yet** (D-118). No switch and no migration. The full-name rule (D-118) was added after the phone check.
 - **Feature 3, languages: shared part + Tamil BUILT 2026-12-24, OFF by default (`EXTRA_LANGUAGES`), not shipped, no live run and no phone check yet** (D-119). Left for Tamil: the live eval run (Saif approves it), a phone check, a Tamil speaker (`docs/review/TAMIL_REVIEW.csv`). Then Kannada, Malayalam, Odia: data only.
+- **Kannada: BUILT 2026-12-24, OFF by default, not shipped, no live run, no phone check** (D-123). Left: the live eval run (14 cases, 27 turns, about 66 requests a pass), a phone check, a Kannada speaker (`docs/review/KANNADA_REVIEW.csv`). Malayalam and Odia: not started, wait for Saif.
 - **Private notes removed from replies + four small Day 1 fixes: BUILT 2026-12-24, not shipped** (D-122).
 - **Update bar: BUILT 2026-12-24, not shipped, no phone check yet** (D-121). Fresh APK: planned in `docs/FRESH_APK_PLAN.md`, not built.
 - 7 (voice), 4 (support), 5 (meal planning): not started, in the order of section 5. The earlier pause for the investor demo is cancelled (Saif, 2026-12-24).

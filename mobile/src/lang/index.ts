@@ -1,5 +1,6 @@
 // The extra languages the app has words for (v1.1 feature 3, D-119). To add one: a JSON file like ta.json, its font package, one line
 // in PACKS and one in FONTS. The server decides which of these are offered (GET /languages); English is not a pack, it is the source.
+import kn from './kn.json';
 import ta from './ta.json';
 
 export type LanguagePack = {
@@ -15,7 +16,7 @@ export type LanguagePack = {
   text: Record<string, string>;
 };
 
-export const PACKS: LanguagePack[] = [ta];
+export const PACKS: LanguagePack[] = [ta, kn];
 
 export type LanguageFont = { regular: string; bold: string; files: () => Record<string, number> };
 
@@ -28,6 +29,14 @@ export const FONTS: Record<string, LanguageFont> = {
     files: () => ({
       NotoSansTamil_400Regular: require('@expo-google-fonts/noto-sans-tamil/400Regular').NotoSansTamil_400Regular,
       NotoSansTamil_700Bold: require('@expo-google-fonts/noto-sans-tamil/700Bold').NotoSansTamil_700Bold,
+    }),
+  },
+  kn: {
+    regular: 'NotoSansKannada_400Regular',
+    bold: 'NotoSansKannada_700Bold',
+    files: () => ({
+      NotoSansKannada_400Regular: require('@expo-google-fonts/noto-sans-kannada/400Regular').NotoSansKannada_400Regular,
+      NotoSansKannada_700Bold: require('@expo-google-fonts/noto-sans-kannada/700Bold').NotoSansKannada_700Bold,
     }),
   },
 };

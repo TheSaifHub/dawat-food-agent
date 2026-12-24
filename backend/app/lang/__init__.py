@@ -27,13 +27,17 @@ from app.text import tokens
 _DIR = Path(__file__).parent
 _VOWELS = re.compile(r"([aeiou])\1+")
 _TRIPLES = re.compile(r"([a-z])\1{2,}")
+_JOINER = re.compile("[\u200c\u200d]")
 _SPLIT_DIGITS = re.compile(r"(?<=\d)(?=[^\W\d_])|(?<=[^\W\d_])(?=\d)")
 CONSENT_TABLES = ("yes", "weak_yes", "no", "hesitation", "filler", "thanks", "ack", "replace", "diet", "remove")
 
 
 def fold(word: str) -> str:
     """One spelling for the ways people type a word in English letters: long vowels short ("aamaa" = "ama"), and a letter
-    typed three times or more twice. A double consonant stays: "amma" (mother) must never become "aama" (yes)."""
+    typed three times or more twice. A double consonant stays: "amma" (mother) must never become "aama" (yes).
+    Kannada keyboards put an invisible joiner inside words ("ಕಾರ್ಟ್‌ನಲ್ಲಿ"): it is dropped in a pack that says so, and only there (D-123)."""
+    if _JOINER.search(word) and any(p.joiners and p.has_script(word) for p in active()):
+        word = _JOINER.sub("", word)
     return _VOWELS.sub(r"\1", _TRIPLES.sub(r"\1\1", word))
 
 
@@ -47,6 +51,7 @@ class Pack:
         self.code, self.name, self.native = data["code"], data["name"], data["native"]
         self.first, self.last = data["script"]
         self.final_mark = data["final_mark"]          # the "no vowel" sign (Tamil ்), dropped before a vowel ending
+        self.joiners = data.get("joiners", False)
         self.markers = {fold(w) for w in data["markers"]}
         self.consent = {k: {_phrase(p) for p in data["consent"].get(k, [])} for k in CONSENT_TABLES}
         self.consent["yes"] |= self.consent["weak_yes"]

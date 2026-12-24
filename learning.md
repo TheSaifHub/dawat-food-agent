@@ -1094,3 +1094,22 @@ Read-only post-move check, venv rebuild with approval, baseline, Step 0 probe, p
   - Two of my own tests were wrong, not the code: a fake server answering `{}`, and a character that unfolds into many words instead of one long one.
   - adb reverse rules drop now and then: check `adb reverse --list` before a phone test.
   - A stray `cat` with no input hung a command: stopped by task id.
+
+## Session 50 (2026-12-24) - search finished, languages (Tamil, Kannada), prompt v10, live Day 1, private notes
+- **Concepts:**
+  - A language can be data: word files and screen texts, with the rules (consent, budgets, prices) staying in code. The second language showed what was not data yet: three small shared changes.
+  - To prove "nothing else changed", record the old behaviour BEFORE the work (1,210 messages, hashes of the prompts), then compare.
+  - Yes words are a safety list, not a dictionary. A word near "don't" costs one extra question if left out, and a wrong order if left in.
+  - The same sound can be another word next door: "kodi" is "give" in Kannada and "chicken" in Telugu. Look up every candidate in the other languages first.
+  - Kannada typing can put an invisible joiner inside a word, so two words that look the same are not equal.
+  - Tool results are read by the model, so names and typed text in them must be data, never part of an instruction.
+  - A check that did not exist cannot fail: Day 1 scored 53/60, and 46/60 once private notes in replies were checked.
+- **Commands:** `python -m pytest tests/test_languages_unchanged.py`, `python backend/tests/mutants_kannada.py 3`, `python mobile/scripts/mutants_language.py`, `python docs/review/make_review_sheet.py kn`, `npm run check:release`.
+- **Approach:** snapshot, clash scan, word file, try many messages by hand, tests, planted bugs, app, eval cases (offline), full suite in six small parts, docs, stop.
+- **Blockers -> fixes:**
+  - Low memory killed a run: the suite now goes two groups at a time.
+  - Three planted bugs were missed: two changed nothing (bad bugs), one showed a missing test for joiners in Telugu and Tamil.
+  - An edit script failed on a quote, and the rerun tested the old files: chain with `&&` so a failed edit stops the rest.
+  - An app test failed because its fake server offered only Tamil: the app was right, the test was wrong.
+  - An interrupted planted-bug run left a temp folder: check for links and users before deleting.
+  - A shell command that wrote these notes was refused twice, with no reason given. Stopped and asked; with approval, the file edit tool worked.

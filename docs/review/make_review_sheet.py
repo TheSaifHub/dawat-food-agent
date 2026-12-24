@@ -17,6 +17,8 @@ def rows(code: str):
     c, s = chat["consent"], chat["search"]
     for w in c["yes"]:                                                               # one row per word: each needs its own answer
         yield "1. MOST IMPORTANT: words that place an order", "Would a person saying ONLY this clearly mean 'yes, go ahead'? Write NO if it could mean anything else.", [w]
+    for w in c.get("ask_again", []):                                                 # held back: Dawat asks again until a speaker approves (D-124)
+        yield "1. MOST IMPORTANT: words that place an order", "NOT counted as a yes today: Dawat asks again, because it is close to a 'no' or 'wait' word. Said ALONE, would it always clearly mean 'yes, go ahead'? YES or NO.", [w]
     for w in c["weak_yes"]:
         yield "1. MOST IMPORTANT: words that place an order", "A soft yes (like 'ok'). Can it answer 'Shall I place the order?'", [w]
     for w in [*c["no"], *c["hesitation"]]:

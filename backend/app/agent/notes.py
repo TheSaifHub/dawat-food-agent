@@ -6,7 +6,7 @@ The model sometimes copies one into its own reply (12 of 121 replies in the Day 
     strip_notes(text, said="") → (text without them, how many were removed)
 
 A piece is judged by what is INSIDE its brackets, never by the brackets, so "Paneer Tikka [Half]" and "(with delivery)" stay:
-  · [square] brackets: the app / a card / a list being shown, resolved or attached, in any wording, or in Hindi, Telugu, Tamil;
+  · [square] brackets: the app / a card / a list being shown, resolved or attached, in any wording, or in Hindi, Telugu, Tamil, Kannada;
   · (round), {curly}, <angle> brackets and plain text: only the notes' own unmistakable wording, because normal sentences live there;
   · a note that was cut off, with no closing bracket: to the end of its paragraph;
   · words the user typed in brackets themselves (`said`) and the model quotes back are theirs: kept.
@@ -32,8 +32,8 @@ _LOOSE = [re.compile(p) for p in (
     r"\bunder (?:your|my|this|the) (?:last |previous )?(?:reply|message|response|answer)\b",
     r"\bresolved this message\b|\buse these ids\b|\"(?:item_id|branch_id|list_id|quote_id|cart_id)\"|\breply yes to (?:place|add|forget|change|remove|save|replace) ",
 )]
-_APP_WORD = re.compile(r"(?<!\w)(?:app|dawat)(?!\w)|యాప్|ऐप|एप|ஆப்|செயலி")
-_CARD_WORD = re.compile(r"(?<!\w)(?:card|list|message)(?!\w)|కార్డ|జాబితా|లిస్ట్|సందేశ|कार्ड|सूची|लिस्ट|संदेश|கார்ட|பட்டியல்|லிஸ்ட்|செய்தி")
+_APP_WORD = re.compile(r"(?<!\w)(?:app|dawat)(?!\w)|యాప్|ऐप|एप|ஆப்|செயலி|ಆ್ಯಪ್|ಆಪ್")
+_CARD_WORD = re.compile(r"(?<!\w)(?:card|list|message)(?!\w)|కార్డ|జాబితా|లిస్ట్|సందేశ|कार्ड|सूची|लिस्ट|संदेश|கார்ட|பட்டியல்|லிஸ்ட்|செய்தி|ಕಾರ್ಡ|ಪಟ್ಟಿ|ಲಿಸ್ಟ್|ಸಂದೇಶ")
 _OWN = r"(?:the )?(?:dawat )?(?:ai )?app (?:has |had |just |also )?(?:showed|shown|shows|displayed|displays|resolved|resolves|presented) (?:this|the user this|you this) (?:\w+ ){0,3}?(?:card|list|message|summary|cards)"
 _STRICT = [re.compile(p) for p in (rf"^{_OWN}\b(?: under (?:your|my) \w+| below| here)? ?(?:[:.]|$)", r"\bunder your (?:last |previous )?reply\b ?(?:[:.]|$)",
                                   r"\"(?:item_id|branch_id|list_id|quote_id|cart_id)\"")]

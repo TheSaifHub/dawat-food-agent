@@ -68,7 +68,7 @@ def test_no_prompt_we_can_serve_is_over_the_cap(monkeypatch):
             assert sizes[label][1] == text                         # one label is one text, whatever the other switches say
     over = {label: n for label, (n, _) in sizes.items() if n > TOKEN_CAP}
     assert not over, f"over {TOKEN_CAP}: {over}"
-    assert {"v8", PICKS_VERSION} <= set(sizes) and any("+ta" in k for k in sizes)       # the check saw what it should
+    assert {"v8", PICKS_VERSION} <= set(sizes) and all(any(f"+{c}1" in k for k in sizes) for c in lang.available())       # the check saw what it should
 
 
 def test_the_measure_would_have_caught_v9(monkeypatch):

@@ -3771,3 +3771,62 @@ Still in a message, because we write them: area names (our list), diet and spice
 - Backlog: the false "no Madhapur branch" reply.
 
 **Checks:** full backend 4,300 passed, 0 failed (1 live-Supabase test left out); evals' own tests 130; planted bugs 45 of 45 new, 19 of 19 hostile text, 47 of 47 dish numbers. The 35 picks ones were only checked to still fit the code, not rerun. Prompts unchanged: v10 is 4,399 of 4,450.
+
+## D-123 · Kannada, the second extra language (2026-12-24, Session 50, local only, not shipped)
+
+**Built the same way as Tamil (D-119): data.** `backend/app/lang/kn.json`, `mobile/src/lang/kn.json` (172 texts), Noto Sans Kannada 400 and 700 only
+(149 KB each, loaded when Kannada text appears), review sheet, 14 eval cases (27 turns, **not run**). OFF by default, marked Preview.
+The Kannada was written by Claude; no Kannada speaker has checked it.
+
+**Shared code changed in three places, and why:**
+1. `lang.fold`: Kannada keyboards put an invisible joiner inside words ("ಕಾರ್ಟ್‌ನಲ್ಲಿ"), so the same word had two spellings. It is dropped only in Kannada
+   script, only while Kannada is on (`"joiners": true` in the pack).
+2. `agent/notes.py`: Kannada words for "app", "card", "list", "message", so a private note written in Kannada is removed too (D-122).
+3. `evals/checks.py`: knows Kannada script and a Kannada word list. (The app also got its import and one font entry, as planned.)
+
+**Proof that the other languages did not change:** before any Kannada file existed, `languages_baseline.json` recorded how the code reads 1,210 English,
+Hinglish, Telugu and Tamil messages (yes/no, picks, dishes, budgets, areas, language, saved preferences) and the hashes of prompts v8, v9, v10, the tool
+list and `ta.json`. `test_languages_unchanged.py` compares: extra languages off, Tamil on, and Tamil + Kannada on. All identical.
+
+**Clashes found, and what was done:**
+
+| Word | Clash | Decision |
+|---|---|---|
+| maadbidi ("go ahead") | one letter from maadbedi ("don't"), also in script | not a yes: asks again. "Don't" stays a no |
+| kodi ("give") | Telugu "chicken" | never a yes, never marks Kannada; "order kodi" asks again; "kodi biryani" = chicken; "biryani kodi" in a Kannada message = give |
+| aagali, ಆಗಲಿ ("let it be") | Telugu "must wait" | not a yes |
+| meenu ("fish") | reads as "menu" | left out in English letters; ಮೀನು works |
+| thaali, taali ("wait") | the dish thali; Hinglish "plate" | alone, left out in English letters; ತಾಳಿ works |
+| naale ("tomorrow") | Hinglish "naale" (drains; with) | left out in English letters; ನಾಳೆ works |
+| anna ("rice") | "brother" in Telugu, Tamil, Kannada | stays "brother"; ಅನ್ನ = rice |
+| nange ("to me") | Dakhni/Hindi "bare" | understood, but does not mark Kannada |
+| maamsahari | already a Telugu-side dish word | understood, does not mark Kannada |
+| jaasti, kammi, tumba, swalpa, khaara, modalu | Hinglish, Tamil, Telugu or restaurant names | understood in a Kannada message, never mark one |
+| sari, illa, aidu, aaru | same meaning in Telugu or Tamil | kept |
+| maadi alone ("do it") | too short and general in English letters | not a yes alone; "order maadi" is. ಮಾಡಿ in script is a yes: **first question for the reviewer** |
+
+No yes word of Kannada or Tamil is a no in the other, and no shared number or dish word has two meanings (tested).
+
+**Prompt size** (cap 4,450, picks on): v10 4,399; Kannada 4,327 (script) and 4,337 (English letters).
+
+**Checks:** full backend 4,800 passed, 0 failed (90 files; 1 live-Supabase test left out as always); evals' own tests 136; app Jest 1,477, types and lint clean, release
+check OK; planted bugs 38/38 backend (three were missed at first: two were badly written bugs, one showed a missing joiner test, now added) and 38/38 app.
+**Not checked:** any live model answer in Kannada, and how the letters look on a real phone.
+
+## D-124 · A doubtful yes word is not a yes until a speaker approves it (2026-12-24, Saif, local only, not shipped)
+
+**Rule, for every new language:** a yes word that is doubtful, or not yet reviewed and close to a "no" word, does not count as a yes. Dawat asks again.
+The test in `test_lang.py` (every language file) covers spelling only: a single yes word that starts with the same three letters as a "no" word, or is at most two
+letters from one, fails. Words that are doubtful for other reasons are still checked by hand.
+
+**Kannada:** ಮಾಡಿ and ಮಾಡು alone ("do it") are no longer a yes, because "don't" (ಮಾಡಬೇಡಿ) starts the same way. This corrects the last row of the D-123 table.
+ಹೌದು, ಖಂಡಿತ, ಸರಿ and full phrases such as ಆರ್ಡರ್ ಮಾಡಿ stay. The nine held-back words are listed as `ask_again` in `kn.json` and have their own question in
+part 1 of the review sheet. The second-opinion model call cannot turn them into an order: it can only ask once more (D-047).
+
+**Tamil has the same pattern, found the same evening and not changed yet:** பண்ணு, பண்ணுங்க, பண்ணிடு, பண்ணிடுங்க, pannu, pannunga, pannidu, pannidunga alone
+("do it") count as a yes, and "don't" is பண்ணாதீங்க / pannadhinga. The test lists these eight as the only known exceptions.
+**Decided (Saif, 2026-12-25): hold them back too, before Day 2**, so the live run tests the Tamil behaviour we mean to keep. The Tamil part of
+`languages_baseline.json` is then updated on purpose, with the reason; English, Hinglish and Telugu must stay identical.
+
+**Checks:** language, prompt-size, consent and languages-unchanged tests 1,013 passed; Kannada and Tamil eval files 11; planted bugs on yes words 8/8. The full suite
+was not run again after this change.

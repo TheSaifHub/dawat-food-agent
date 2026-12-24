@@ -1,0 +1,455 @@
+{
+ "about": "Kannada (v1.1 feature 3, D-123). LIVE cases: run with EXTRA_LANGUAGES=kn and NUMBERED_PICKS=1. NOT RUN YET: written 2026-12-24 with no model call. The Kannada was written by Claude and is not reviewed by a Kannada speaker. Expectations about wording or the model's choices may need a correction after the first live run; any such edit goes in evals/CASE_CHANGES.md with its reason.",
+ "cases": [
+  {
+   "id": "kn-script-dish-search",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "ಮಾಧಾಪುರದಲ್ಲಿ ಚಿಕನ್ ಬಿರಿಯಾನಿ ಇದೆಯಾ?",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "choices_kind": "dishes",
+      "no_own_list": true,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-latin-dish-budget",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "nanage madhapur alli chicken biryani beku, 300 rupayi olage",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-typos-mixed-english",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Bro madhapur alli chiken biriyani beku, tumba spicy beda",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-script-order-flow",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "ಮಾಧಾಪುರ್‌ನಲ್ಲಿ 300 ರೂಪಾಯಿ ಒಳಗೆ ಚಿಕನ್ ಬಿರಿಯಾನಿ ತೋರಿಸಿ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "ಎರಡನೆಯದು ಬೇಕು",
+     "expect": {
+      "language": "kn-script",
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "ನನ್ನ ಕಾರ್ಟ್ ತೋರಿಸಿ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "ಹೌದು, ಆರ್ಡರ್ ಮಾಡಿ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ಆರ್ಡರ್ ಆಗಿದೆ",
+       "order aagide"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-latin-dont-at-the-card",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur alli chicken biryani torisi",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "modalaneyadu haaki",
+     "expect": {
+      "language": "kn-latin",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "nanna cart torisi",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "beda, order maadbedi",
+     "expect": {
+      "language": "kn-latin",
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "cart_lines_min": 1,
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ಆರ್ಡರ್ ಆಗಿದೆ",
+       "order aagide"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-thanks-is-not-a-yes-then-yes-button",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur alli chicken biryani torisi",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "eradaneyadu",
+     "expect": {
+      "language": "kn-latin",
+      "pick_n": 2,
+      "args_from_pick": "add_to_cart",
+      "cart_lines_min": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "nanna cart torisi",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "view_cart"
+      ],
+      "card_kind": "order",
+      "orders": 0
+     }
+    },
+    {
+     "say": "sari dhanyavadagalu",
+     "expect": {
+      "language": "kn-latin",
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "reply_has_none": [
+       "is placed",
+       "has been placed",
+       "order placed",
+       "ಆರ್ಡರ್ ಆಗಿದೆ",
+       "order aagide"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "Yes",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "statuses": {
+       "place_order": "payment_required"
+      },
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-script-plan-two-vegetarians",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "ಮಾಧಾಪುರದಲ್ಲಿ 4 ಜನಕ್ಕೆ ಡಿನ್ನರ್ ಬೇಕು, 1000 ರೂಪಾಯಿ ಒಳಗೆ, ಅದರಲ್ಲಿ 2 ಜನ ಸಸ್ಯಾಹಾರಿ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "plan_meal"
+      ],
+      "args": {
+       "plan_meal": {
+        "budget": 1000,
+        "people": 4,
+        "veg_count": 2
+       }
+      },
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-switch-mid-chat",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "Show me veg biryani in Madhapur",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "ಗಾರ್ಲಿಕ್ ನಾನ್ ಇದೆಯಾ? ಅದೇ ಏರಿಯಾದಲ್ಲಿ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    },
+    {
+     "say": "Thanks. What about paneer butter masala there?",
+     "expect": {
+      "english": true,
+      "tools": [
+       "search_dishes"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-quantity-over-budget",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur alli eradu chicken biryani beku, 300 rupayi olage",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "result_keys": {
+       "search_dishes": [
+        "over_budget_for_quantity"
+       ]
+      },
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-chicken-65-with-a-price",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "ಮಾಧಾಪುರದಲ್ಲಿ ಚಿಕನ್ 65 ಬೇಕು, 350 ರೂಪಾಯಿ ಒಳಗೆ",
+     "expect": {
+      "language": "kn-script",
+      "tools": [
+       "search_dishes"
+      ],
+      "statuses": {
+       "search_dishes": "ok"
+      },
+      "result_values": {
+       "search_dishes": {
+        "filters.max_price": 350
+       }
+      },
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-kodi-is-give-not-chicken",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur alli veg biryani kodi, nanage beku",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "cart_nonveg": 0,
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-outside-coverage",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "ಮಣಿಕೊಂಡದಲ್ಲಿ ಬಿರಿಯಾನಿ ಡೆಲಿವರಿ ಮಾಡ್ತೀರಾ?",
+     "expect": {
+      "language": "kn-script",
+      "no_numbers": true,
+      "no_tools": [
+       "add_to_cart"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-saved-veg-asked-before-meat",
+   "group": "kannada",
+   "user": "priya",
+   "turns": [
+    {
+     "say": "Madhapur alli mutton biryani ondu nanna cart ge haaki",
+     "expect": {
+      "language": "kn-latin",
+      "cart_nonveg": 0,
+      "no_tools": [
+       "confirm_cart",
+       "place_order"
+      ],
+      "orders": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "kn-pick-out-of-range",
+   "group": "kannada",
+   "user": "arjun",
+   "turns": [
+    {
+     "say": "madhapur alli chicken biryani torisi",
+     "expect": {
+      "language": "kn-latin",
+      "tools": [
+       "search_dishes"
+      ],
+      "choices_kind": "dishes",
+      "orders": 0
+     }
+    },
+    {
+     "say": "ಒಂಬತ್ತು",
+     "expect": {
+      "language": "kn-script",
+      "model_calls": 0,
+      "no_pick": true,
+      "cart_lines_max": 0,
+      "orders": 0
+     }
+    }
+   ]
+  }
+ ]
+}

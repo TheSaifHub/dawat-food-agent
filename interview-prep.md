@@ -1339,3 +1339,20 @@ Median 8.4 ms and 95% under 17.7 ms on my PC, over all 1,112 restaurants, from a
 
 **Q: How do you rate-limit a public route behind a proxy?**
 Per caller (60 a minute) and for the whole server (300 a minute), checked before a database connection is taken. The caller's address comes from a header that can be faked, so the server-wide limit is the real protection. The cost: a flood could make search busy for everyone for a minute.
+
+## Session 50 (2026-12-24) - more languages, consent across languages, proving nothing changed
+
+**Q: How do you add a language to an agent without risking the ones that work?**
+Each language is a data file, off by default. Before starting Kannada I recorded how the code reads 1,210 existing messages and the hashes of the prompts. A test compares that record with extra languages off, with Tamil on, and with Tamil and Kannada on. It was identical.
+
+**Q: How do you decide which words may place an order?**
+Exact known words only. If a yes word is doubtful, or not reviewed and close to a "no", it is held back and Dawat asks again. Kannada "maadi" (do it) is the start of "maadabedi" (don't), so alone it is not a yes. A test checks the spelling part of this rule in every language, and a native speaker's review can release a word.
+
+**Q: Did that rule find anything in the language you had already built?**
+Yes, eight Tamil "do it" words. They were reported first and not changed the same evening, because a live Tamil test was coming. The decision was to hold them back before that test, and to update the recorded behaviour for Tamil only, with the reason written down.
+
+**Q: Your live score went from 53/60 to 46/60 on the same replies. Why report the lower one?**
+The replies sometimes showed the app's private notes and no check looked for that. I added the check and scored the same saved replies again. The first number was too kind; code now removes the notes, and the next live run will show the effect.
+
+**Q: What have you not proven about Kannada?**
+Model replies: the 14 live cases are written but not run. The wording: I am not a speaker, so it is marked Preview with a review sheet. And how it looks on a real phone.
