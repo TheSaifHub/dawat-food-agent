@@ -1727,3 +1727,12 @@ Start: 2026-12-23 18:15 IST. End: 2026-12-23 23:10 IST (Saif typed `end`).
 - **NEXT SESSION:** the combined phone checklist is in `docs/V1_1_PLAN.md` section 8. Then: ship search (Render first, then EAS Update and web), Saif's decision on 0020, then support assistant (feature 4), then languages (3).
 - **Housekeeping:** backend (8010), Metro (8081) and both adb reverse rules stopped at the end. CropPulse was never touched.
 - **Rules kept:** no git, no secret values read or printed, no Supabase writes, no LLM calls, nothing shipped by Claude.
+
+## Session 50 (2026-12-24)
+Start: 2026-12-24 about 08:08 IST. End: not yet.
+- **Phone check PASSED** (Saif, Samsung): dish ratings and restaurant search. Phone port 8000 was held by a phone system service, so the app ran on 8010 (`EXPO_PUBLIC_API_URL=http://localhost:8010` for the Metro run only, `adb reverse tcp:8010 tcp:8010`).
+- **Migration 0020 applied to Supabase** (Saif approved this task only), after a verified backup `D:\dawat-backups\supabase_before_0020_20261224.dump`; details in D-117. `DISH_RATINGS` is not set on Render yet.
+- **Checks:** tsc 0, lint 0, `check:release` OK for Android and web. Jest not re-run (no app code changed today).
+- **Decided (Saif):** too-far places stay last for plain food words, but a full name must be easy to find (measured in D-118; the fix was built the same day, next line); held-back Expo packages wait for the next new APK; no support assistant for now, feature work pauses for the investor demo after ratings and search ship.
+- **Open:** ship search and ratings (Render by hand, then EAS Update and web, then `DISH_RATINGS=1`).
+- **Search full-name rule built, search FINISHED** (D-118; `backend/app/tools/search.py`, backend only, NOT shipped): a typed full name comes first, food words excepted; too-far namesakes drop below nearby names when one of that name delivers. Final code: full backend 3,841 passed, planted bugs 56 of 56. No more search changes before shipping (Saif).

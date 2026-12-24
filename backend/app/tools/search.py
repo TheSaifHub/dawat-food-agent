@@ -12,9 +12,11 @@ What matches, best first:
   cuisine  the restaurant's cuisine ("chin" → Chinese)
   dish     an available dish of its menu, through the dish aliases, Telugu and typo rules of D-024; a half-typed last word is
            completed ("bir" → biryani). "veg biryani" keeps its diet: it never matches a non-veg dish.
-Order: names, then cuisines and dishes; in each, the chosen area, then branches that deliver there, then the rest, nearest
-first. When the query is only food words ("biryani"), places too far to deliver go last even if their name matches: the
-person wants the food, and can't order it from there.
+Order: a restaurant whose full name was typed (capitals, spaces and punctuation ignored; if some places with that name deliver
+to the chosen area, only those); then names, then cuisines and dishes.
+In each, the chosen area, then branches that deliver there, then the rest, nearest first. When the query is only food
+("biryani", "tiffin center", "samosa"), places too far to deliver go last even if that is their name: the person wants the
+food, and can't order it from there.
 """
 
 from rapidfuzz import fuzz
@@ -41,17 +43,33 @@ SPELLINGS[tokens("బిర్యానీ")[0]] = "biryani"
 FULL, START, WORDS, CORE, TYPO = range(5)       # name tiers
 
 
+def _usual(words: list[str]) -> list[str]:
+    """The words in the spelling both sides are compared in ("biriyani" → biryani, "resturant" → restaurant)."""
+    return [SPELLINGS.get(w, w) for w in _fold_query(words)[0]]
+
+
+def _core(words: list[str]) -> list[str]:
+    return [w for w in words if w not in GENERIC_WORDS and w not in FOOD_WORDS]
+
+
 class _Names:
     """Each restaurant's name, prepared once per reference copy."""
 
     def __init__(self, ref: Reference):
         self.ref = ref
         self.rows = []
+        self.full: dict[str, set[str]] = {}      # full name, no spaces → the restaurants called that
+        self.food = {compact(c) for r in ref.restaurants.values() for c in r["cuisines"] or []} | set(ref.dish_index.exact)   # food, not a place
         for r in ref.restaurants.values():
             if ref.branches_by_restaurant.get(r["restaurant_id"]):
                 words = tokens(r["name"])
                 same = [SPELLINGS.get(w, w) for w in words]              # the name as written, and in the usual spelling
                 self.rows.append((r, list(dict.fromkeys(words + same)), ("".join(words), "".join(same)), r["core_compact"]))
+                forms = [words, same, *(_usual(tokens(n)) for n in (r["name"], r["name"].replace("&", " ")))]
+                for ws in forms:
+                    self.full.setdefault("".join(ws), set()).add(r["restaurant_id"])
+                if not _core(forms[2]):                                  # "Grill", "Tiffin Center": also when typed "tiffincenter"
+                    self.food.update("".join(ws) for ws in forms)
         self.cuisines = {c: tokens(c) for r in ref.restaurants.values() for c in (r["cuisines"] or []) if c not in NOT_A_SHORTCUT}
 
 
@@ -158,13 +176,12 @@ def find_restaurants(conn: Connection, q: str, area_id: str | None = None, limit
         return {"status": "ok" if results else "empty", "query": q.strip(), "area": area_json(area) if area else None,
                 "total": total, "results": results, "max_delivery_km": pricing.MAX_DELIVERY_KM}
 
-    words, _ = _fold_query(tokens(q)[:MAX_WORDS])
-    words = [SPELLINGS.get(w, w) for w in words]
+    words = _usual(tokens(q)[:MAX_WORDS])
     whole = "".join(words)
     if not MIN_CHARS <= len(whole) <= 2 * MAX_QUERY_LEN:      # only symbols, one letter, or one character that unfolds into many
         return done([], 0)
     names = _prepared(ref)
-    core = [w for w in words if w not in GENERIC_WORDS and w not in FOOD_WORDS]
+    core = _core(words)
     food_only = not core and any(w in FOOD_WORDS for w in words)
 
     # hits: restaurant_id → (group, tier, closeness, what matched, the matched dishes)
@@ -172,6 +189,9 @@ def find_restaurants(conn: Connection, q: str, area_id: str | None = None, limit
     for r, name, wholes, core_c in names.rows:
         if tier := _name_tier(words, core, whole, food_only, name, wholes, core_c):
             hits[r["restaurant_id"]] = (1 if tier[0] == TYPO else 0, *tier, "name", [])
+    plain_food = not core or whole in names.food
+    called_that = set() if plain_food else names.full.get(whole, set())
+    hits.update({rid: (0, FULL, 0, "name", []) for rid in called_that})
     sure = any(h[0] == 0 for h in hits.values())              # someone's name really starts like this
 
     if cuisines := _cuisines(names, words):
@@ -194,19 +214,22 @@ def find_restaurants(conn: Connection, q: str, area_id: str | None = None, limit
             if r["veg_only"] and r["restaurant_id"] not in hits:
                 hits[r["restaurant_id"]] = (2, 0, 0, "veg_only", [])
 
-    ranked = []
-    for rid, (group, tier, close, on, matched) in hits.items():
+    def nearest(rid: str) -> tuple[dict, float | None, int]:
+        """(branch to show, its distance, 0 in the chosen area / 1 delivers there / 2 too far)"""
         branches = ref.branches_by_restaurant[rid]
         if area is None:
-            branch, dist, place = branches[0], None, 0
-        else:
-            dist, _, branch = min((km(b["lat"], b["lon"], area["lat"], area["lon"]), b["branch_id"], b) for b in branches)
-            if own := [b for b in branches if b["area_id"] == area["area_id"]]:         # a branch in the chosen area is "nearest"
-                dist, _, branch = min((km(b["lat"], b["lon"], area["lat"], area["lon"]), b["branch_id"], b) for b in own)
-            place = 0 if branch["area_id"] == area["area_id"] else 1 if pricing.within_delivery_range(dist) else 2
+            return branches[0], None, 0
+        own = [b for b in branches if b["area_id"] == area["area_id"]]                  # a branch in the chosen area is "nearest"
+        dist, _, branch = min((km(b["lat"], b["lon"], area["lat"], area["lon"]), b["branch_id"], b) for b in own or branches)
+        return branch, dist, 0 if own else 1 if pricing.within_delivery_range(dist) else 2
+
+    top = {rid for rid in called_that if nearest(rid)[2] < 2} or called_that            # too-far namesakes only when none delivers
+    ranked = []
+    for rid, (group, tier, close, on, matched) in hits.items():
+        branch, dist, place = nearest(rid)
         r = ref.restaurants[rid]
-        far_last = place == 2 and not core
-        ranked.append(((far_last, group, place, tier, close, dist or 0, r["name"].lower(), rid), r, branch, dist, len(branches), on, matched))
+        far_last = place == 2 and plain_food
+        ranked.append(((rid not in top, far_last, group, place, tier, close, dist or 0, r["name"].lower(), rid), r, branch, dist, len(ref.branches_by_restaurant[rid]), on, matched))
     ranked.sort(key=lambda x: x[0])
     return done([{
         "restaurant_id": r["restaurant_id"], "name": r["name"], "cuisines": list(r["cuisines"] or []), "veg_only": r["veg_only"],

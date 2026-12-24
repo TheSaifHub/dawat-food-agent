@@ -234,9 +234,9 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 - **Feature 1, numbered picks: shipped** (Saif: EAS Update 8e393b93, Render, web). It is OFF by default (`NUMBERED_PICKS`) until prompt v9 and a live eval pass. See D-114 addendum.
 - **Feature 2A, photo zoom: SHIPPED 2026-12-23**, checked on the installed APK (D-115).
 - **Feature 6, Razorpay test checkout: SHIPPED 2026-12-23** on Render, EAS Update and web (web stays wallet-only), checked on the installed APK (D-116).
-- **Feature 2B, dish ratings: built locally, not shipped** (D-117). OFF by default (`DISH_RATINGS`). **PENDING: the phone check** (postponed by Saif on 2026-12-23 to build feature 8 first), then his approval of migration 0020 on Supabase.
-- **Feature 8, restaurant search: built locally, not shipped** (D-118). No switch and no migration. Waiting for Saif's phone check, together with the ratings one.
-- Features 3, 4, 5, 7: not started. Next: 4 (support), then 3 (languages).
+- **Feature 2B, dish ratings: phone check PASSED 2026-12-24, not shipped yet** (D-117). OFF by default (`DISH_RATINGS`). Migration 0020 is on Supabase since 2026-12-24 (Saif approved; backup first). Left: ship the code, then `DISH_RATINGS=1` on Render.
+- **Feature 8, restaurant search: phone check PASSED 2026-12-24, not shipped yet** (D-118). No switch and no migration. The full-name rule (D-118) was added after the phone check.
+- Features 3, 4, 5, 7: not started. **On pause (Saif, 2026-12-24):** once ratings and search ship, feature work pauses for the investor demo.
 
 ## 7. Not part of this plan, still open
 
@@ -245,7 +245,9 @@ Each feature is built as modules, one at a time: plan, implement, test, show, th
 
 ## 8. Phone checklist: ratings + search (saved 2026-12-23, end of Session 49)
 
-**Status:** both features are built and pass all local checks; neither is shipped. Ratings are OFF by default (`DISH_RATINGS`) and local only; migration 0020 is not on Supabase. Search has no switch and no migration. Local ratings so far: DW1032 = 5 stars, DW1044 = 3 stars (both Chicken Dum Biryani (Full), Raju Gari Biriyani, Madhapur); the local server answers 3.0 (1).
+**Update 2026-12-24:** Saif's phone check PASSED for both. Migration 0020 is on Supabase since 2026-12-24 (Saif approved; backup first). The rest of this section is the checklist as it stood before.
+
+**Status (2026-12-23):** both features are built and pass all local checks; neither is shipped. Ratings are OFF by default (`DISH_RATINGS`) and local only; migration 0020 is not on Supabase. Search has no switch and no migration. Local ratings so far: DW1032 = 5 stars, DW1044 = 3 stars (both Chicken Dum Biryani (Full), Raju Gari Biriyani, Madhapur); the local server answers 3.0 (1).
 
 **Before starting:** `DISH_RATINGS=1` in the backend env file (Saif has set it), phone plugged in. Claude starts the backend on port 8010 (8000 belongs to CropPulse), Metro, and adb reverse 8000 → 8010 and 8081 → 8081. Open `exp://127.0.0.1:8081` in Expo Go.
 

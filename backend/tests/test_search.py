@@ -135,7 +135,7 @@ def test_a_sure_name_is_not_buried_under_a_guessed_dish(db):
 # ═══ order, area, and the rules of the normal list ═══════════════════════════════════════════════════════════
 def test_the_chosen_area_first_then_places_that_deliver_then_the_rest(db):
     res = every(db, "bawarchi", "madhapur")["results"]
-    sure = [r for r in res if "Bawarchi" in r["name"]]
+    sure = [r for r in res if "Bawarchi" in r["name"]][1:]           # the first is the "Bawarchi" that delivers: the full name was typed
     place = [0 if r["branch"]["area"] == "Madhapur" else 1 if r["delivers"] else 2 for r in sure]
     assert place == sorted(place) and set(place) == {0, 1, 2}
     assert res.index(sure[-1]) < len(res)
@@ -163,6 +163,107 @@ def test_the_branch_in_the_chosen_area_wins_over_a_nearer_one_next_door(db):
 def test_for_a_plain_food_word_places_too_far_to_deliver_come_last(db):
     deliver = [r["delivers"] for r in every(db, "biryani", "madhapur")["results"]]
     assert False in deliver and deliver == sorted(deliver, reverse=True)
+
+
+# ═══ the full name was typed (Saif, 2026-12-24) ══════════════════════════════════════════════════════════════
+@pytest.mark.parametrize("typed", ["Bawarchi Hotel", "bawarchi hotel", "  BAWARCHI   HOTEL ", "bawarchihotel", "Bawarchi-Hotel!", "Bawarchi, Hotel."])
+def test_a_full_name_comes_first_even_too_far_away(db, typed):
+    res = every(db, typed, "madhapur")["results"]
+    assert res[0]["name"] == "Bawarchi Hotel" and res[0]["delivers"] is False and res[0]["matched_on"] == "name"
+    assert typed == "bawarchihotel" or any(r["delivers"] for r in res[1:])       # nearer lookalikes are still there, below it
+
+
+def test_every_full_name_comes_first_from_any_area(db):
+    rows = db.execute("""select distinct r.name from public.restaurants r join public.branches b using (restaurant_id)
+                         where b.open_for_demo and length(r.name) <= 60 order by 1""").fetchall()
+    assert len(rows) > 1000
+    names_ = search._prepared(search.get_reference(db))
+    same = lambda n: "".join(search._usual(search.tokens(n)))
+    late, checked = [], 0
+    for i, r in enumerate(rows[::6]):
+        if same(r["name"]) in names_.food:
+            continue
+        checked += 1
+        if same(find_restaurants(db, r["name"], ("madhapur", "charminar", "secunderabad")[i % 3])["results"][0]["name"]) != same(r["name"]):
+            late.append(r["name"])
+    assert late == [] and checked > 150
+
+
+def test_a_misspelt_word_in_the_real_name_or_a_missing_ampersand_still_counts_as_the_full_name(db):
+    rows = db.execute("""select distinct r.name from public.restaurants r join public.branches b using (restaurant_id)
+                         where b.open_for_demo and (r.name ~* 'resturant|restraunt' or r.name like '%%&%%') order by 1""").fetchall()
+    assert any("&" in r["name"] for r in rows) and any("restur" in r["name"].lower() for r in rows)
+    names_ = search._prepared(search.get_reference(db))
+    bare = lambda n: "".join(search._usual(search.tokens(n.replace("&", " "))))
+    for r in rows:
+        for typed in (r["name"], r["name"].replace("&", " "), r["name"].replace("&", " and ")):
+            if len(typed) <= 60 and "".join(search._usual(search.tokens(typed))) not in names_.food:
+                assert bare(names(find_restaurants(db, typed, "madhapur"))[0]) == bare(r["name"]), typed
+
+
+def test_when_a_place_with_that_name_delivers_its_too_far_namesakes_drop_below_the_nearby_names(db):
+    res = every(db, "bawarchi", "madhapur")["results"]
+    called = [i for i, r in enumerate(res) if r["name"] == "Bawarchi"]
+    near = [i for i in called if res[i]["delivers"]]
+    far = [i for i in called if not res[i]["delivers"]]
+    others = [i for i, r in enumerate(res) if r["delivers"] and "Bawarchi" in r["name"] and i not in called]
+    assert near and len(far) > 1 and len(others) > 3
+    assert near == list(range(len(near))) and max(others) < min(far)
+    assert res[len(near)]["branch"]["area"] == "Madhapur"             # the neighbour comes straight after
+
+
+def test_when_no_place_with_that_name_delivers_they_all_come_first_nearest_first(db):
+    areas = [r["area_id"] for r in db.execute("select area_id from public.areas order by area_id").fetchall()]
+    seen = 0
+    for a in areas:
+        res = every(db, "bawarchi", a)["results"]
+        called = [r for r in res if r["name"] == "Bawarchi"]
+        if any(r["delivers"] for r in called) or not any(r["delivers"] for r in res):
+            continue
+        seen += 1
+        assert res[:len(called)] == called, a
+        assert [r["branch"]["distance_km"] for r in called] == sorted(r["branch"]["distance_km"] for r in called)
+        if seen == 5:
+            break
+    assert seen
+
+
+def test_without_an_area_every_place_with_that_name_comes_first(db):
+    res = names(every(db, "bawarchi"))
+    n = res.count("Bawarchi")
+    assert n > 1 and res[:n] == ["Bawarchi"] * n
+
+
+def test_a_chain_shows_a_branch_that_delivers_when_there_is_one(db):
+    (row,) = [r for r in every(db, "kfc", "madhapur")["results"] if r["name"] == "KFC"]
+    assert row["delivers"] is True and every(db, "kfc", "madhapur")["results"][0]["name"] == "KFC"
+
+
+@pytest.mark.parametrize("typed, called", [("grill", "Grill"), ("Tiffin Center", "Tiffin Center"), ("tiffincenter", "Tiffin Center"), ("biryanis", "Biryanis"),
+                                           ("samosa", "Samosa"), ("fast food", "Fast Food"), ("tea", "Tea"), ("cafe", "Cafe")])
+def test_a_full_name_that_is_only_a_food_word_is_a_food_word(db, typed, called):
+    res = every(db, typed, "madhapur")["results"]
+    deliver = [r["delivers"] for r in res]
+    assert called in [r["name"] for r in res] and False in deliver and deliver == sorted(deliver, reverse=True)
+
+
+def test_a_far_name_typed_without_its_ampersand_beats_a_near_lookalike(db):
+    first = every(db, "Universal Kababs Biryani", "amberpet")["results"][0]            # "Universal Bakers" is nearer and delivers
+    assert first["name"] == "Universal Kababs & Biryani" and first["delivers"] is False
+
+
+def test_a_food_name_typed_without_spaces_is_still_food(db):
+    res = every(db, "cafecoffee", "madhapur")["results"]              # "Cafe Coffee" is too far away; Cafe Coffee Day delivers
+    assert res[0]["name"] == "Cafe Coffee Day" and res[0]["delivers"]
+    assert not next(r for r in res if r["name"] == "Cafe Coffee")["delivers"]
+
+
+def test_among_places_equally_reachable_the_exact_food_name_comes_before_longer_ones(db):
+    far = [r for r in every(db, "tiffin center", "madhapur")["results"] if not r["delivers"]]
+    exact = [i for i, r in enumerate(far) if r["name"].lower() == "tiffin center"]
+    longer = [i for i, r in enumerate(far) if r["name"] == "Mahesh Tiffin Center"]
+    assert exact and longer and max(exact) < longer[0]
+    assert far[longer[0]]["branch"]["distance_km"] < far[exact[0]]["branch"]["distance_km"]       # nearer, and still after
 
 
 def test_results_match_the_normal_list(db):
