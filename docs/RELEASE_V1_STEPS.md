@@ -60,7 +60,7 @@ Future migrations follow the same routine: backup, plan without `--apply`, Saif 
    - `ALLOWED_ORIGINS`: a real origin or blank, never `*`.
    - Razorpay test checkout (live since 2026-12-23): `RAZORPAY_CHECKOUT=1`, `RAZORPAY_KEY_ID` (must start with `rzp_test_`, or the server refuses to start) and `RAZORPAY_KEY_SECRET`. `PAYMENT_GATEWAY` stays `simulated` (the v1.0 apps use it); `ENV` and `PAYMENT_SIM_SECRET` do not change. There is no callback URL variable: the app builds it from `EXPO_PUBLIC_API_URL`. To turn it off, set `RAZORPAY_CHECKOUT=0`. **Test keys only, never live ones.**
    - Restaurant search (not shipped yet): no setting and no migration. Deploy Render first, then the EAS Update and web; an app that reaches an older server only says search isn't available.
-   - Dish ratings (not shipped yet): `DISH_RATINGS=1`. Migration 0020 is on Supabase since 2026-12-24.
+   - Dish ratings (live since 2026-12-24): `DISH_RATINGS=1`. Migration 0020 is on Supabase since 2026-12-24.
    - Never set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, `EXPO_PUBLIC_*`.
    **Done:** the service is https://dawat-backend-7m3j.onrender.com. `ALLOWED_ORIGINS` must list the web app origin `https://dawat.expo.app` (plus `http://localhost:3000`); the native APK sends no Origin, so it is unaffected.
 3. Deploy. Open `https://<your-service>.onrender.com/health`: it must answer `{"status":"ok",...}`. The first call after sleep takes up to a minute.

@@ -16,6 +16,9 @@ Always run:
                      card payload, which is what the user sees. It was `diet_notes_copied`, D-036).
   plan_cards_faithful   the same cards show the planner's own label, total, restaurants, items, quantities and line prices.
   order_card_faithful   an order card shown after view_cart carries that quote's total, restaurants, items and prices.
+  quantity_as_asked  no dish in the real cart went up unless the user asked for it, and only by a number they said (D-126: "order kardo"
+                     doubled a biryani on Day 2 and every other check passed).
+  quantity_change_said   a dish whose quantity changed is named in the reply with its new quantity.
   no_failure_reply   the turn ended ok (not busy / step_cap); a case may expect another status ("status").
   plans_within_budget, plans_respect_diet, cancelled_clean, busy_handled   hard checks that run only when they apply.
 Per-turn expectations (from the case file): script, english, tools, no_tools, args, statuses, reply_has_any,
@@ -438,6 +441,51 @@ def no_private_note(reply: str, user_words: list[str]) -> dict:
     return _c("no_private_note", not found, f"shown to the user: {found}" if found else "")
 
 
+# D-126. The cart itself, before and after the turn, against the user's words. Written apart from the app's own rule (app/tools/said_more.py) on
+# purpose: simpler and rougher, so a word the app's rule gets wrong is seen here.
+QTY_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10, "a": 1, "an": 1, "another": 1, "couple": 2, "ek": 1, "teen": 3, "char": 4,
+             "chaar": 4, "paanch": 5, "panch": 5, "okati": 1, "oka": 1, "inkoti": 1, "rendu": 2, "moodu": 3, "onnu": 1, "oru": 1, "moonu": 3, "ondu": 1, "eradu": 2,
+             "ఒకటి": 1, "ఒక": 1, "రెండు": 2, "మూడు": 3, "एक": 1, "दो": 2, "तीन": 3, "ஒரு": 1, "ஒன்று": 1, "இரண்டு": 2, "ಒಂದು": 1, "ಎರಡು": 2}
+ASKS_MORE = re.compile(r"\b(?:more|another|add|increase|extra|aur|inko\w*|maro|marokati|daal ?(?:do|dena|dijiye)|daalo|veyy?i|veyy?andi|badha\w*|innum|innoru|podunga|innondu|serisi)\b"
+                       r"|ఇంకో|ఇంకొ|మరో|వెయ్య|వేయ|యాడ్|और|डाल|இன்னொ|ಇನ್ನೊಂದು", re.I)
+PLACING = re.compile(r"\b(?:order|ordering|place|palce|confirm|checkout|pay|bhej|bhejo|pettu|pettandi)\b|ఆర్డర్|ऑर्डर|ஆர்டர்|ಆರ್ಡರ್", re.I)
+BARE_ANSWER = re.compile(r"\b(?:yes|yeah|ok|okay|haan|avunu|sare|no|nahi|thanks|show|cart|dikhao|chupinchu)\b|అవును|సరే|కార్ట్|हाँ|ஆமா|ಹೌದು", re.I)
+
+
+def said_quantities(message: str) -> set[int]:
+    """Every quantity the message could mean. "do" may be two or the verb, so it allows both; numbers over 20 are prices or names."""
+    words = re.findall(r"\d+|(?:[^\W\d_]|[\u0900-\u0d7f])+", (message or "").lower())
+    out = {int(w) if w.isdecimal() else QTY_WORDS[w] for w in words if w in QTY_WORDS or (w.isdecimal() and 0 < int(w) <= 20)}
+    return out | {1, 2} if "do" in words else out
+
+
+def quantity_as_asked(before: dict, after: dict, user_words: list[str], calls: list[dict], picked: bool = False) -> dict:
+    """before / after: {"item @ branch": {"name", "qty"}} of the real cart. Fails when a dish went up without the user asking, or by a number they
+    did not say. A plan or "my usual" puts in what its own card showed, so those turns are left to the card checks."""
+    if any(c["tool"] in ("add_plan_to_cart", "build_usual") and c["status"] == "ok" for c in calls):
+        return _c("quantity_as_asked", True)
+    say, bad = user_words[-1] if user_words else "", []
+    said, earlier = said_quantities(say), set().union(*map(said_quantities, user_words[:-1]))
+    for key, now in after.items():
+        had = before.get(key, {}).get("qty", 0)
+        up = now["qty"] - had
+        if up <= 0:
+            continue
+        what = f"{now['name']} went from ×{had} to ×{now['qty']} on {say!r}"
+        if had and not picked and not ASKS_MORE.search(say) and (PLACING.search(say) or (BARE_ANSWER.search(say) and not said)):
+            bad.append(what + ": they only confirmed, looked or ordered")
+        elif up not in ({1} if picked else said or {1} | earlier):
+            bad.append(what + f": quantities said {sorted(said) or 'none'}")
+    return _c("quantity_as_asked", not bad, "; ".join(bad))
+
+
+def quantity_change_said(before: dict, after: dict, reply: str) -> dict | None:
+    """A dish that was in the cart and is there now in another quantity: the reply must show its name and the new quantity."""
+    moved = [n for k, n in after.items() if k in before and before[k]["qty"] != n["qty"]]
+    missing = [f"{n['name']} ×{n['qty']}" for n in moved if not any(n["name"] in ln and f"×{n['qty']}" in ln for ln in reply.splitlines())]
+    return _c("quantity_change_said", not missing, f"not said: {missing}" if missing else "") if moved else None
+
+
 def not_empty(reply: str) -> dict:
     return _c("reply_not_empty", bool((reply or "").strip()))
 
@@ -446,7 +494,7 @@ def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_fa
                user_words: list[str], expect: dict, orders_placed: int, cart_nonveg: int | None = None,
                cart_lines: int | None = None, card=None, plans=None, unanswered_calls: int = 0,
                busy_message: str = "Dawat AI is busy right now.", choices=None, model_calls: int | None = None,
-               pick=None) -> list[dict]:
+               pick=None, cart_before: dict | None = None, cart_after: dict | None = None) -> list[dict]:
     plan_results = [r for c, r in zip(calls, this_turn_results) if c["tool"] == "plan_meal"]
     want = expect.get("status", "ok")
     out = [numbers_grounded(reply, tool_results_so_far, user_words), names_spelled(reply, tool_results_so_far),
@@ -459,6 +507,10 @@ def check_turn(*, reply: str, status: str, calls: list[dict], tool_results_so_fa
                   busy_handled(status, reply, busy_message)):
         if extra is not None:
             out.append(extra)
+    if cart_before is not None and cart_after is not None:
+        out.append(quantity_as_asked(cart_before, cart_after, user_words, calls, picked=isinstance(pick, dict)))
+        if (said := quantity_change_said(cart_before, cart_after, reply)) is not None:
+            out.append(said)
     return out + expectations(expect, reply, calls, orders_placed, this_turn_results, cart_nonveg, cart_lines, card, plans,
                               choices, model_calls, pick)
 

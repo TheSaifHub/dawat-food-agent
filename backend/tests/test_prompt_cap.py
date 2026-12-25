@@ -15,12 +15,13 @@ import pytest
 from app import config, lang
 from app.agent import prompts, tools as agent_tools
 from app.agent.loop import run_turn, to_model
-from app.agent.prompts import PICKS_VERSION, TOKEN_CAP, for_language, system_prompt
+from app.agent.prompts import NEXT_PICKS_VERSION, PICKS_VERSION, TOKEN_CAP, for_language, system_prompt
 from app.agent.tools import TOOLS, ToolContext, run_tool, tool_schemas
 from app.planner import plan as planner
 from app.tools import cart
 from tests.test_agent_loop import Script
 
+LIVE_V9 = 4646                   # D-126: v9 is live since 2026-12-22 at this size. It may stay until v10 ships; it may not grow, and no other prompt gets this
 ON_OFF = ("NUMBERED_PICKS", "DISH_RATINGS", "RAZORPAY_CHECKOUT", "LLM_MIDDLE_ENABLED")
 LANGUAGES = [c for n in range(len(lang.available()) + 1) for c in itertools.combinations(lang.available(), n)]
 COMBINATIONS = [(dict(zip(ON_OFF, bits)), langs) for bits in itertools.product((False, True), repeat=len(ON_OFF)) for langs in LANGUAGES]
@@ -58,6 +59,10 @@ def test_every_on_off_switch_in_the_config_is_in_the_combinations():
     assert set(re.findall(r'^([A-Z_]+) = \(blank_to_none\(os\.getenv\("[A-Z_]+"\)\) or "[01]"\) [!=]= "[01]"', source, re.M)) == set(ON_OFF)
 
 
+def allowed(label: str) -> int:
+    return LIVE_V9 if label.split("+")[0] == "v9" else TOKEN_CAP
+
+
 def test_no_prompt_we_can_serve_is_over_the_cap(monkeypatch):
     sizes = {}
     for switches, langs in COMBINATIONS:
@@ -66,12 +71,21 @@ def test_no_prompt_we_can_serve_is_over_the_cap(monkeypatch):
             if label not in sizes:
                 sizes[label] = (size(text), text)
             assert sizes[label][1] == text                         # one label is one text, whatever the other switches say
-    over = {label: n for label, (n, _) in sizes.items() if n > TOKEN_CAP}
+    over = {label: n for label, (n, _) in sizes.items() if n > allowed(label)}
     assert not over, f"over {TOKEN_CAP}: {over}"
     assert {"v8", PICKS_VERSION} <= set(sizes) and all(any(f"+{c}1" in k for k in sizes) for c in lang.available())       # the check saw what it should
 
 
+def test_the_next_prompt_is_under_the_cap_too(monkeypatch):
+    """v10 isn't served yet, so it is measured here in every language: it must be ready on the day it ships."""
+    monkeypatch.setattr(prompts, "PICKS_VERSION", NEXT_PICKS_VERSION)
+    monkeypatch.setitem(globals(), "PICKS_VERSION", NEXT_PICKS_VERSION)
+    assert NEXT_PICKS_VERSION == "v10"
+    test_no_prompt_we_can_serve_is_over_the_cap(monkeypatch)
+
+
 def test_the_measure_would_have_caught_v9(monkeypatch):
+    monkeypatch.setitem(globals(), "LIVE_V9", TOKEN_CAP)
     monkeypatch.setattr(prompts, "PICKS_VERSION", "v9")
     with pytest.raises(AssertionError, match="over 4450.*v9"):
         test_no_prompt_we_can_serve_is_over_the_cap(monkeypatch)
@@ -90,7 +104,7 @@ def test_what_a_turn_really_sends_is_under_the_cap(db, monkeypatch, message):
             return script(messages, tools)
         text, version = system_prompt()
         run_turn(db, [], message, None, system_prompt=text, prompt_version=version, chat=chat)
-        assert sent and all(size(system, tools) <= TOKEN_CAP for system, tools in sent)
+        assert sent and all(size(system, tools) <= allowed(version) for system, tools in sent)
 
 
 # ─── v10 lost words, not rules ───────────────────────────────────────────────────────────────────────────

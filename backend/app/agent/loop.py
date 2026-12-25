@@ -40,6 +40,7 @@ from typing import Callable
 from psycopg import Connection
 
 from app import lang
+from app.lang import home
 from app.agent import cards, ledger, llm, notes, offer, picks
 from app.agent.names import correct_names
 from app.agent.prompts import for_language
@@ -59,7 +60,7 @@ MAX_LOOKUPS = 12                    # read-only lookups: they change nothing, so
 MAX_FREE_RETRIES = 4                # calls refused only for an option that doesn't exist: this many a turn cost no step
 LOOKUP_TOOLS = frozenset({"search_restaurants", "search_dishes", "get_menu", "plan_meal", "view_cart", "get_user_history",
                           "get_preferences", "track_order"})
-STEP_CAP_MESSAGE = "That took more steps than I can manage in one go. Could you say it again, a bit more simply?"
+STEP_CAP_MESSAGE = home.STEP_CAP
 BUSY_WITH_CART = ("Dawat AI is busy right now. Anything already added is in your cart. "
                   "Please try again in a minute.")
 CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart", "build_usual")
@@ -67,7 +68,7 @@ CART_ADDING_TOOLS = ("add_to_cart", "add_plan_to_cart", "build_usual")
 # the same turn, so a repeat is answered here (no tool run, no classifier request) and the model gets no more tools this turn.
 WAIT_FOR_USER = frozenset({"confirm_diet", "confirm_intent", "confirm_plan", "cart_not_empty", "not_shown", "no_clear_yes",
                            "wants_change", "diet_declined", "remove_not_asked", "delivery_not_asked", "confirm_preference",
-                           "qty_limit", "too_many_restaurants", "over_budget_for_quantity"})
+                           "qty_limit", "too_many_restaurants", "over_budget_for_quantity", "add_not_asked"})
 ALREADY_ASKED = ("You already tried exactly this in this turn and it was refused. Do not repeat it: tell the user what you "
                  "need from them and wait for their answer.")
 
@@ -174,6 +175,24 @@ def latest_area(messages: list[dict]) -> str | None:
 REPLACE_REFUSED = ("cart_not_empty", "no_clear_yes", "confirm_intent", "wants_change")
 
 
+def _quantities(view: dict) -> dict[tuple, dict]:
+    """{(item_id, branch_id): {"qty", "label"}} of a view_cart result, items that can't be delivered now included."""
+    out = {}
+    for b in view.get("branches") or []:
+        for it in b.get("items") or []:
+            out[(it["item_id"], b["branch_id"])] = {"qty": it["qty"], "label": f"{it['name']} ({b['restaurant']})" if b.get("restaurant") else it["name"]}
+    for it in view.get("unavailable") or []:
+        out[(it["item_id"], it.get("branch_id"))] = {"qty": it["qty"], "label": it["name"]}
+    return out
+
+
+def _quantity_lines(before: dict, after: dict, say: Callable) -> list[str]:
+    """D-126: one line for every dish that was in the cart before this message and is there now in another quantity. Both sides are the
+    real cart, so the line is right whatever the model says or leaves out."""
+    return [say(home.QTY_CHANGED, item=now["label"], now=now["qty"], was=before[key]["qty"])
+            for key, now in after.items() if key in before and before[key]["qty"] != now["qty"]]
+
+
 # ─── one tool call ───────────────────────────────────────────────────────────────────────────────────────
 
 def _run_one(conn: Connection, call: dict, ctx: ToolContext) -> tuple[dict, str | None, int]:
@@ -251,7 +270,7 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             final[picks.CHOICES_KEY] = resolved["choices"]
         return Turn(reply=reply, status="ok", messages=[{"role": "user", "content": user_message}, final],
                     choices=resolved["choices"], language=who)
-    had_items = False
+    had_items, cart_before = False, {}
     if user_id:
         # D-045: a confirmation lasts only for the turn of its yes. Any cart still confirmed when a new message
         # arrives is re-opened, so confirm_cart and place_order must both follow the SAME clear yes.
@@ -268,8 +287,11 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 cart_tools.reopen(conn, row["cart_id"])
         current = cart_tools.view_cart(conn, user_id)
         had_items = bool(current.get("branches") or current.get("unavailable"))
+        cart_before = _quantities(current)
     ctx = ToolContext(conn=conn, user_id=user_id, user_message=user_message, card=cards.pending(history),
                       turn_diet=saved_diet(conn, user_id) if user_id else None, cart_had_items=had_items,
+                      cart_start={k: v["qty"] for k, v in cart_before.items()} if user_id else None,
+                      picked=(resolved["item"].get("item_id"), resolved["item"].get("branch_id")) if resolved else None,
                       offered=offer.offered(history, user_message))
     locked = False
     new = [{"role": "user", "content": user_message}]
@@ -284,6 +306,14 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
     usual_turn = False                                    # build_usual ran: always show the ledger (skipped items need a reason)
     refused: dict[str, str] = {}                          # this turn: call (name + arguments) -> the wait-for-the-user status it got
     no_more_tools = False                                 # a repeated refused call was seen: the next model step must be a reply
+    last_tool, cart_looks, stuck, told_to_confirm = None, 0, False, False      # D-126: the same cart check again and again
+
+    def say(text: str, **values) -> str:                  # code's own sentences in the user's language (an extra language first)
+        if who:
+            return lang.say(who, text, **values)
+        ref = get_reference(conn)
+        known = ref.dish_index.dish_vocab | {w for a in ref.areas.values() for w in tokens(a["name"])}
+        return home.say(home.style(history, user_message, known), text, **values)
 
     while True:
         if stopped():
@@ -304,6 +334,7 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
         calls = answer["message"]["tool_calls"]
         if not calls:
             said, turn.notes_removed = notes.strip_notes(answer["message"]["content"], user_message)
+            said = home.without_code_lines(said)
             turn.reply, turn.corrections = correct_names(said, _tool_results(history + new),
                                                          [r["name"] for r in get_reference(conn).restaurants.values()])
             if turn.corrections:                              # logged like a step, so evals and the panel see it
@@ -327,6 +358,8 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                 cancelled = True
                 new.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": NOT_RUN_CANCELLED})
                 continue
+            # D-126: view_cart right after view_cart, or for the third time with nothing changed in between, can only answer the same
+            stuck = call["name"] == "view_cart" and cart_looks > 0 and (last_tool == "view_cart" or cart_looks >= 2)
             is_lookup = call["name"] in LOOKUP_TOOLS
             if (lookups_made >= MAX_LOOKUPS) if is_lookup else (actions_made >= MAX_TOOL_CALLS):   # every tool call needs an answer in the history
                 capped = True
@@ -380,6 +413,11 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
                                 "prompt_version": prompt_version})
             if ok:
                 results.append((call["name"], result))
+            last_tool = call["name"]
+            if ok and call["name"] == "view_cart":
+                cart_looks += 1
+            elif ok and not is_lookup and result.get("status") == "ok":
+                cart_looks = 0                                 # something really changed: looking again is right
             if on_step:
                 on_step(turn.traces[-1])
             new.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
@@ -389,19 +427,36 @@ def run_turn(conn: Connection, history: list[dict], user_message: str, user_id: 
             turn.reply = lang.say(who, CANCELLED_WITH_CART if added_to_cart else CANCELLED_MESSAGE)
             break
         if capped:
-            turn.status, turn.reply = "step_cap", lang.say(who, STEP_CAP_MESSAGE)
+            turn.status, turn.reply = "step_cap", say(STEP_CAP_MESSAGE)
             break
+        if stuck:                                             # the loop ends here, by code. Nothing is confirmed or ordered: the user is asked
+            if not told_to_confirm and not payment and offer.order_yes(history, user_message):
+                told_to_confirm = True                        # they DID say yes to the card: one more try, without view_cart, so the model can act on it
+                tools = [t for t in tools if t["function"]["name"] != "view_cart"]
+                continue
+            card = cards.from_results(results)
+            if payment or card:
+                turn.reply = say(notes.fallback(payment=payment, card=card))
+                break
+            if no_more_tools:
+                turn.status, turn.reply = "step_cap", say(STEP_CAP_MESSAGE)
+                break
+            no_more_tools = True                              # no order to show (an empty cart, say): the model answers in words
 
     if turn.status == "ok" and stopped():                    # the client left while the model was finishing
         turn.status = "cancelled"
     model_text = bool(turn.reply.strip())
     fixed = {_item_of(a) for a in add_attempts if a["status"] == "ok"}      # a quantity put right in the same turn is not a failed add
     add_attempts = [a for a in add_attempts if a["status"] != "wrong_quantity" or _item_of(a) not in fixed]
+    add_attempts = [a for a in add_attempts if a["status"] != "add_not_asked"]      # the user didn't ask for it, so its refusal is no news to them
     never_fixed = any(a["status"] == "wrong_quantity" for a in add_attempts)
     if user_id and add_attempts and turn.status in ("ok", "step_cap", "busy"):
         turn.ledger = ledger.build(conn, add_attempts, cart_tools.view_cart(conn, user_id), force=usual_turn or never_fixed, who=who)
         if turn.ledger:                                       # code's own words, appended after the model's reply
             turn.reply = turn.reply + "\n\n" + turn.ledger["text"] if turn.reply else turn.ledger["text"]
+    if user_id and cart_before:
+        if changed := _quantity_lines(cart_before, _quantities(cart_tools.view_cart(conn, user_id)), say):
+            turn.reply = "\n\n".join(x for x in (turn.reply, "\n".join(changed)) if x)
     turn.payment = payment              # code-built from the tool result, so it shows even if the model failed after
     final = {"role": "assistant", "content": turn.reply}
     if turn.status == "ok":                                   # a busy or step-cap reply shows no card

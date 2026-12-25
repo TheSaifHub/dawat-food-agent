@@ -55,7 +55,7 @@ def test_the_prompt_is_v8_until_the_switch_is_on(monkeypatch):
     assert system_prompt()[1] == CURRENT == "v8"
     monkeypatch.setattr(config, "NUMBERED_PICKS", True)
     text, version = system_prompt()
-    assert version == PICKS_VERSION == "v10" and "# Numbered lists" in text
+    assert version == PICKS_VERSION == "v9" and "# Numbered lists" in text
     v8 = system_prompt("v8")[0]
     text = system_prompt("v9")[0]                          # kept for going back
     removed = [ln for ln in v8.splitlines() if ln not in text.splitlines()]

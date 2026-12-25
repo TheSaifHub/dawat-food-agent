@@ -419,7 +419,7 @@ def test_a_busy_model_and_the_cart_check_answer_in_tamil(db, users, ta):
     turn = run_turn(db, [], "sambar venum", users["priya"], chat=Script(adds, "Seri."), **PROMPT)
     assert "Serthaachu" in turn.ledger["text"] and "Serkkala" in turn.ledger["text"] and "Added" not in turn.ledger["text"]
     assert f"adhigabatcham {ledger.MAX_QTY} dhaan" in turn.ledger["text"]
-    turn = run_turn(db, [], "add sambar", users["priya"], chat=Script(adds, "Ok."), **PROMPT)
+    turn = run_turn(db, [], "add one more", users["priya"], chat=Script(adds, "Ok."), **PROMPT)
     assert "✓ Added" in turn.ledger["text"] and "✗ Not added" in turn.ledger["text"]
 
 

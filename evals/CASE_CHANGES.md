@@ -134,3 +134,9 @@ unchanged. Compare a new run with an old one only after scoring the old one agai
 14 cases, 27 turns, in Kannada script and in English letters. **Not run live yet.** The `language` key also takes `kn-script` and `kn-latin`,
 with its own word list, written before any live answer was seen; the Tamil check gives the same answers as before. Run with
 `EXTRA_LANGUAGES=kn` and `NUMBERED_PICKS=1`.
+
+## 2026-12-25 (D-126): two new checks on every turn, no case changed
+
+`quantity_as_asked`: no dish in the real cart goes up unless the user asked, and only by a number they said. `quantity_change_said`: a changed quantity is in the reply.
+Day 1 and Day 2 were scored without them; replayed offline, the only turn that fails is the doubled biryani, in a case that had already failed.
+Runs now save the cart before and after each turn. New: `run_retest.py` (19 cases, about 210 requests, 345 at most), **not run**.

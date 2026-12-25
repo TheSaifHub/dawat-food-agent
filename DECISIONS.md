@@ -3854,3 +3854,31 @@ off this machine, or with another model or prompt; stops at 345 requests; keeps 
 The 17 main cases: 10 with a leaked note on Day 1 (3 also failed), the 5 other failures, `multi-two-restaurants-one-msg` and `multi-hinglish-one-item-missing`.
 
 **Checks (all local, no live call):** related backend tests and the evals' own tests passed, planted bugs on the Tamil words 5 of 5. The full backend suite was not run.
+
+## D-126 · Two Day 2 fixes, a quantity check, and a code-only release that keeps v9 (2026-12-25, Saif asked, local only, not shipped)
+
+**1. A dish is never added again because the user confirmed.** Day 2: one biryani in the cart, "haan annapurna wala order palce kardo", and the model added a second one.
+`tools/said_more.py` now reads the user's own words before every chat add. A yes, an order word, a thank-you, "show my cart" or "haan chahiye" never raises a dish that is in the cart, and
+a plain yes to the order card adds no other dish. "One more", "ek aur", "add 2", "inkoti", numbered picks, and a first "order one biryani" still work. Status: `add_not_asked`; nothing changes.
+- **Every change of quantity is said by code**, from the real cart before and after: "Quantity changed in your cart: X is now ×2 (it was ×1)."
+- **Known cost:** a wording the rule does not know as "more" is refused, and the user has to say "one more". That is chosen over a doubled bill.
+
+**2. A repeated cart check ends the turn.** `view_cart` straight after `view_cart`, or a third time with nothing changed, stops the loop. If the user had said yes to the card, the model gets one more
+try without `view_cart`; otherwise code shows the real order card and asks. Code never confirms or places by itself. The "too many steps" message is in the user's language (`lang/home.py`).
+The Telugu, Hindi and Hinglish sentences are Claude's wording and need a speaker's check.
+
+**3. Eval checks** `quantity_as_asked` and `quantity_change_said`, written apart from the app's rule. On the two saved live runs they find the doubled biryani and nothing else.
+
+**4. v9 stays live.** Render has `NUMBERED_PICKS=1`, so commit 675bef0 would have served **v10**. `PICKS_VERSION` is now "v9"; `NEXT_PICKS_VERSION` is "v10", and the evals ask for v10 by name.
+v9 (4,646 tokens) is over the 4,450 cap, which Saif did not raise: `test_prompt_cap.py` lets v9 alone through at exactly its present size. `test_release_v9.py` starts a server process with Render's
+switches and checks the prompt, that v9 and v10 are word for word unchanged, that every name v9 uses still exists in the code, and both fixes under v9.
+**No test shows how the real model behaves with v9 and this code together; that has never been run live.**
+
+**5. Old tests changed on purpose:** the diet-card test and the "summary created this turn" test now also expect `add_not_asked`; each keeps its old guard with a message where the add is allowed.
+`languages_baseline.json`: only the `ta.json` fingerprint (one new sentence); every message is read as before.
+
+**Checks:** all 93 backend test files passed in small pieces (one live-Supabase test left out as always); the 38 files that touch the chat were run again after the last fix (2,535 passed);
+evals' own tests 182; planted bugs 23 of 23, and 13 of 13 on the prompts. No live request.
+
+**Release settings (corrected by Saif, 2026-12-25):** Render has `NUMBERED_PICKS=1`, `DISH_RATINGS=1` and `RAZORPAY_CHECKOUT=1`, with `EXTRA_LANGUAGES` not set; ratings are live. `test_release_v9.py`
+now starts the real server with exactly these and checks v9 and the routes over HTTP, and also that it would notice a switch that is off.

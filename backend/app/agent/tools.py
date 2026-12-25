@@ -41,6 +41,7 @@ from app.tools.consent import (DIET_YES, REMOVE_YES, REPLACE_YES, TRAILING_OFF, 
                                only_hesitation)
 from app.tools.dish_query import only_in_a_name
 from app.tools.reference import get_reference
+from app.tools import said_more
 from app.tools.said_do import said_two
 
 MAX_ARGUMENT_CHARS = 4000
@@ -57,6 +58,8 @@ class ToolContext:
     cart_locked: bool = False               # a replacement was refused this turn: no cart changes (D-044)
     cart_had_items: bool = False            # the cart had items when this turn began (D-045)
     spent: dict = field(default_factory=dict)  # diet-card quantities already added this turn (D-046)
+    cart_start: dict | None = None          # {(item_id, branch_id): qty} when the message came (D-126); None = not a chat turn
+    picked: tuple | None = None             # (item_id, branch_id) code resolved this message to, from the numbered list (D-126)
     offered: frozenset | None = None        # the tools this message may use (D-103, agent/offer.py); None = all (MCP, tests)
 
 
@@ -466,6 +469,44 @@ def _said_two(ctx: ToolContext, a: dict) -> bool:
     return row is not None and said[1] in re.findall(r"\w+", row["name"].lower())
 
 
+ONLY_ORDERING = {
+    "in_cart": "Nothing was added: this dish is already in the cart (`in_cart` of it), and the user's message doesn't ask for more of it. ",
+    "only_ordering": "Nothing was added: the user's message is about the order card they were shown, and asks for no new dish. ",
+    "added_already": "Nothing more was added: this dish was already added for this message, as many as the user said. "}
+
+
+def _not_asked(ctx: ToolContext, a: dict) -> dict | None:
+    """D-126: an add the user's own words don't ask for ("haan, order kardo" with the dish already in the cart) is refused here. The cart
+    stays as it is and its order card is shown; if they do want more, "one more" adds it."""
+    if ctx.cart_start is None or ctx.conn is None:
+        return None
+    key = (a["item_id"], a["branch_id"])
+    on_diet_card = any((it["item_id"], it.get("branch_id")) == key for it in (_card(ctx, "diet") or {}).get("items", []))
+    if on_diet_card:                                       # the yes is to that card's own question: _diet_check decides, up to its quantity
+        return None
+    row = ctx.conn.execute("select d.name, d.dish_id from public.menu_items m join public.dishes d using (dish_id) where m.item_id = %s", (a["item_id"],)).fetchone()
+    if row is None:
+        return None
+    idx = get_reference(ctx.conn).dish_index
+    dish_words = set().union(*(words for _, words in idx.forms.get(row["dish_id"], [])), tokens(row["name"]))
+    card = _card(ctx, "order")
+    cart_words = {w for ln in (card or {}).get("lines", []) for k in ("name", "restaurant", "branch_label") for w in tokens(ln.get(k) or "")}
+    why = said_more.refuse_add(ctx.user_message, dish_words=dish_words, qty=a["qty"], in_cart=key in ctx.cart_start, added_now=ctx.spent.get(("added", *key), 0),
+                               card_waiting=card is not None, picked=ctx.picked == key, cart_words=cart_words,
+                               dish_vocab=idx.dish_vocab)
+    if why is None:
+        return None
+    view = cart.view_cart(ctx.conn, ctx.user_id)
+    fresh = cards.order_card(view)
+    have = sum(it["qty"] for b in view.get("branches", []) if b["branch_id"] == a["branch_id"] for it in b["items"] if it["item_id"] == a["item_id"])
+    said_yes = ctx.offered is not None and "confirm_cart" in ctx.offered
+    return {"status": "add_not_asked", "reason": why, "item": row["name"], "in_cart": have, "cart_id": view.get("cart_id"), "quote_id": view.get("quote_id"),
+            **({cards.RESULT_KEY: fresh} if fresh else {}),
+            "message": ONLY_ORDERING[why] + "Don't add or remove anything to change that. " +
+                       ("They said yes to the order card: call confirm_cart with this cart_id and quote_id." if said_yes else
+                        "Ask them to say yes to the order. " + CARD_NOTE + NO_PAY if fresh else "Answer the user.")}
+
+
 def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
     if ctx.cart_locked:
         return CART_LOCKED
@@ -473,6 +514,8 @@ def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
         return {"status": "qty_limit", "requested": a["qty"], "max_qty": MAX_QTY,
                 "message": f"Nothing was added: at most {MAX_QTY} of one item can be ordered, and the user asked for "
                            f"{a['qty']}. Do not choose a quantity for them: say the limit and ask how many they want."}
+    if (refused := _not_asked(ctx, a)) is not None:
+        return refused
     if a["qty"] != 2 and _said_two(ctx, a):               # "do biryani": the user's own word decides, not the model's reading (D-122)
         return {"status": "wrong_quantity", "qty": a["qty"], "user_said": 2,
                 "message": "Nothing was added: the user asked for 2 (\"do\" is two here). Call add_to_cart again with qty 2."}
@@ -484,6 +527,7 @@ def _add_to_cart(ctx: ToolContext, a: dict) -> dict:
     moved = _follow_chat_area(ctx)
     result = cart.add_to_cart(ctx.conn, ctx.user_id, **a)
     if result.get("status") == "ok":
+        ctx.spent[("added", a["item_id"], a["branch_id"])] = ctx.spent.get(("added", a["item_id"], a["branch_id"]), 0) + a["qty"]
         result = {**result, **extra}
         if extra.get("diet_override"):
             key = (a["item_id"], a["branch_id"])

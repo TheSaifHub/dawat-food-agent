@@ -117,7 +117,8 @@ def test_b4_place_order_alone_on_a_non_yes_orders_nothing(db, users, shown):
 
 
 # B5: a change made after the yes, in the same turn, confirmed with a quote nobody saw
-def test_b5_a_summary_created_this_turn_cannot_be_confirmed(db, users, shown):
+@pytest.mark.parametrize("message", ["yes, place the order", "yes, add 3 more dishes and place the order"])
+def test_b5_a_summary_created_this_turn_cannot_be_confirmed(db, users, shown, message):
     other = db.execute("""select m.item_id, b.branch_id from public.branches b join public.menu_items m using (restaurant_id)
                           where b.area_id = 'madhapur' and b.open_for_demo and m.is_available and m.item_id <> %s
                           order by m.item_id desc limit 1""", (item(db)["item_id"],)).fetchone()
@@ -136,9 +137,15 @@ def test_b5_a_summary_created_this_turn_cannot_be_confirmed(db, users, shown):
             return Script([("confirm_cart", {"cart_id": shown["ids"]["cart_id"], "quote_id": new_quote}),
                            ("place_order", {"cart_id": shown["ids"]["cart_id"]})])(messages)
         return Script("Done")(messages)
-    turn = run_turn(db, shown["history"], "yes, place the order", users["arjun"], chat=chat, **PROMPT)
+    before = view_cart(db, users["arjun"])
+    turn = run_turn(db, shown["history"], message, users["arjun"], chat=chat, **PROMPT)
     statuses = [t["result_summary"]["status"] for t in turn.traces]
-    assert statuses[2] == "not_shown" and statuses[3] == "not_confirmed", statuses
+    if "add" in message:                               # the add is wanted: the new cart was never shown, so it can't be confirmed
+        assert statuses[0] == "ok" and statuses[2] == "not_shown" and statuses[3] in ("not_confirmed", "no_clear_yes"), statuses
+    else:                                              # D-126: the add nobody asked for is refused, so their yes meets exactly the card they saw
+        after = view_cart(db, users["arjun"])
+        assert statuses[0] == "add_not_asked" and statuses[3] == "payment_required", statuses
+        assert (after["quote_id"], after["grand_total"]) == (shown["ids"]["quote_id"], before["grand_total"]) and turn.payment["grand_total"] == before["grand_total"]
     assert orders_of(db, users["arjun"]) == 0
 
 

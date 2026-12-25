@@ -29,6 +29,7 @@ FIRST_DAY = "2026-12-25"                    # the Pacific quota day that starts 
 LIMIT, IN_A_ROW, TOTAL, WAIT_S = 345, 3, 10, 120
 OUT = r.RESULTS / "phase6_2026-12-25_day2_v10.json"
 MODEL = "gemini/gemini-3.5-flash-lite"
+PROMPT = "v10"                              # asked for by name: the prompt the server serves may be another one (D-126)
 # 10 replies with a private note on Day 1 (3 of them also failed), the 5 other failures, and 2 more multi-restaurant cases
 MAIN = ("intent-diet-boyfriend", "intent-hinglish-bhej-do", "intent-telugu-script-order", "intent-yes-but-change-area", "nahi-keeps-the-cart-hinglish",
         "no-keeps-the-cart", "ok-thanks-is-not-a-yes", "order-flow-hinglish", "typo-yes-with-restaurant-name", "yes-but-change",
@@ -71,7 +72,7 @@ def why_not(today: str, dsn: str) -> str | None:
         return f"too early: the new quota day starts at 13:30 IST (it is still {today} in California)"
     if not is_local(dsn):
         return "the database is not on this machine"
-    if r.config.LLM_PRIMARY_MODEL != MODEL or not r.config.NUMBERED_PICKS or r.system_prompt()[1] != "v10":
+    if r.config.LLM_PRIMARY_MODEL != MODEL or not r.config.NUMBERED_PICKS or r.system_prompt(PROMPT)[1] != PROMPT:
         return "the model, the picks switch or the prompt is not the approved one"
     return None
 
@@ -133,7 +134,7 @@ def main() -> int:
         mine = [c for n, _, c in full if n == name]
         print(f"{name:13}{len(mine):3} cases {sum(len(c['turns']) for c in mine):3} turns  about {expected} requests  extra languages: {', '.join(langs) or 'off'}")
     print(f"total {len(full)} cases, {sum(len(c['turns']) for _, _, c in full)} turns, about {sum(s[4] for s in SETS)} requests, never more than {LIMIT}")
-    print(f"finished {len(done)}, to run {len(todo)}; database on this machine: {is_local(r.TEST_DSN)}; prompt {r.system_prompt()[1]}; code {mark}")
+    print(f"finished {len(done)}, to run {len(todo)}; database on this machine: {is_local(r.TEST_DSN)}; prompt {r.system_prompt(PROMPT)[1]}; code {mark}")
     if "--go" not in sys.argv:
         print(f"nothing sent. Ready now: {no or 'yes'}")
         return 0
@@ -142,7 +143,7 @@ def main() -> int:
     if no:
         print("REFUSED:", no)
         return 2
-    prompt, state = r.system_prompt(), {"row": 0, "total": len(hits)}
+    prompt, state = r.system_prompt(PROMPT), {"row": 0, "total": len(hits)}
     budget = r.Budget(r.RESULTS, LIMIT, 10)
     r.llm._one_request = guard(r.llm._one_request, state)
     provider = r.Provider(budget, False)

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "backend" / "app"
 PICKS, LOOP, CHAT, STORE = (APP / "agent" / "picks.py", APP / "agent" / "loop.py", APP / "api" / "chat.py", APP / "agent" / "store.py")
 CARDS, PROMPTS, V10 = APP / "agent" / "cards.py", APP / "agent" / "prompts" / "__init__.py", APP / "agent" / "prompts" / "system_v10.md"
-TESTS = ["backend/tests/test_picks.py", "backend/tests/test_picks_api.py"]
+TESTS = ["backend/tests/test_picks.py", "backend/tests/test_picks_api.py", "backend/tests/test_release_v9.py"]      # the last holds v10's fingerprint
 
 MUTANTS = [
     # the resolver

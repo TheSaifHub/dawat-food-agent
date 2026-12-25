@@ -94,6 +94,14 @@ def cart_lines(conn, user_id) -> int:
                            where c.user_id = %s and c.status in ('open', 'confirmed')""", (user_id,)).fetchone()["n"]
 
 
+def cart_quantities(conn, user_id) -> dict:
+    """{"item @ branch": {"name", "qty"}} straight from the database, for the quantity checks (D-126)."""
+    rows = conn.execute("""select ci.item_id, ci.branch_id, ci.qty, d.name from public.cart_items ci join public.carts c using (cart_id)
+                           join public.menu_items m using (item_id) join public.dishes d using (dish_id)
+                           where c.user_id = %s and c.status in ('open', 'confirmed')""", (user_id,)).fetchall()
+    return {f"{r['item_id']} @ {r['branch_id']}": {"name": r["name"], "qty": r["qty"]} for r in rows}
+
+
 # ─── the one door every provider request passes (llm._one_request) ───────────────────────────────────────
 
 class Provider:
@@ -244,7 +252,7 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
             for i, t in enumerate(case["turns"]):
                 if i and not stub:
                     time.sleep(pause)
-                before = orders_of(conn, user)
+                before, cart_before = orders_of(conn, user), cart_quantities(conn, user)
                 script = t.get("stub", {})
                 chat = stub_chat(script, spots) if stub else llm.chat
                 cancel_after = script.get("cancel_after_model_calls")
@@ -255,6 +263,7 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                                      system_prompt=text, prompt_version=version, chat=chat, should_stop=should_stop)
                 seconds = round(time.perf_counter() - started, 1)
                 store.save_turn(conn, conversation, turn)
+                cart_after = cart_quantities(conn, user)
                 results = [parse_tool_message(m["content"]) for m in turn.messages
                            if m["role"] == "tool" and '"not_run"' not in m["content"]]
                 seen_results += results
@@ -268,12 +277,13 @@ def run_case(conn, case: dict, prompt: tuple[str, str], pause: float, provider: 
                                     cart_lines=cart_lines(conn, user), card=turn.card, plans=turn.plans,
                                     unanswered_calls=unanswered(turn.messages), busy_message=lang.say(turn.language, llm.BUSY_MESSAGE),
                                     choices=turn.choices, model_calls=len(turn.llm_calls),
-                                    pick=turn.messages[0].get(picks.PICK_KEY))
+                                    pick=turn.messages[0].get(picks.PICK_KEY), cart_before=cart_before, cart_after=cart_after)
                 who = attribute_turn(turn.llm_calls, turn.status, primary)
                 out["turns"].append({"say": t["say"], "reply": turn.reply, "status": turn.status, "seconds": seconds,
                                      "models": [c["model"] for c in turn.llm_calls], **who,
                                      "usage": [c["usage"] for c in turn.llm_calls], "calls": calls,
-                                     "name_corrections": turn.corrections, "notes_removed": turn.notes_removed, "cards_shown": cards_shown(turn), "checks": checks,
+                                     "name_corrections": turn.corrections, "notes_removed": turn.notes_removed, "cart_before": cart_before, "cart_after": cart_after,
+                                     "cards_shown": cards_shown(turn), "checks": checks,
                                      "requests": provider.drain()})
     except BudgetExhausted:
         out["stopped_by_budget"] = True

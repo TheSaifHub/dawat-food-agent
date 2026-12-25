@@ -41,7 +41,7 @@ order. Never paste a key into chat: type it straight into the dashboard.
 | `RAZORPAY_KEY_ID` | Razorpay dashboard in Test Mode → API Keys; must start with `rzp_test_`, or the server refuses to start | no |
 | `RAZORPAY_KEY_SECRET` | the same place | yes |
 | `EXTRA_LANGUAGES` | not shipped yet: `ta` turns on Tamil (Preview) in the chat and in Profile; blank = off. `ta,kn` adds Kannada (Preview, D-123). Each language only after its own live eval run passes (D-119) | no |
-| `DISH_RATINGS` | not shipped yet: may be `1` (migration 0020 is on Supabase since 2026-12-24); blank or `0` = off | no |
+| `DISH_RATINGS` | `1`: **live since 2026-12-24** (set by Saif; migration 0020 is on Supabase); blank or `0` = off | no |
 
    Keep `PAYMENT_GATEWAY=simulated` with Razorpay on: the v1.0 apps use it. There is no callback URL variable (the app builds it from `EXPO_PUBLIC_API_URL`).
    Do **not** set: `TEST_DATABASE_URL`, `DAWAT_TEST_RUN`, a **live** Razorpay key, or anything starting with `EXPO_PUBLIC_`.

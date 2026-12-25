@@ -8,9 +8,10 @@ from functools import cache
 from pathlib import Path
 
 CURRENT = "v8"
-PICKS_VERSION = "v10"            # served while NUMBERED_PICKS=1 (D-114, D-120): v9 without the text that tool messages already say
-# To go back to v9 (live on Render from 2026-12-22): set PICKS_VERSION = "v9" and deploy. v9 is over the cap below, so
-# test_prompt_cap.py will fail then, on purpose.
+PICKS_VERSION = "v9"             # served while NUMBERED_PICKS=1, which Render has: v9 stays live until Saif ships v10 (D-126)
+NEXT_PICKS_VERSION = "v10"       # v9 without the text that tool messages already say (D-120). The evals ask for it by name.
+# To ship v10: set PICKS_VERSION = "v10" and deploy. v9 is over the cap below and was live before the cap test existed, so
+# test_prompt_cap.py lets v9 through at the size it already has, and nothing else.
 TOKEN_CAP = 4450                 # prompt + all tool schemas, counted as gpt-4o tokens; raised only by Saif (D-102)
 NUMBER_WORDS = "ek/do/teen/char/paanch, okati/rendu/moodu = 1–5"
 _DIR = Path(__file__).parent

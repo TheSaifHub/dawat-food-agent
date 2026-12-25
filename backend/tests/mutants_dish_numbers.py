@@ -7,7 +7,8 @@ import sys
 
 import mutants_ratings as base
 
-base.TESTS = ["backend/tests/test_dish_numbers.py", "backend/tests/test_prompt_cap.py", "backend/tests/test_picks_api.py"]
+base.TESTS = ["backend/tests/test_dish_numbers.py", "backend/tests/test_prompt_cap.py", "backend/tests/test_picks_api.py",
+              "backend/tests/test_release_v9.py"]                      # holds the fingerprints of v9 and v10
 Q, S, P, LOOP, CHAT, T, PR, CFG, V10 = (f"backend/app/{f}" for f in (
     "tools/dish_query.py", "tools/search.py", "agent/picks.py", "agent/loop.py", "api/chat.py", "agent/tools.py", "agent/prompts/__init__.py",
     "config.py", "agent/prompts/system_v10.md"))
@@ -43,7 +44,7 @@ base.MUTANTS = [
     ("the route does not know the numbers", CHAT, "body.message.strip(), get_reference(conn).dish_index.name_numbers)", "body.message.strip())"),
     ("home search drops the ₹", S, "tokens(with_rupees(q))", "tokens(q)"),
     # the prompt
-    ("v9 served", PR, 'PICKS_VERSION = "v10"', 'PICKS_VERSION = "v9"'),
+    ("v10 served before Saif ships it", PR, 'PICKS_VERSION = "v9" ', 'PICKS_VERSION = "v10" '),
     ("the cap raised", PR, "TOKEN_CAP = 4450", "TOKEN_CAP = 4700"),
     ("the language rule added, not swapped", PR, "text[:start] + rule + \"\\n\\n\" + text[end:]", "text[:end] + rule + \"\\n\\n\" + text[end:]"),
     ("a new switch nobody measures", CFG, "# Where this server runs.", 'NEW_PROMPT = (blank_to_none(os.getenv("NEW_PROMPT")) or "0") == "1"\n# Where this server runs.'),

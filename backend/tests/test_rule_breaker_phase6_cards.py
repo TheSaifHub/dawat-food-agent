@@ -132,7 +132,10 @@ def test_br3_2_a_silent_diet_question_then_a_yes_to_the_order_adds_no_meat(db, u
     assert statuses(first) == ["confirm_diet", "ok"] and first.card["kind"] == "order"       # the order card won
     turn = run_turn(db, first.messages, "yes", users["priya"],
                     chat=Script([("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], "ok"), **PROMPT)
-    assert statuses(turn) == ["confirm_diet"] and nv[0] not in cart_items(db, users["priya"])
+    assert statuses(turn) == ["add_not_asked"] and nv[0] not in cart_items(db, users["priya"])      # D-126 refuses before the diet check does
+    turn = run_turn(db, first.messages, "yes and add one more dish", users["priya"],
+                    chat=Script([("add_to_cart", {"item_id": nv[0], "branch_id": nv[1], "qty": 1})], "ok"), **PROMPT)
+    assert statuses(turn) == ["confirm_diet"] and nv[0] not in cart_items(db, users["priya"])        # and the diet check still asks when it is reached
 
 
 def test_the_diet_card_flow_adds_on_a_yes(db, users):
