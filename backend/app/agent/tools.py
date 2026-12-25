@@ -89,7 +89,7 @@ MAX_PRICE = {"type": "integer", "minimum": 1, "maximum": 100_000, "description":
 # ("biriyani", "starters") and refuse anything else with the allowed list.
 CATEGORY = _text("Only this category, e.g. biryani, starter, curry, bread, dessert, drink.", 40)
 BRANCH_ID = _text("A branch_id from search_restaurants, search_dishes or get_menu, e.g. 'b-n123456'.", 40)
-ITEM_ID = _text("An item_id from get_menu, search_dishes or the cart.", 60)
+ITEM_ID = _text("An item_id from get_menu, search_dishes or the cart.", cart.MAX_ITEM_ID)
 CART_ID = _text("The cart_id from view_cart.", 60)
 QTY = {"type": "integer", "minimum": 1, "maximum": 20, "description": "How many. Default 1."}
 # add_to_cart's quantity has NO maximum in what the model sees or in the schema check (D-103): the limit is code's. A model

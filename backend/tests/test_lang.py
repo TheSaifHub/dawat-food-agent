@@ -140,9 +140,7 @@ def test_a_single_yes_word_close_to_a_no_word_is_not_a_yes_before_a_speaker_appr
     pack = lang.load(code)
     close = {y[0] for y in pack.consent["yes"] if len(y) == 1 for n in pack.consent["no"] - pack.consent["hesitation"]
              if n[0][:3] == y[0][:3] or DamerauLevenshtein.distance(y[0], " ".join(n)) <= 2}
-    # Tamil "do it", written before this rule; left alone until the Day 2 run is over, then Saif decides
-    known = {"ta": {"பண்ணு", "பண்ணுங்க", "பண்ணிடு", "பண்ணிடுங்க", "pannu", "pannunga", "pannidu", "pannidunga"}}
-    assert close == {lang.fold(w) for w in known.get(code, ())}
+    assert not close
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -184,6 +182,29 @@ def test_anything_unclear_in_tamil_asks_again(ta, message):
     assert consent(message)["consent"] == "unclear"
 
 
+DO_IT = ["பண்ணு", "பண்ணுங்க", "பண்ணிடு", "பண்ணிடுங்க", "pannu", "pannunga", "pannidu", "pannidunga"]
+
+
+def test_the_eight_held_back_words_are_listed(ta):
+    assert ta.data["consent"]["ask_again"] == DO_IT
+
+
+@pytest.mark.parametrize("word", DO_IT)
+def test_do_it_alone_in_tamil_is_never_a_yes(ta, word):
+    """D-125: "don't do it" (pannadhinga) starts the same way, so Dawat asks again until a Tamil speaker approves the word."""
+    said = [word, word.upper(), word + "!", f"{word} {word}", f"{word} pa", f"please {word}", f"{word} ப்ளீஸ்", f"{word} nandri"]
+    for message in said:
+        for table in (frozenset(), REPLACE_YES, DIET_YES, REMOVE_YES):
+            assert consent(message, table)["consent"] == "unclear", (message, table)
+    assert consent(f"venda, {word}")["consent"] == "no"
+
+
+@pytest.mark.parametrize("message", [f"{first} {w}" for first, ws in (("ஆர்டர்", DO_IT[:4]), ("கன்ஃபார்ம்", DO_IT[:4]), ("order", DO_IT[4:]), ("confirm", DO_IT[4:]))
+                                     for w in ws] + ["place pannu", "place pannunga"])
+def test_the_whole_phrase_is_still_a_yes(ta, message):
+    assert consent(message)["consent"] == "yes"
+
+
 def test_the_extra_yes_words_count_only_for_their_own_question(ta):
     for message, table in (("maathunga", REPLACE_YES), ("மாத்துங்க", REPLACE_YES), ("vera oruthar ku", DIET_YES), ("நண்பருக்கு", DIET_YES),
                            ("eduthudunga", REMOVE_YES), ("எடுத்துடுங்க", REMOVE_YES)):
@@ -209,7 +230,8 @@ def to_the_card(db, user):
 
 
 @pytest.mark.parametrize("message, orders", [("ஆமா, ஆர்டர் பண்ணுங்க", True), ("aama, order pannunga", True), ("Yes", True), ("வேண்டாம்", False),
-                                             ("seri venda", False), ("order pannalama", False), ("seri nandri", False)])
+                                             ("seri venda", False), ("order pannalama", False), ("seri nandri", False),
+                                             *((w, False) for w in DO_IT)])
 def test_only_a_clear_tamil_yes_reaches_payment(db, users, ta, monkeypatch, message, orders):
     history, card = to_the_card(db, users["priya"])
     monkeypatch.setattr(intent, "classify", lambda *_: intent._unused("model unavailable"))

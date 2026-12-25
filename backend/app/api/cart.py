@@ -21,7 +21,7 @@ from app.tools.orders import confirm_cart, payment_required, track_order
 from app.tools.ratings import add_to_order
 
 router = APIRouter(tags=["cart and orders"])
-Id = Annotated[str, Field(min_length=1, max_length=120)]
+Id = Annotated[str, Field(min_length=1, max_length=cart_tools.MAX_ITEM_ID)]
 
 
 class Body(BaseModel):
@@ -59,7 +59,7 @@ def add_item(user: CurrentUser, conn: Conn, body: AddItem):
 
 
 @router.delete("/cart/items/{item_id}")
-def remove_item(user: CurrentUser, conn: Conn, item_id: Annotated[str, Path(max_length=120)],
+def remove_item(user: CurrentUser, conn: Conn, item_id: Annotated[str, Path(max_length=cart_tools.MAX_ITEM_ID)],
                 branch_id: Annotated[str | None, Query(max_length=40)] = None,
                 qty: Annotated[int | None, Query(ge=1, le=MAX_QTY)] = None):
     """Without qty, the item is removed entirely; branch_id is needed only if it's in the cart from two branches."""

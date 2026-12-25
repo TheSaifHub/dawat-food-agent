@@ -56,6 +56,11 @@ base.MUTANTS = [
     ("language on every reply", CH, "            if turn.language:", "            if True:"),
     # the data
     ("'thanks' listed as a yes", TA, '"yes": [', '"yes": [\n   "nandri",'),
+    ("Tamil 'do it' is a yes again", TA, '"yes": [', '"yes": ["pannunga", '),
+    ("the same in Tamil script", TA, '"yes": [', '"yes": ["பண்ணிடுங்க", '),
+    ("'do it' as a soft yes", TA, '"weak_yes": [', '"weak_yes": ["pannidu", '),
+    ("a held-back word lost from the list", TA, '"ask_again": ["பண்ணு", ', '"ask_again": ['),
+    ("a whole phrase no longer a yes", TA, '"ஆர்டர் பண்ணிடுங்க", ', ''),
     ("an English word as a marker", TA, '"markers": [', '"markers": [\n  "chicken",'),
     ("a shared Telugu word as a marker", TA, '"markers": [', '"markers": [\n  "kavali",'),
 ]

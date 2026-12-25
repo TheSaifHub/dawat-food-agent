@@ -3830,3 +3830,27 @@ part 1 of the review sheet. The second-opinion model call cannot turn them into 
 
 **Checks:** language, prompt-size, consent and languages-unchanged tests 1,013 passed; Kannada and Tamil eval files 11; planted bugs on yes words 8/8. The full suite
 was not run again after this change.
+
+## D-125 · Long dish ids in chat; eight Tamil words held back; the Day 2 runner (2026-12-25, Session 51, local only, not shipped)
+
+**1. Dishes that chat could show but never add.** The chat and MCP tools allowed 60 characters for an `item_id`; 768 of the 23,784 real ones (128 of 1,112 restaurants,
+all orderable) are longer, up to 82. `add_to_cart` answered `invalid_arguments`. The app's own Add button always worked, because the API allows 120.
+- **Fix:** one number, `MAX_ITEM_ID = 120` in `tools/cart.py`, used by the chat tools, MCP and the API (cart and ratings). The strict id pattern still refuses made-up ids.
+- **Checked, no change needed:** `branch_id` (longest 14; the smallest limit is 20), the cart's id pattern (80 for the restaurant part, longest 56), the database (no limit),
+  the mobile app (no limit).
+- `tests/test_id_limits.py` reads every id from the database and every limit from the tool schemas and the API description, so longer ids in new data fail a test, not a user.
+- The model is never told the limit, so the tool list and prompt v10 are unchanged: 4,399 of 4,450 (Tamil 4,337 / 4,344, Kannada 4,327 / 4,337).
+
+**2. Tamil "do it" alone is not a yes (completes D-124).** பண்ணு, பண்ணுங்க, பண்ணிடு, பண்ணிடுங்க, pannu, pannunga, pannidu, pannidunga are now `ask_again` in `ta.json`. Before, each of them alone
+reached the payment step (shown by a test).
+- **Full phrases stay a yes.** Five of them worked only because the lone word did, so they are now listed: ஆர்டர் பண்ணிடு, ஆர்டர் பண்ணிடுங்க, கன்ஃபார்ம் பண்ணிடு, கன்ஃபார்ம் பண்ணிடுங்க, confirm pannidu.
+- **Side effect, the same as in Kannada:** a yes plus the lone word ("aama pannunga", "seri pannunga") also asks again.
+- **`languages_baseline.json` written again on purpose.** Changed: only the eight words, and "replace / remove pannu(nga)", whose answers are the same as before (yes to their own question,
+  unclear to an order). New: the five phrases. Nothing changed with extra languages off, and no English, Hinglish, Telugu or eval-case message changed.
+- `TAMIL_REVIEW.csv` rebuilt: 474 rows, the eight words have their own question. No answers were in the old one.
+
+**3. Day 2 runner:** `evals/run_day2.py`, the Day 1 script with the approved case list written down. Without `--go` it only prints the plan. It refuses to start before 13:30 IST on 25 December,
+off this machine, or with another model or prompt; stops at 345 requests; keeps the 503 rule; saves after every case; and refuses to carry on if the code changed.
+The 17 main cases: 10 with a leaked note on Day 1 (3 also failed), the 5 other failures, `multi-two-restaurants-one-msg` and `multi-hinglish-one-item-missing`.
+
+**Checks (all local, no live call):** related backend tests and the evals' own tests passed, planted bugs on the Tamil words 5 of 5. The full backend suite was not run.

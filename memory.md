@@ -1765,3 +1765,11 @@ Start: 2026-12-24 about 08:08 IST. End: not yet.
 - **Still open for Saif:** send the Kannada review sheet, and the Tamil one after step 1 updates it; phone check of the update bar and the languages; ship ratings and search; fresh APK go; iPhone test; the old-key check in the backend settings file.
 - **Clean-up:** no `dawat_suite_` or `dawat_mutant_` copy is left; one old temp folder of Claude's deleted. No git; nothing shipped.
 - **Session 50 end:** 2026-12-25 00:21 IST (Saif asked to end the session). This replaces "End: not yet" above; the notes are append-only.
+
+## Session 51 (2026-12-25)
+Start: 2026-12-25, about noon IST. End: not yet.
+- **D-125, built, LOCAL ONLY, NOT SHIPPED, no live call:** (1) chat can add dishes with long ids (768 items, 128 restaurants could not be added; the limit is now 120 everywhere); (2) the eight Tamil "do it" words ask again, full phrases stay a yes, review sheet and baseline updated; (3) `evals/run_day2.py` is ready.
+- **Day 2 NOT RUN:** 56 cases, 129 turns, about 324 requests, 345 at most, local only. Waits for Saif to type "run Day 2" after 13:30 IST. Command: `.venv\Scripts\python evals\run_day2.py --go`. No code changes while it runs.
+- Related tests passed; the full backend suite was not run after D-125.
+- **Not started:** Malayalam (Saif: not yet).
+- **The long-id bug is probably on Render too** (not checked there); the fix reaches it with the next deploy that Saif does.

@@ -27,6 +27,7 @@ from app.tools.areas import resolve_area
 from app.tools.menu import BRANCH_ID
 from app.tools.reference import get_reference, km
 
+MAX_ITEM_ID = 120       # the longest item_id chat, MCP and the API take; the real ones reach 82 (tests/test_id_limits.py, D-125)
 ITEM_ID = re.compile(r"^r-[a-z0-9-]{1,80}__[a-z0-9]+(-[a-z0-9]+)*$")
 
 
