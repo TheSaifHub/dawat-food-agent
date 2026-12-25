@@ -1783,3 +1783,12 @@ Start: 2026-12-25, about noon IST. End: not yet.
 - **For Saif:** use the newest `TAMIL_REVIEW.csv` and `KANNADA_REVIEW.csv` (one new sentence each); a Telugu speaker should check the sentences in `backend/app/lang/home.py`.
 - **CORRECTION (Saif, 25 Dec): ratings are LIVE.** Set on Render: `DISH_RATINGS=1`, `NUMBERED_PICKS=1`, `RAZORPAY_CHECKOUT=1`; `EXTRA_LANGUAGES` not set. Migration 0020 is on Supabase, and Saif checked ratings on both phones on 24 Dec. This replaces every earlier line that says ratings are off, not shipped or not set on Render ("Open: ship search and ratings" included).
 - **v9 release test run again with exactly those settings, local only:** the real server starts (production mode), uses v9, extra languages off; ratings, Razorpay and payment routes are there. Ratings, picks, payment, wallet and Day 2 tests with all three switches on: 781 passed; the only 4 failures are tests that check the picks switch is off by default.
+- **DEPLOYED (Saif, 25 Dec): the v9 code-only release is LIVE on Render.** Saif deployed it by hand and checked it on their phone: it worked. This replaces "LOCAL ONLY, NOT SHIPPED" for D-125 and D-126 above, and the release plan is done.
+  - **Live now:** prompt v9, the long dish ID fix, the private-note remover, the doubled dish fix, the stuck order fix. On: `DISH_RATINGS`, `NUMBERED_PICKS`, `RAZORPAY_CHECKOUT`. Off: Tamil and Kannada.
+  - **Not live:** prompt v10, the update bar, the fresh APK.
+- **Next session (26 Dec), in this order:**
+  1. After 13:30 IST Saif types **"run retest v9"**: `.venv\Scripts\python evals\run_retest.py --go --prompt v9` (19 cases, about 210 requests, 345 at most, local only). No code changes before or during it. This comes first and replaces the plan above to run v10 first.
+  2. Malayalam as a preview, **OFF by default**.
+  3. The **v10 retest**, same 19 cases: `.venv\Scripts\python evals\run_retest.py --go`, only when Saif says so. **Check the quota first:** both retests are about 420 requests together, but up to 690 at most, and the Flash-Lite limit noted here is 500 a day (the day starts at 13:30 IST). If too little is left, run v10 after the next reset.
+- **Still open (Saif):** Tamil, Kannada and Telugu speakers to check the wording (see "For Saif" above).
+- **Session 51 end:** 2026-12-25, about 21:30 IST (Saif ended the session). This replaces "End: not yet" above. Closing step changed notes only: no code, no git, no Gemini requests.

@@ -1113,3 +1113,18 @@ Read-only post-move check, venv rebuild with approval, baseline, Step 0 probe, p
   - An app test failed because its fake server offered only Tamil: the app was right, the test was wrong.
   - An interrupted planted-bug run left a temp folder: check for links and users before deleting.
   - A shell command that wrote these notes was refused twice, with no reason given. Stopped and asked; with approval, the file edit tool worked.
+
+## Session 51 (2026-12-25) - live Day 2, doubled dishes, stuck orders, v9 release
+- **Concepts:**
+  - A correct price can still be a wrong order. "order kardo" added a second biryani: the total was right for two, so every price check passed. Quantities needed their own check.
+  - The model can call an allowed tool at the wrong moment. Code now asks "did this message ask for more?" before a dish already in the cart is added again.
+  - A step limit stops a loop, but the customer still has no order. Stopping the repeated `view_cart` lets the order go on.
+  - A release is code plus settings. With `NUMBERED_PICKS=1` on Render, the older commit would have put v10 live without anyone choosing it, so the prompt version is now pinned.
+  - Running failed cases again makes a score look better (89/99); the plain count of all runs is 89/113. Report both.
+- **Commands:** `python evals/run_day2.py --go`, `python -m pytest tests/test_release_v9.py`, `python backend/tests/mutants_day2.py`, `python evals/run_retest.py --go --prompt v9` (prepared, not run).
+- **Approach:** run the live test with no changes, report, then fix with offline tests, plant bugs, start the real server with the live settings, Saif deploys and checks on a phone.
+- **Blockers -> fixes:**
+  - The full test run was stopped by low memory: finished in small pieces, one at a time.
+  - A slow text pattern in the new eval check hung on Telugu: replaced by a simpler one.
+  - Planted bugs showed that "haan chahiye" and its Telugu forms could still double a dish: fixed.
+  - The notes said ratings were off, but they were live. Saif corrected it, and the release test was run again with the real settings. Ask for the live settings; do not guess them from old notes.

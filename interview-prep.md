@@ -1356,3 +1356,20 @@ The replies sometimes showed the app's private notes and no check looked for tha
 
 **Q: What have you not proven about Kannada?**
 Model replies: the 14 live cases are written but not run. The wording: I am not a speaker, so it is marked Preview with a review sheet. And how it looks on a real phone.
+
+## Session 51 (2026-12-25) - a wrong order that passed every price check, and a safe release
+
+**Q: Tell me about a serious bug your evals almost missed.**
+A customer with one biryani in the cart said "order kardo" (place the order). The model added a second biryani first, so the card said 534 rupees instead of 282. Every price check passed, because 534 is correct for two. I found it in the live Day 2 run and added a check that compares the quantity asked for with the quantity in the cart.
+
+**Q: How did you fix it, and why not in the prompt?**
+In code. Before adding a dish that is already in the cart, a rule checks whether the customer's message really asks for more. If not, the add is refused. A prompt can ask the model to behave; it cannot guarantee it. The customer still has to confirm the card before anything is ordered.
+
+**Q: What was the other serious problem?**
+After a plain Telugu yes, the model kept calling `view_cart` until it reached the step limit, 12 calls, twice. Nothing wrong was ordered, but the customer could not order at all. Code now stops the repeated call so the turn can move on.
+
+**Q: How did you release the fixes without releasing an unfinished prompt?**
+Prompt v10 was in the code but not ready, and the live settings would have switched it on. I pinned the live version to v9 and wrote a test that starts the real server in production mode with the same three switches as Render. The release was then deployed by hand and checked on a phone.
+
+**Q: What was not proven at release time?**
+The live eval cases had not been run on v9 with the new code, only offline tests and a phone check. A 19-case retest on v9 is planned for the next day, and v10 stays off until it has its own retest.
